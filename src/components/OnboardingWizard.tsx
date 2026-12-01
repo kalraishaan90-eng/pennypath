@@ -286,12 +286,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   return (
     <div className="max-w-2xl mx-auto w-full bg-paper border border-ink/15 rounded-card shadow-lg p-5 sm:p-8 animate-in fade-in duration-200">
       {/* Top Header: Progress Indicator & Skip */}
-      <div className="flex items-center justify-between pb-4 border-b border-ink/10 mb-6">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-ink/10 mb-6">
+        <div className="min-w-0">
           <span className="text-xs font-bold tracking-wider uppercase text-accent">
             Step {step} of 4
           </span>
-          <h2 className="font-fraunces text-2xl font-bold text-ink">
+          <h2 className="font-fraunces text-xl sm:text-2xl font-bold text-ink break-words">
             {step === 1 && 'Welcome to PennyPath'}
             {step === 2 && 'Income & Savings Target'}
             {step === 3 && 'Customize Your Budget Envelopes'}
@@ -299,7 +299,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {isKeepDemoMode() && (
             <button
               type="button"

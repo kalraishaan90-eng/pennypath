@@ -71,7 +71,7 @@ export const ConnectedAccountsPage: React.FC = () => {
         'Read-only 90-day transaction statement',
       ],
       provider: 'RBI Account Aggregator (Sahamati / Setu AA)',
-      isDemo: true,
+      isDemo: false,
     });
     setIsConnectModalOpen(false);
     loadAccounts();

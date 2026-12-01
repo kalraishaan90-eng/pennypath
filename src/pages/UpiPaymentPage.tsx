@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatINR } from '../engine/currency';
+import { isKeepDemoMode } from '../utils/clock';
 import { CategoryIcon } from '../components/common/CategoryIcon';
 import { UpiPaymentModal } from '../components/payment/UpiPaymentModal';
 import {
@@ -35,6 +36,7 @@ export const UpiPaymentPage: React.FC = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalPresetVpa, setModalPresetVpa] = useState<string>('');
+  const [modalPresetName, setModalPresetName] = useState<string>('');
   const [modalPresetAmount, setModalPresetAmount] = useState<number | undefined>(undefined);
   const [modalPresetItem, setModalPresetItem] = useState<string>('');
 
@@ -52,6 +54,7 @@ export const UpiPaymentPage: React.FC = () => {
 
   const handleOpenPaymentWithPreset = (preset: typeof PRESET_MERCHANT_QRS[0]) => {
     setModalPresetVpa(preset.vpa);
+    setModalPresetName(preset.name);
     setModalPresetAmount(preset.defaultAmount);
     setModalPresetItem(preset.itemDescription);
     setIsModalOpen(true);
@@ -59,6 +62,7 @@ export const UpiPaymentPage: React.FC = () => {
 
   const handleOpenBlankPayment = () => {
     setModalPresetVpa('');
+    setModalPresetName('');
     setModalPresetAmount(undefined);
     setModalPresetItem('');
     setIsModalOpen(true);
@@ -113,10 +117,12 @@ export const UpiPaymentPage: React.FC = () => {
                 <Smartphone className="w-4 h-4 text-ink" />
                 <span>Connected UPI ID & Bank</span>
               </div>
-              <span className="text-[11px] font-bold text-green-700 bg-green-100 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Demo UPI ID
-              </span>
+              {primaryAccount && (
+                <span className="text-[11px] font-bold text-green-700 bg-green-100 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Linked UPI ID
+                </span>
+              )}
             </div>
 
             <div className="bg-sand/20 border border-sand-dark/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -124,17 +130,28 @@ export const UpiPaymentPage: React.FC = () => {
                 <div className="w-12 h-12 rounded-xl bg-ink text-paper font-bold text-sm flex items-center justify-center shadow-xs">
                   UPI
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-ink">
-                    {primaryAccount?.bankName} ({primaryAccount?.accountMasked})
-                  </h3>
-                  <div className="text-xs font-mono font-medium text-ink/70">
-                    {primaryAccount?.vpa}
+                {primaryAccount ? (
+                  <div>
+                    <h3 className="text-base font-bold text-ink">
+                      {primaryAccount.bankName} ({primaryAccount.accountMasked})
+                    </h3>
+                    <div className="text-xs font-mono font-medium text-ink/70">
+                      {primaryAccount.vpa}
+                    </div>
+                    <div className="text-[11px] text-ink/60 mt-0.5">
+                      Account Holder: <strong>{primaryAccount.holderName}</strong>
+                    </div>
                   </div>
-                  <div className="text-[11px] text-ink/60 mt-0.5">
-                    Account Holder: <strong>{primaryAccount?.holderName}</strong>
+                ) : (
+                  <div>
+                    <h3 className="text-base font-bold text-ink">
+                      No UPI ID linked yet
+                    </h3>
+                    <p className="text-xs text-ink/70 mt-0.5">
+                      Optional: link your personal UPI ID when logging an expense.
+                    </p>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
@@ -150,62 +167,64 @@ export const UpiPaymentPage: React.FC = () => {
                   onClick={handleOpenBlankPayment}
                   className="touch-target px-4 py-2 bg-ink text-paper text-xs font-bold rounded-btn hover:bg-ink-light transition-colors"
                 >
-                  Manage / Switch UPI
+                  {primaryAccount ? 'Manage / Switch UPI' : 'Link / Log UPI'}
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Quick Preset Merchant Bharat QRs */}
-          <section className="bg-paper border border-ink/15 rounded-card p-4 sm:p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-ink uppercase tracking-wide flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-accent" />
-                  Sample Merchant QRs
-                </h3>
-                <p className="text-xs text-ink/70 mt-0.5">
-                  Tap a merchant to prefill an entry and see the automatic envelope math. Nothing is paid from PennyPath.
-                </p>
+          {/* Quick Preset Merchant Bharat QRs (Demo builds only) */}
+          {isKeepDemoMode() && (
+            <section className="bg-paper border border-ink/15 rounded-card p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-ink uppercase tracking-wide flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-accent" />
+                    Sample Merchant QRs
+                  </h3>
+                  <p className="text-xs text-ink/70 mt-0.5">
+                    Tap a merchant to prefill an entry and see the automatic envelope math. Nothing is paid from PennyPath.
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              {PRESET_MERCHANT_QRS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handleOpenPaymentWithPreset(preset)}
-                  className="touch-target p-3.5 text-left rounded-xl border border-ink/15 hover:border-ink hover:bg-sand/20 bg-paper transition-all flex items-start gap-3 group"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-ink/10 group-hover:bg-ink group-hover:text-paper text-ink flex items-center justify-center font-bold text-sm shrink-0 transition-colors">
-                    ₹
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs sm:text-sm font-bold text-ink truncate">
-                        {preset.name}
-                      </span>
-                      <span className="text-xs sm:text-sm font-bold font-fraunces text-accent shrink-0">
-                        ₹{preset.defaultAmount}
-                      </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {PRESET_MERCHANT_QRS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleOpenPaymentWithPreset(preset)}
+                    className="touch-target p-3.5 text-left rounded-xl border border-ink/15 hover:border-ink hover:bg-sand/20 bg-paper transition-all flex items-start gap-3 group"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-ink/10 group-hover:bg-ink group-hover:text-paper text-ink flex items-center justify-center font-bold text-sm shrink-0 transition-colors">
+                      ₹
                     </div>
-                    <p className="text-[11px] text-ink/75 truncate mt-0.5">
-                      {preset.itemDescription}
-                    </p>
-                    <div className="flex items-center gap-1.5 mt-1.5">
-                      <span className="text-[9px] font-semibold text-ink/70 bg-sand/40 px-2 py-0.5 rounded">
-                        {preset.tag}
-                      </span>
-                      <span className="text-[10px] text-accent font-semibold flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-                        Log expense <ArrowRight className="w-3 h-3" />
-                      </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs sm:text-sm font-bold text-ink truncate">
+                          {preset.name}
+                        </span>
+                        <span className="text-xs sm:text-sm font-bold font-fraunces text-accent shrink-0">
+                          ₹{preset.defaultAmount}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-ink/75 truncate mt-0.5">
+                        {preset.itemDescription}
+                      </p>
+                      <div className="flex items-center gap-1.5 mt-1.5">
+                        <span className="text-[9px] font-semibold text-ink/70 bg-sand/40 px-2 py-0.5 rounded">
+                          {preset.tag}
+                        </span>
+                        <span className="text-[10px] text-accent font-semibold flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
+                          Log expense <ArrowRight className="w-3 h-3" />
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* How PennyPath Auto-Calculates Expenses */}
           <section className="bg-sand/15 border border-sand-dark/30 rounded-card p-4 sm:p-5 text-xs text-ink/80 space-y-2">
@@ -302,6 +321,7 @@ export const UpiPaymentPage: React.FC = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         initialPayeeVpa={modalPresetVpa}
+        initialPayeeName={modalPresetName}
         initialAmount={modalPresetAmount}
         initialItem={modalPresetItem}
       />

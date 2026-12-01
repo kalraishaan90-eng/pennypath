@@ -62,11 +62,11 @@ export const GreetingHeader: React.FC<GreetingHeaderProps> = ({
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sand/30 text-ink border border-sand/40">
                 <Sparkles className="w-3 h-3 text-ink" />
-                {t('greeting.persona')}
+                {profile?.mode ? t(`modes.${profile.mode}`, t('greeting.persona')) : t('greeting.persona')}
               </span>
             )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-fraunces font-bold text-ink mt-1 truncate">
+          <h1 className="text-xl sm:text-3xl font-fraunces font-bold text-ink mt-1 leading-tight break-words">
             {t(getGreetingKey(), { name })}
           </h1>
         </div>

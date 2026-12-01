@@ -67,24 +67,24 @@ export const DemoGuidePanel: React.FC = () => {
     return (
       <aside
         aria-label="Demo Guide Minimized Control"
-        className={`fixed z-50 ${
+        className={`fixed z-50 max-w-[calc(100vw-1.5rem)] ${
           panelPosition === 'top-right'
-            ? 'top-4 right-4'
-            : 'bottom-4 sm:bottom-6 right-4 sm:right-6'
+            ? 'top-4 left-3 right-3 sm:left-auto sm:right-4'
+            : 'bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-6'
         } animate-in fade-in duration-150`}
       >
-        <div className="flex items-center gap-2 bg-ink text-paper px-3.5 py-2 rounded-full shadow-2xl border-2 border-sand/40">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-ink text-paper px-3 py-2 rounded-2xl sm:rounded-full shadow-2xl border-2 border-sand/40">
           <button
             type="button"
             onClick={toggleMinimized}
-            className="flex items-center gap-2 hover:text-sky transition-colors text-left"
+            className="flex items-center gap-2 hover:text-sky transition-colors text-left min-w-0 flex-1"
             title="Expand 5-Minute Demo Guide"
           >
             <Sparkles className="w-4 h-4 text-sky shrink-0" />
-            <span className="text-xs font-bold tracking-wide">
+            <span className="text-xs font-bold tracking-wide truncate">
               Step {currentStep.number}/5: {t(currentStep.titleKey)}
             </span>
-            <span className="font-mono text-[11px] text-sand bg-ink-light px-2 py-0.5 rounded-full">
+            <span className="font-mono text-[11px] text-sand bg-ink-light px-2 py-0.5 rounded-full shrink-0">
               {formattedTime}
             </span>
           </button>
@@ -139,15 +139,15 @@ export const DemoGuidePanel: React.FC = () => {
 
   // Expanded Floating Guide Panel
   const positionClasses = {
-    'bottom-right': 'bottom-4 right-4 sm:right-6',
-    'top-right': 'top-14 right-4 sm:right-6',
+    'bottom-right': 'bottom-4 left-3 right-3 sm:left-auto sm:right-6',
+    'top-right': 'top-14 left-3 right-3 sm:left-auto sm:right-6',
     'dock-bottom': 'bottom-0 left-0 right-0 sm:left-auto sm:right-6 sm:bottom-4',
   }[panelPosition];
 
   return (
     <aside
       aria-label="PennyPath Live Pitch Demo Guide"
-      className={`fixed ${positionClasses} z-50 w-full sm:w-[380px] max-h-[88vh] sm:max-h-[640px] flex flex-col bg-paper/95 backdrop-blur-md rounded-2xl border-2 border-ink shadow-2xl text-ink overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200`}
+      className={`fixed ${positionClasses} z-50 sm:w-[380px] max-w-[calc(100vw-1.5rem)] sm:max-w-[380px] max-h-[88dvh] sm:max-h-[640px] flex flex-col bg-paper/95 backdrop-blur-md rounded-2xl border-2 border-ink shadow-2xl text-ink overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200`}
     >
       {/* Panel Top Header */}
       <div className="bg-ink text-paper p-3.5 flex items-center justify-between border-b border-sand/30">

@@ -99,7 +99,7 @@ export function getHealthStatus(): HealthStatus {
     isOnline,
     repository: {
       name: 'LocalSeededRepository',
-      type: 'Local-first Offline Demo Repository',
+      type: 'Local-first On-Device Repository',
       isDemo,
       persona: persona ? persona.toUpperCase() : 'NONE',
       storageEngine: 'IndexedDB (financial data) + localStorage (UI prefs) + In-Memory Fallback',

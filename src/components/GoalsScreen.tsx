@@ -184,77 +184,77 @@ export const GoalsScreen: React.FC = () => {
       </div>
 
       {/* Quick Tool Navigation Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
         <Link
           to="/connected-accounts"
-          className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
+          className="p-2.5 sm:p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between gap-2 shadow-2xs group min-w-0"
         >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-accent">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-accent shrink-0">
               <Building2 className="w-4 h-4" />
             </div>
-            <div>
-              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
+            <div className="min-w-0">
+              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors truncate">
                 Connected Accounts
               </span>
-              <span className="text-[11px] text-ink/60">RBI AA Consent</span>
+              <span className="text-[11px] text-ink/60 block truncate">RBI AA Consent</span>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
+          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors shrink-0" />
         </Link>
 
         <Link
           to="/privacy"
-          className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
+          className="p-2.5 sm:p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between gap-2 shadow-2xs group min-w-0"
         >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-ink">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-ink shrink-0">
               <ShieldCheck className="w-4 h-4 text-emerald-700" />
             </div>
-            <div>
-              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
+            <div className="min-w-0">
+              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors truncate">
                 Privacy Centre
               </span>
-              <span className="text-[11px] text-ink/60">DPDP Act & Exports</span>
+              <span className="text-[11px] text-ink/60 block truncate">DPDP Act & Exports</span>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
+          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors shrink-0" />
         </Link>
 
         <Link
           to="/lessons"
-          className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
+          className="p-2.5 sm:p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between gap-2 shadow-2xs group min-w-0"
         >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-accent">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-accent shrink-0">
               <BookOpen className="w-4 h-4" />
             </div>
-            <div>
-              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
+            <div className="min-w-0">
+              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors truncate">
                 {t('nav.lessons', 'Learn')}
               </span>
-              <span className="text-[11px] text-ink/60">10 Micro-lessons</span>
+              <span className="text-[11px] text-ink/60 block truncate">10 Micro-lessons</span>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
+          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors shrink-0" />
         </Link>
 
         <Link
           to="/calculators"
-          className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
+          className="p-2.5 sm:p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between gap-2 shadow-2xs group min-w-0"
         >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-ink">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-ink shrink-0">
               <Calculator className="w-4 h-4" />
             </div>
-            <div>
-              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
+            <div className="min-w-0">
+              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors truncate">
                 {t('nav.calculators', 'Calculators')}
               </span>
-              <span className="text-[11px] text-ink/60">SIP, EMI & Compounding</span>
+              <span className="text-[11px] text-ink/60 block truncate">SIP, EMI & Compounding</span>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
+          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors shrink-0" />
         </Link>
       </div>
 
@@ -561,7 +561,7 @@ export const GoalsScreen: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-semibold text-ink/80 block mb-1">
                     {t('goals.target_amount')}
@@ -573,7 +573,7 @@ export const GoalsScreen: React.FC = () => {
                     aria-label="Target amount in rupees"
                     value={newTargetAmount}
                     onChange={(e) => setNewTargetAmount(e.target.value)}
-                    className="w-full p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
+                    className="w-full min-w-0 p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
                   />
                 </div>
                 <div>
@@ -586,12 +586,12 @@ export const GoalsScreen: React.FC = () => {
                     aria-label="Goal target date"
                     value={newTargetDate}
                     onChange={(e) => setNewTargetDate(e.target.value)}
-                    className="w-full p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
+                    className="w-full min-w-0 p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-semibold text-ink/80 block mb-1">
                     {t('goals.category')}

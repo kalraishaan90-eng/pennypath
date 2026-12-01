@@ -23,7 +23,7 @@ export const DB_VERSION = 1;
  * Version of the persisted data *shape*. Bump this and register a migration in
  * `migrations.ts` whenever the shape of stored keys changes.
  */
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export const STORE_NAME = 'keyval';
 export const SNAPSHOT_STORE = 'snapshots';

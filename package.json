@@ -20,6 +20,7 @@
     "fake-indexeddb": "^6.2.8",
     "i18next": "^24.2.2",
     "idb": "^8.0.4",
+    "jsqr": "^1.4.0",
     "lucide-react": "^1.16.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

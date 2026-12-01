@@ -19,6 +19,7 @@ import { syncEngine, ReconciledTransactionItem } from '../../engine/syncEngine';
 import { categorizationEngine, STANDARD_CATEGORIES } from '../../engine/categorizationEngine';
 import { formatINR } from '../../engine/currency';
 import { Badge } from '../../ui/Badge';
+import { isKeepDemoMode } from '../../utils/clock';
 
 interface StatementImportModalProps {
   isOpen: boolean;
@@ -231,14 +232,18 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
 
               {/* Paste or Sample Shortcuts */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleLoadSample}
-                  className="touch-target text-xs text-accent hover:underline font-semibold flex items-center gap-1.5"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Try with sample bank statement</span>
-                </button>
+                {isKeepDemoMode() ? (
+                  <button
+                    type="button"
+                    onClick={handleLoadSample}
+                    className="touch-target text-xs text-accent hover:underline font-semibold flex items-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Try with sample bank statement</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
 
                 <div className="text-[11px] text-ink/60 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />

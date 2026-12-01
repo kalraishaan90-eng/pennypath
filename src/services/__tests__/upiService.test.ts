@@ -26,19 +26,11 @@ describe('UPI Service & Auto-Expense System', () => {
   });
 
   describe('UPI Account Connection & Management', () => {
-    it('returns default primary account for earner persona', () => {
-      const primary = getPrimaryUpiAccount('earner');
-      expect(primary).toBeDefined();
-      expect(primary.vpa).toBe('arjun@okaxis');
-      expect(primary.bankName).toBe('HDFC Bank');
-    });
-
-    it('returns default primary account for student and household', () => {
-      const studentAcc = getPrimaryUpiAccount('student');
-      expect(studentAcc.vpa).toBe('aarav@ybl');
-
-      const householdAcc = getPrimaryUpiAccount('household');
-      expect(householdAcc.vpa).toBe('meena@okhdfcbank');
+    it('returns empty / null when no UPI account has been linked by the user', () => {
+      expect(getConnectedUpiAccounts('earner')).toEqual([]);
+      expect(getPrimaryUpiAccount('earner')).toBeNull();
+      expect(getPrimaryUpiAccount('student')).toBeNull();
+      expect(getPrimaryUpiAccount('household')).toBeNull();
     });
 
     it('persists and retrieves custom linked UPI accounts', () => {
@@ -59,7 +51,7 @@ describe('UPI Service & Auto-Expense System', () => {
       expect(retrieved[0].vpa).toBe('testuser@okhdfcbank');
 
       const primary = getPrimaryUpiAccount('earner');
-      expect(primary.vpa).toBe('testuser@okhdfcbank');
+      expect(primary?.vpa).toBe('testuser@okhdfcbank');
     });
   });
 
@@ -87,6 +79,18 @@ describe('UPI Service & Auto-Expense System', () => {
     it('handles empty or malformed strings safely', () => {
       expect(parseUpiString('').isValid).toBe(false);
       expect(parseUpiString('not-a-upi-string').isValid).toBe(false);
+    });
+
+    it('parses real-world dynamic BharatQR/Merchant URIs with >12 NPCI params and % in merchant name', () => {
+      const dynamicUri =
+        'UPI://PAY?pa=BHARATPE.90012345@ok.axis&pn=100%25%20Fresh%20Kirana&mc=5411&tid=TXN123&tr=ORD999&tn=100%25%20Organic%20Veg&am=450.50&cu=INR&mode=02&purpose=00&orgid=159002&sign=MEUCIQD&ver=01&mam=10';
+      const parsed = parseUpiString(dynamicUri);
+
+      expect(parsed.isValid).toBe(true);
+      expect(parsed.payeeVpa).toBe('BHARATPE.90012345@ok.axis');
+      expect(parsed.payeeName).toBe('100% Fresh Kirana');
+      expect(parsed.amount).toBe(450.5);
+      expect(parsed.note).toBe('100% Organic Veg');
     });
 
     it('rejects disallowed schemes and malicious payloads', () => {

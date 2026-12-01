@@ -427,7 +427,7 @@ export const RemindersScreen: React.FC = () => {
       )}
 
       {/* 4. Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap pb-1">
         <button
           type="button"
           onClick={() => setActiveFilter('all')}

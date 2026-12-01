@@ -7,7 +7,7 @@ import { BudgetEnvelope } from '../engine/budget';
 import { formatINR, parseINR } from '../engine/currency';
 import { validateMoneyInput, paiseToRupees, MAX_MONEY_RUPEES } from '../engine/finance';
 import { parseUPISMS, SAMPLE_UPI_SMS, ParsedSMSResult } from '../utils/smsParser';
-import { currentMonthKey, todayISO, toISODate } from '../utils/clock';
+import { currentMonthKey, todayISO, toISODate, isKeepDemoMode } from '../utils/clock';
 import { CategoryIcon } from '../components/common/CategoryIcon';
 import { AddExpenseSheet } from '../components/home/AddExpenseSheet';
 import { UpiPaymentModal } from '../components/payment/UpiPaymentModal';
@@ -824,31 +824,33 @@ export const TransactionsPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Sample quick buttons for user test */}
-          <div className="flex items-center gap-2 mt-3 flex-wrap">
-            <span className="text-[11px] font-bold text-ink/70">Test with samples:</span>
-            <button
-              type="button"
-              onClick={() => handleParseSMS(SAMPLE_UPI_SMS.hdfc)}
-              className="touch-target px-2.5 py-1 text-xs font-semibold bg-paper border border-ink/20 rounded-btn hover:bg-sand/30"
-            >
-              {t('tx.sms.sample_hdfc', { defaultValue: 'Sample HDFC' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleParseSMS(SAMPLE_UPI_SMS.sbi)}
-              className="touch-target px-2.5 py-1 text-xs font-semibold bg-paper border border-ink/20 rounded-btn hover:bg-sand/30"
-            >
-              {t('tx.sms.sample_sbi', { defaultValue: 'Sample SBI' })}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleParseSMS(SAMPLE_UPI_SMS.icici)}
-              className="touch-target px-2.5 py-1 text-xs font-semibold bg-paper border border-ink/20 rounded-btn hover:bg-sand/30"
-            >
-              {t('tx.sms.sample_icici', { defaultValue: 'Sample ICICI' })}
-            </button>
-          </div>
+          {/* Sample quick buttons (Demo builds only) */}
+          {isKeepDemoMode() && (
+            <div className="flex items-center gap-2 mt-3 flex-wrap">
+              <span className="text-[11px] font-bold text-ink/70">Test with samples:</span>
+              <button
+                type="button"
+                onClick={() => handleParseSMS(SAMPLE_UPI_SMS.hdfc)}
+                className="touch-target px-2.5 py-1 text-xs font-semibold bg-paper border border-ink/20 rounded-btn hover:bg-sand/30"
+              >
+                {t('tx.sms.sample_hdfc', { defaultValue: 'Sample HDFC' })}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleParseSMS(SAMPLE_UPI_SMS.sbi)}
+                className="touch-target px-2.5 py-1 text-xs font-semibold bg-paper border border-ink/20 rounded-btn hover:bg-sand/30"
+              >
+                {t('tx.sms.sample_sbi', { defaultValue: 'Sample SBI' })}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleParseSMS(SAMPLE_UPI_SMS.icici)}
+                className="touch-target px-2.5 py-1 text-xs font-semibold bg-paper border border-ink/20 rounded-btn hover:bg-sand/30"
+              >
+                {t('tx.sms.sample_icici', { defaultValue: 'Sample ICICI' })}
+              </button>
+            </div>
+          )}
 
           {/* SMS Textarea */}
           <div className="mt-3">
@@ -940,10 +942,10 @@ export const TransactionsPage: React.FC = () => {
       )}
 
       {/* 4. Filters & Search Control Bar */}
-      <section aria-label="Transaction Filters" className="bg-sand/10 border border-ink/15 rounded-card p-3.5 space-y-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <section aria-label="Transaction Filters" className="bg-sand/10 border border-ink/15 rounded-card p-3 sm:p-3.5 space-y-3 min-w-0">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-2.5 min-w-0">
           {/* Search Box */}
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0 sm:min-w-[200px]">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/50" />
             <input
               type="text"
@@ -951,7 +953,7 @@ export const TransactionsPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('tx.search_placeholder', { defaultValue: 'Search note or merchant...' })}
-              className="w-full min-h-[44px] pl-9 pr-8 py-2 text-xs sm:text-sm bg-paper border border-ink/20 rounded-btn text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+              className="w-full min-w-0 min-h-[44px] pl-9 pr-8 py-2 text-xs sm:text-sm bg-paper border border-ink/20 rounded-btn text-ink focus:outline-none focus:ring-2 focus:ring-ink"
             />
             {searchQuery && (
               <button
@@ -968,7 +970,7 @@ export const TransactionsPage: React.FC = () => {
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="touch-target px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
+            className="touch-target w-full sm:w-auto min-w-0 px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
             aria-label="Filter by Category"
           >
             <option value="all">{t('tx.filter_all_categories', { defaultValue: 'All Categories' })}</option>
@@ -983,7 +985,7 @@ export const TransactionsPage: React.FC = () => {
           <select
             value={selectedDateFilter}
             onChange={(e) => setSelectedDateFilter(e.target.value as any)}
-            className="touch-target px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
+            className="touch-target w-full sm:w-auto min-w-0 px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
             aria-label="Filter by Date"
           >
             <option value="all">{t('tx.filter_all_time', { defaultValue: 'All Time' })}</option>
@@ -996,7 +998,7 @@ export const TransactionsPage: React.FC = () => {
           <select
             value={selectedPaymentMode}
             onChange={(e) => setSelectedPaymentMode(e.target.value)}
-            className="touch-target px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
+            className="touch-target w-full sm:w-auto min-w-0 px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
             aria-label="Filter by Payment Mode"
           >
             <option value="all">{t('tx.filter_all_modes', { defaultValue: 'All Modes' })}</option>
@@ -1010,7 +1012,7 @@ export const TransactionsPage: React.FC = () => {
           <select
             value={selectedSourceFilter}
             onChange={(e) => setSelectedSourceFilter(e.target.value as any)}
-            className="touch-target px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
+            className="touch-target w-full sm:w-auto min-w-0 px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
             aria-label="Filter by Source"
           >
             <option value="all">All Sources</option>
@@ -1094,23 +1096,23 @@ export const TransactionsPage: React.FC = () => {
                   return (
                     <div
                       key={tx.id}
-                      className="group touch-target bg-paper border border-ink/15 hover:border-ink/40 rounded-card p-3 sm:p-3.5 flex items-center justify-between gap-3 shadow-xs transition-all"
+                      className="group bg-paper border border-ink/15 hover:border-ink/40 rounded-card p-2.5 sm:p-3.5 flex items-center justify-between gap-2 sm:gap-3 shadow-xs transition-all min-w-0"
                     >
                       {/* Left: Category Icon + Description */}
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                         <div
-                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shrink-0 ${
                             isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-sand/30 text-ink'
                           }`}
                         >
                           <CategoryIcon name={iconName} className="w-4 h-4" />
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="font-semibold text-xs sm:text-sm text-ink truncate">
                             {tx.description || t(tx.categoryKey, { defaultValue: 'Expense' })}
                           </div>
                           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                            <span className="text-[10px] font-medium text-ink/60">
+                            <span className="text-[10px] font-medium text-ink/60 truncate max-w-[120px] sm:max-w-none">
                               {t(tx.categoryKey, { defaultValue: 'General' })}
                             </span>
                             <span className="text-[9px] uppercase font-bold px-1.5 py-0.2 rounded bg-ink/5 border border-ink/10 text-ink/70">
@@ -1134,9 +1136,9 @@ export const TransactionsPage: React.FC = () => {
                       </div>
 
                       {/* Right: Amount & Actions */}
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                         <div
-                          className={`text-sm sm:text-base font-extrabold font-fraunces ${
+                          className={`text-xs sm:text-base font-extrabold font-fraunces tabular-nums ${
                             isIncome ? 'text-emerald-700' : 'text-ink'
                           }`}
                         >
@@ -1144,10 +1146,10 @@ export const TransactionsPage: React.FC = () => {
                         </div>
 
                         {/* Edit and Delete Actions */}
-                        <div className="flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-0.5 sm:gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button
                             onClick={() => openEditModal(tx)}
-                            className="touch-target p-1.5 text-ink/60 hover:text-ink rounded-full hover:bg-ink/5 transition-colors"
+                            className="min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] inline-flex items-center justify-center p-1.5 text-ink/60 hover:text-ink rounded-full hover:bg-ink/5 transition-colors"
                             title="Edit transaction"
                             aria-label={`Edit ${tx.description}`}
                           >
@@ -1155,7 +1157,7 @@ export const TransactionsPage: React.FC = () => {
                           </button>
                           <button
                             onClick={() => setDeletingTx(tx)}
-                            className="touch-target p-1.5 text-accent/70 hover:text-accent rounded-full hover:bg-accent/10 transition-colors"
+                            className="min-h-[36px] min-w-[36px] sm:min-h-[44px] sm:min-w-[44px] inline-flex items-center justify-center p-1.5 text-accent/70 hover:text-accent rounded-full hover:bg-accent/10 transition-colors"
                             title="Delete transaction"
                             aria-label={`Delete ${tx.description}`}
                           >

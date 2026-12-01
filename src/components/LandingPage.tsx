@@ -46,18 +46,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <StorageInMemoryBanner />
 
       {/* Navigation Header */}
-      <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-between border-b border-ink/10">
+      <header className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-3.5 sm:py-6 flex items-center justify-between gap-2 border-b border-ink/10 min-w-0">
         <button
           type="button"
           onClick={handleLogoTap}
-          className="touch-target flex items-center gap-2.5 text-left cursor-pointer"
+          className="touch-target flex items-center gap-2 sm:gap-2.5 text-left cursor-pointer min-w-0 shrink"
           title="Pennypath (5 taps toggles Pitch Mode)"
         >
-          <div aria-hidden="true" className="w-10 h-10 rounded-xl bg-ink text-paper font-fraunces text-2xl font-bold flex items-center justify-center shadow-md">
+          <div aria-hidden="true" className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-ink text-paper font-fraunces text-xl sm:text-2xl font-bold flex items-center justify-center shadow-md shrink-0">
             ₹
           </div>
-          <div>
-            <span className="font-fraunces text-2xl sm:text-3xl font-bold text-ink tracking-tight block leading-none">
+          <div className="min-w-0">
+            <span className="font-fraunces text-xl sm:text-3xl font-bold text-ink tracking-tight block leading-none truncate">
               Pennypath
             </span>
             <span className="text-[10px] tracking-widest uppercase font-semibold text-accent block mt-0.5">
@@ -67,14 +67,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </button>
 
         {/* Language Toggle & Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={toggleLanguage}
-            className="touch-target px-3 py-1.5 rounded-btn border border-ink/30 hover:border-ink bg-paper text-xs font-bold text-ink flex items-center gap-1.5 transition-colors shadow-xs"
+            className="touch-target px-2.5 sm:px-3 py-1.5 rounded-btn border border-ink/30 hover:border-ink bg-paper text-xs font-bold text-ink flex items-center gap-1.5 transition-colors shadow-xs whitespace-nowrap"
             aria-label="Toggle language"
           >
-            <Globe className="w-3.5 h-3.5 text-ink/70" />
+            <Globe className="w-3.5 h-3.5 text-ink/70 shrink-0" />
             <span>{currentLang === 'en' ? 'हिन्दी (HI)' : 'English (EN)'}</span>
           </button>
 
@@ -182,17 +182,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
 
-        {/* 3 Personas Banner Preview */}
-        <div className="mt-12 w-full p-4 sm:p-6 rounded-card border border-ink/15 bg-sand/15 text-left flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h3 className="font-fraunces text-base font-bold text-ink">
-              Tailored for 3 distinct personas:
-            </h3>
-            <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
-              Arjun (First-job Earner, ₹38k) • Meena (Homemaker, ₹55k) • Aarav (Student, ₹12k)
-            </p>
-          </div>
-          {isKeepDemoMode() && (
+        {/* 3 Personas Banner Preview (Demo builds only) */}
+        {isKeepDemoMode() && (
+          <div className="mt-12 w-full p-4 sm:p-6 rounded-card border border-ink/15 bg-sand/15 text-left flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <h3 className="font-fraunces text-base font-bold text-ink">
+                Tailored for 3 distinct personas:
+              </h3>
+              <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
+                Arjun (First-job Earner, ₹38k) • Meena (Homemaker, ₹55k) • Aarav (Student, ₹12k)
+              </p>
+            </div>
             <Button
               type="button"
               variant="secondary"
@@ -202,8 +202,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               Try demo with sample data
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </main>
 
       {/* Footer */}

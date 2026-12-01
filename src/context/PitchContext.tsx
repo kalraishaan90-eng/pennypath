@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from './AppContext';
 import { useAuth } from '../auth/AuthContext';
+import { isKeepDemoMode } from '../utils/clock';
 
 const getRepository = () => import('../repository').then((m) => m.repository);
 
@@ -53,6 +54,7 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const { startDemo } = useAuth();
 
   const [isPitchMode, setIsPitchModeState] = useState<boolean>(() => {
+    if (!isKeepDemoMode()) return false;
     return (
       location.pathname === '/pitch' ||
       localStorage.getItem('pennypath_pitch_mode') === 'true'
@@ -86,8 +88,9 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     localStorage.setItem('pennypath_big_screen', isBigScreen ? 'true' : 'false');
   }, [isBigScreen]);
 
-  // Synchronize with URL /pitch
+  // Synchronize with URL /pitch (only when demo mode is enabled)
   useEffect(() => {
+    if (!isKeepDemoMode()) return;
     if (location.pathname === '/pitch') {
       setIsPitchModeState(true);
       localStorage.setItem('pennypath_pitch_mode', 'true');
@@ -114,6 +117,7 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, [isTimerRunning, timerSeconds]);
 
   const togglePitchMode = useCallback(() => {
+    if (!isKeepDemoMode()) return;
     setIsPitchModeState((prev) => {
       const next = !prev;
       localStorage.setItem('pennypath_pitch_mode', next ? 'true' : 'false');

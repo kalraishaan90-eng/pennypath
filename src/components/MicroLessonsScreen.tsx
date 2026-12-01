@@ -186,7 +186,7 @@ export const MicroLessonsScreen: React.FC = () => {
       )}
 
       {/* FILTER TABS */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex flex-wrap items-center gap-1.5 pb-1">
         <span className="text-xs font-bold text-ink/60 uppercase tracking-wider mr-1 flex items-center gap-1">
           <Filter className="w-3 h-3" />
         </span>

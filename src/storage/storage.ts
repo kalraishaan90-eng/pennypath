@@ -345,9 +345,33 @@ class PennyPathStorage {
         CURRENT_SCHEMA_VERSION
       );
 
+      for (const key of Object.keys(snapshot)) {
+        if (!(key in migrated)) {
+          await this.remove(key);
+        }
+      }
+
       for (const [key, value] of Object.entries(migrated)) {
         if (JSON.stringify(snapshot[key]) !== JSON.stringify(value)) {
           await this.save(key, value);
+        }
+      }
+
+      // Clear any residual demo flags in localStorage so an existing phone install
+      // never stays stuck in demo mode after migrating to v2.
+      if (version >= 2 && typeof window !== 'undefined' && window.localStorage) {
+        try {
+          for (const k of [
+            'pp_demo_active',
+            'pp_demo_persona',
+            'pennypath_demo_mode',
+            'pennypath_demo_persona',
+            'pennypath_pitch_mode',
+          ]) {
+            window.localStorage.removeItem(k);
+          }
+        } catch {
+          // ignore
         }
       }
 

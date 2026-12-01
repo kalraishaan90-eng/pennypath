@@ -70,9 +70,10 @@ export function referenceDateForMonth(monthKey: string, base: Date = new Date())
   return start;
 }
 
-/** Respects the KEEP_DEMO_MODE switch; demo is opt-in when disabled. */
+/** Respects the KEEP_DEMO_MODE switch; disabled by default for real users. */
 export function isKeepDemoMode(): boolean {
   const raw = (import.meta as any)?.env?.VITE_KEEP_DEMO_MODE;
-  if (raw === undefined || raw === null || raw === '') return true;
-  return String(raw).toLowerCase() !== 'no' && String(raw).toLowerCase() !== 'false';
+  if (raw === undefined || raw === null || raw === '') return false;
+  const normalized = String(raw).toLowerCase();
+  return normalized === 'yes' || normalized === 'true' || normalized === '1';
 }

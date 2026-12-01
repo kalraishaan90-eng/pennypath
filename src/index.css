@@ -96,13 +96,28 @@ h1, h2, h3, .font-heading {
   );
 }
 
-/* Minimum 44px tap targets for touch accessibility */
-.touch-target {
-  min-height: 44px;
-  min-width: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* Minimum 44px tap targets for touch accessibility.
+   Placed in @layer components so Tailwind display utilities (e.g. hidden, lg:flex,
+   sm:inline-flex) cleanly override display without forcing hidden elements visible. */
+@layer components {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Prevent native form controls (date, number, select) from pushing flex/grid
+   columns wider than a 360px phone viewport. */
+@layer base {
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 /* Accessible focus ring in ink and accent */

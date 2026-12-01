@@ -271,7 +271,7 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({ initialGoals
         </div>
 
         {/* Alternative Savings Scenarios Comparison Table */}
-        <div className="space-y-2">
+        <div className="space-y-2 min-w-0 w-full">
           <h4 className="text-xs font-bold uppercase tracking-wider text-ink/70">
             Compare Alternative Savings Scenarios:
           </h4>
@@ -279,7 +279,7 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({ initialGoals
             tabIndex={0}
             role="region"
             aria-label="Projected savings milestone table"
-            className="overflow-x-auto border border-ink/15 rounded-card"
+            className="w-full max-w-full overflow-x-auto border border-ink/15 rounded-card"
           >
             <table className="w-full text-left text-xs">
               <thead className="bg-sand/15 border-b border-ink/15 text-ink/70">

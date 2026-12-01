@@ -68,8 +68,9 @@ describe('Acceptance Test: Design Showcase Removal & UPI Auto-Expense Payment Sy
       // PennyPath must never collect a UPI PIN or simulate a payment
       expect(screen.queryByText(/Enter 4 or 6-Digit UPI PIN/i)).not.toBeInTheDocument();
 
-      // Check linked UPI ID is visible
-      expect(screen.getByText(/arjun@okaxis/i)).toBeInTheDocument();
+      // PennyPath must never pre-populate fake demo UPI IDs for real users
+      expect(screen.queryByText(/arjun@okaxis/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/No personal UPI ID linked yet/i)).toBeInTheDocument();
 
       // Switch to UPI ID / VPA tab
       const vpaTab = screen.getByRole('button', { name: /UPI ID \/ VPA/i });
@@ -113,10 +114,66 @@ describe('Acceptance Test: Design Showcase Removal & UPI Auto-Expense Payment Sy
       );
       expect(handlePaymentSuccess).toHaveBeenCalledTimes(1);
     });
+
+    it('supports QR image upload button, dynamic >12-param QR scan prefill, and prop syncing on reopen', async () => {
+      const { rerender } = render(
+        <TestWrapper>
+          <UpiPaymentModal isOpen={true} onClose={() => {}} />
+        </TestWrapper>
+      );
+
+      expect(screen.getByRole('button', { name: /Open Camera Scanner/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Scan from Photo/i })).toBeInTheDocument();
+
+      const rawInput = screen.getByLabelText(/Raw UPI QR string/i);
+      fireEvent.change(rawInput, {
+        target: {
+          value:
+            'upi://pay?pa=ramesh.store@paytm&pn=Ramesh%20Kirana&am=300&cu=INR&tn=Weekly%20Kirana%20Ration&mc=5411&tr=123&tid=456&mode=02&purpose=00&orgid=123&ver=01&sign=abc&mam=10',
+        },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Apply$/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/QR scanned for Ramesh Kirana/i)).toBeInTheDocument();
+        expect(screen.getByText(/Auto-Detected Category/i)).toBeInTheDocument();
+      });
+
+      const vpaInput = screen.getByPlaceholderText(/merchant.store@paytm/i) as HTMLInputElement;
+      expect(vpaInput.value).toBe('ramesh.store@paytm');
+
+      // Reopen with different preset props while staying mounted
+      rerender(
+        <TestWrapper>
+          <UpiPaymentModal isOpen={false} onClose={() => {}} />
+        </TestWrapper>
+      );
+      rerender(
+        <TestWrapper>
+          <UpiPaymentModal
+            isOpen={true}
+            onClose={() => {}}
+            initialPayeeVpa="bluetokai@icici"
+            initialPayeeName="Blue Tokai Cafe"
+            initialAmount={240}
+            initialItem="Cappuccino"
+          />
+        </TestWrapper>
+      );
+
+      await waitFor(() => {
+        expect((screen.getByPlaceholderText(/merchant.store@paytm/i) as HTMLInputElement).value).toBe(
+          'bluetokai@icici'
+        );
+        expect((screen.getByLabelText(/Payee or merchant name/i) as HTMLInputElement).value).toBe(
+          'Blue Tokai Cafe'
+        );
+      });
+    });
   });
 
-  describe('3. Verification: UpiPaymentPage renders recent payments & linked accounts', () => {
-    it('renders UPI page with bank details and quick merchant presets', async () => {
+  describe('3. Verification: UpiPaymentPage renders clean state without demo data', () => {
+    it('renders UPI page without prefilled Arjun or sample merchant QRs by default', async () => {
       render(
         <TestWrapper initialEntries={['/pay']}>
           <UpiPaymentPage />
@@ -124,10 +181,9 @@ describe('Acceptance Test: Design Showcase Removal & UPI Auto-Expense Payment Sy
       );
 
       expect(screen.getByText(/UPI Payments & Auto-Expense/i)).toBeInTheDocument();
-      expect(screen.getByText(/HDFC Bank/i)).toBeInTheDocument();
-      expect(screen.getByText(/Sample Merchant QRs/i)).toBeInTheDocument();
-      expect(screen.getByText(/Ramesh Kirana & General Store/i)).toBeInTheDocument();
-      expect(screen.getByText(/Blue Tokai Cafe & Bakery/i)).toBeInTheDocument();
+      expect(screen.getByText(/No UPI ID linked yet/i)).toBeInTheDocument();
+      expect(screen.queryByText(/arjun@okaxis/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Sample Merchant QRs/i)).not.toBeInTheDocument();
     });
   });
 });

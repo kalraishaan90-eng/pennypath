@@ -62,7 +62,7 @@ export const AppShell: React.FC = () => {
       <StorageInMemoryBanner />
 
       {/* Desktop Layout Container */}
-      <div className="flex flex-1 w-full">
+      <div className="flex flex-1 w-full min-w-0">
         {/* Left Sidebar for Desktop (>= 1024px) */}
         <aside className="hidden lg:flex lg:flex-col lg:w-64 xl:w-72 border-r border-ink-10 bg-paper/50 p-6 fixed top-2 bottom-0 left-0 z-30 justify-between">
           <div>
@@ -217,20 +217,20 @@ export const AppShell: React.FC = () => {
 
         {/* Main Content Area */}
         {/* Bottom padding clears the fixed mobile nav plus the iOS home indicator */}
-        <div className="flex-1 lg:ml-64 xl:ml-72 flex flex-col min-h-screen pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <div className="flex-1 min-w-0 lg:ml-64 xl:ml-72 flex flex-col min-h-screen pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
           {/* Top Header for Mobile & Tablet (< 1024px) */}
-          <header className="lg:hidden flex items-center justify-between px-4 sm:px-6 py-3 border-b border-ink-10 bg-paper/80 backdrop-blur-md sticky top-2 z-20">
+          <header className="lg:hidden flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5 sm:py-3 border-b border-ink-10 bg-paper/80 backdrop-blur-md sticky top-2 z-20 min-w-0">
             <button
               type="button"
               onClick={handleLogoTap}
-              className="touch-target flex items-center gap-2 text-left cursor-pointer"
+              className="touch-target flex items-center gap-2 text-left cursor-pointer min-w-0 shrink"
               title="Pennypath (5 taps toggles Pitch Mode)"
             >
-              <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-ink flex items-center justify-center text-paper font-fraunces text-lg font-bold shadow-xs">
+              <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-ink flex items-center justify-center text-paper font-fraunces text-lg font-bold shadow-xs shrink-0">
                 ₹
               </div>
-              <div>
-                <span className="font-fraunces text-xl font-bold text-ink tracking-tight block leading-none">
+              <div className="min-w-0">
+                <span className="font-fraunces text-lg sm:text-xl font-bold text-ink tracking-tight block leading-none truncate">
                   {t('app.name')}
                 </span>
                 <span className="text-[9px] uppercase tracking-wider font-semibold text-accent block">
@@ -239,7 +239,7 @@ export const AppShell: React.FC = () => {
               </div>
             </button>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <Link
                 to="/privacy"
                 className="touch-target p-2 text-ink/80 hover:text-ink rounded-btn hover:bg-ink-10 flex items-center gap-1.5"
@@ -259,17 +259,17 @@ export const AppShell: React.FC = () => {
               <button
                 type="button"
                 onClick={toggleLanguage}
-                className="touch-target px-2.5 py-1.5 rounded-lg border border-ink-20 hover:border-ink bg-paper text-xs font-bold text-ink flex items-center gap-1.5 transition-colors"
+                className="touch-target px-2 sm:px-2.5 py-1.5 rounded-lg border border-ink-20 hover:border-ink bg-paper text-xs font-bold text-ink flex items-center gap-1 transition-colors whitespace-nowrap"
                 aria-label="Toggle language"
               >
-                <Globe className="w-3.5 h-3.5" />
+                <Globe className="w-3.5 h-3.5 shrink-0" />
                 <span>{currentLang === 'en' ? 'हिन्दी' : 'English'}</span>
               </button>
             </div>
           </header>
 
           {/* Page Outlet Container */}
-          <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-12">
+          <main className="flex-1 min-w-0 w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 lg:pb-12">
             <Outlet />
           </main>
           <Footer />
@@ -292,13 +292,13 @@ export const AppShell: React.FC = () => {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  className="touch-target -mt-5 flex flex-col items-center justify-center group min-w-[44px] px-0.5"
+                  className="touch-target -mt-5 flex-1 min-w-0 flex flex-col items-center justify-center group px-0.5"
                   aria-label={item.label}
                 >
-                  <div className="w-12 h-12 rounded-full bg-ink text-paper shadow-card flex items-center justify-center p-2.5 border-2 border-paper group-hover:bg-ink-light group-active:scale-95 transition-all">
-                    <Icon className="w-6 h-6 text-sky" />
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-ink text-paper shadow-card flex items-center justify-center p-2 border-2 border-paper group-hover:bg-ink-light group-active:scale-95 transition-all">
+                    <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-sky" />
                   </div>
-                  <span className="text-[10px] sm:text-[11px] font-semibold text-ink mt-0.5 truncate max-w-[52px]">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-ink mt-0.5 leading-tight text-center">
                     {item.label}
                   </span>
                 </NavLink>
@@ -311,7 +311,7 @@ export const AppShell: React.FC = () => {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive: active }) => `
-                  touch-target flex flex-col items-center justify-center py-1 px-1 sm:px-2 min-w-[44px] rounded-lg text-xs font-medium transition-colors
+                  touch-target flex-1 min-w-0 flex flex-col items-center justify-center py-1 px-0.5 sm:px-1.5 rounded-lg text-xs font-medium transition-colors
                   ${
                     active
                       ? 'text-ink font-semibold'
@@ -320,7 +320,7 @@ export const AppShell: React.FC = () => {
                 `}
               >
                 <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-accent stroke-[2.2]' : ''}`} />
-                <span className={`text-[10px] sm:text-[11px] mt-0.5 truncate max-w-[50px] ${isActive ? 'text-ink font-bold' : ''}`}>
+                <span className={`text-[9.5px] sm:text-[11px] mt-0.5 leading-tight text-center truncate w-full ${isActive ? 'text-ink font-bold' : ''}`}>
                   {item.label}
                 </span>
               </NavLink>

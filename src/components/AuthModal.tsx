@@ -11,6 +11,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { isKeepDemoMode } from '../utils/clock';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -221,7 +222,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {t('auth.guest_note')}
           </p>
 
-          {onOpenDemo && (
+          {isKeepDemoMode() && onOpenDemo && (
             <button
               type="button"
               onClick={() => {

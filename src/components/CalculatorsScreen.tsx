@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { repository } from '../repository';
 import { formatINR } from '../engine/currency';
 import { parseISODate } from '../engine/finance';
-import { currentMonthKey } from '../utils/clock';
+import { currentMonthKey, isKeepDemoMode } from '../utils/clock';
 import {
   calculateEMI,
   calculatePrepaymentImpact,
@@ -60,7 +60,8 @@ export const CalculatorsScreen: React.FC = () => {
   const [obligations, setObligations] = useState<Obligation[]>([]);
   const [budgetPlan, setBudgetPlan] = useState<BudgetPlan | null>(null);
   const [activePersona, setActivePersona] = useState<'arjun' | 'aarav' | null>(() => {
-    return repository.getDemoPersona() === 'aarav' ? 'aarav' : 'arjun';
+    const p = repository.getDemoPersona();
+    return p === 'aarav' || p === 'arjun' ? p : null;
   });
 
   // Action notifications
@@ -153,12 +154,12 @@ export const CalculatorsScreen: React.FC = () => {
   }, [mode]);
 
   // Derived plan values
-  const monthlyIncome = profile?.monthlyIncome || (mode === 'student' ? 12000 : 38000);
+  const monthlyIncome = profile?.monthlyIncome || 0;
   const fixedTotal = obligations.reduce((sum, o) => sum + o.amount, 0);
   const existingDebtMonthly = obligations
     .filter((o) => o.type === 'emi')
     .reduce((sum, o) => sum + o.amount, 0);
-  const savingsTarget = budgetPlan?.savingsTarget || (mode === 'student' ? 2400 : 5000);
+  const savingsTarget = budgetPlan?.savingsTarget || 0;
   const planDisposable = budgetPlan?.discretionaryTotal ?? Math.max(0, monthlyIncome - fixedTotal - savingsTarget);
   const currentDti = monthlyIncome > 0 ? Math.round((existingDebtMonthly / monthlyIncome) * 100) : 0;
 
@@ -367,7 +368,7 @@ export const CalculatorsScreen: React.FC = () => {
               <span>{t('calculators.connected_plan_banner')}</span>
             </div>
             <div className="font-bold text-ink text-sm font-fraunces">
-              {profile?.name || (mode === 'student' ? 'Aarav Verma' : 'Arjun Sharma')}
+              {profile?.name || t('calculators.your_plan', 'Your Budget Plan')}
             </div>
             <div className="text-ink/75">
               {t('calculators.plan_disposable')}:{' '}
@@ -375,42 +376,44 @@ export const CalculatorsScreen: React.FC = () => {
             </div>
           </div>
 
-          <div className="border-t sm:border-t-0 sm:border-l border-ink/15 pt-2 sm:pt-0 sm:pl-3 flex flex-col gap-1">
-            <span className="text-[10px] text-ink/60 uppercase font-semibold">
-              {t('calculators.switch_persona_preview')}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleSwitchPersona('arjun')}
-                className={`touch-target px-2 py-1 rounded text-[11px] font-semibold transition-all ${
-                  activePersona === 'arjun'
-                    ? 'bg-ink text-paper shadow-xs'
-                    : 'bg-paper text-ink/80 border border-ink/20 hover:border-ink'
-                }`}
-                title="Arjun: ₹38k salary, ₹14.8k disposable"
-              >
-                Arjun (₹38k)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSwitchPersona('aarav')}
-                className={`touch-target px-2 py-1 rounded text-[11px] font-semibold transition-all ${
-                  activePersona === 'aarav'
-                    ? 'bg-ink text-paper shadow-xs'
-                    : 'bg-paper text-ink/80 border border-ink/20 hover:border-ink'
-                }`}
-                title="Aarav: ₹12k pocket, ₹4k disposable"
-              >
-                Aarav (₹12k)
-              </button>
+          {(isKeepDemoMode() || repository.isDemoMode()) && (
+            <div className="border-t sm:border-t-0 sm:border-l border-ink/15 pt-2 sm:pt-0 sm:pl-3 flex flex-col gap-1">
+              <span className="text-[10px] text-ink/60 uppercase font-semibold">
+                {t('calculators.switch_persona_preview')}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchPersona('arjun')}
+                  className={`touch-target px-2 py-1 rounded text-[11px] font-semibold transition-all ${
+                    activePersona === 'arjun'
+                      ? 'bg-ink text-paper shadow-xs'
+                      : 'bg-paper text-ink/80 border border-ink/20 hover:border-ink'
+                  }`}
+                  title="Arjun: ₹38k salary, ₹14.8k disposable"
+                >
+                  Arjun (₹38k)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchPersona('aarav')}
+                  className={`touch-target px-2 py-1 rounded text-[11px] font-semibold transition-all ${
+                    activePersona === 'aarav'
+                      ? 'bg-ink text-paper shadow-xs'
+                      : 'bg-paper text-ink/80 border border-ink/20 hover:border-ink'
+                  }`}
+                  title="Aarav: ₹12k pocket, ₹4k disposable"
+                >
+                  Aarav (₹12k)
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-ink/15 gap-2 sm:gap-4 overflow-x-auto no-scrollbar" role="tablist">
+      <div className="flex flex-wrap sm:flex-nowrap border-b border-ink/15 gap-1.5 sm:gap-4 min-w-0" role="tablist">
         <button
           type="button"
           role="tab"
@@ -419,13 +422,13 @@ export const CalculatorsScreen: React.FC = () => {
             setCalcTab('emi');
             setIsHowCalculatedOpen(false);
           }}
-          className={`touch-target py-2.5 px-4 font-inter text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+          className={`touch-target py-2.5 px-2.5 sm:px-4 font-inter text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             calcTab === 'emi'
               ? 'border-ink text-ink bg-sand/30 rounded-t-btn shadow-xs'
               : 'border-transparent text-ink/70 hover:text-ink hover:bg-sand/15'
           }`}
         >
-          <Calculator className="w-4 h-4" />
+          <Calculator className="w-4 h-4 shrink-0" />
           <span>{t('calculators.tab_emi')}</span>
         </button>
 
@@ -437,13 +440,13 @@ export const CalculatorsScreen: React.FC = () => {
             setCalcTab('goal');
             setIsHowCalculatedOpen(false);
           }}
-          className={`touch-target py-2.5 px-4 font-inter text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+          className={`touch-target py-2.5 px-2.5 sm:px-4 font-inter text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             calcTab === 'goal'
               ? 'border-ink text-ink bg-sand/30 rounded-t-btn shadow-xs'
               : 'border-transparent text-ink/70 hover:text-ink hover:bg-sand/15'
           }`}
         >
-          <Target className="w-4 h-4" />
+          <Target className="w-4 h-4 shrink-0" />
           <span>{t('calculators.tab_goal')}</span>
         </button>
 
@@ -455,13 +458,13 @@ export const CalculatorsScreen: React.FC = () => {
             setCalcTab('compound');
             setIsHowCalculatedOpen(false);
           }}
-          className={`touch-target py-2.5 px-4 font-inter text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+          className={`touch-target py-2.5 px-2.5 sm:px-4 font-inter text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             calcTab === 'compound'
               ? 'border-ink text-ink bg-sand/30 rounded-t-btn shadow-xs'
               : 'border-transparent text-ink/70 hover:text-ink hover:bg-sand/15'
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
+          <TrendingUp className="w-4 h-4 shrink-0" />
           <span>{t('calculators.tab_compound')}</span>
         </button>
       </div>

@@ -7,6 +7,7 @@ import { LandingPage } from './components/LandingPage';
 import { ScreenLoadingSkeleton } from './components/common/ScreenLoadingSkeleton';
 import { PWAInstallBanner } from './components/common/PWAInstallBanner';
 import { ensureFullEnLocale } from './i18n';
+import { isKeepDemoMode } from './utils/clock';
 
 const lazyWithEn = <T extends React.ComponentType<any>>(
   loader: () => Promise<{ default: T }>
@@ -86,9 +87,9 @@ export const AppContent: React.FC = () => {
   const [showDemoPicker, setShowDemoPicker] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
 
-  // If visiting /pitch directly, ensure pitch mode and demo are activated
+  // If visiting /pitch directly in demo-enabled builds, ensure pitch mode and demo are activated
   useEffect(() => {
-    if (location.pathname === '/pitch') {
+    if (location.pathname === '/pitch' && isKeepDemoMode()) {
       setIsPitchMode(true);
       if (!isDemo) {
         startDemo('arjun').then(() => refreshData());

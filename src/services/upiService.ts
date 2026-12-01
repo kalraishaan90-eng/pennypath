@@ -177,7 +177,7 @@ const BANK_IFSC_MAP: Record<string, string> = {
 };
 
 /**
- * Returns connected UPI accounts for current user
+ * Returns connected UPI accounts for current user (empty until the user links one).
  */
 export function getConnectedUpiAccounts(mode: UserMode = 'earner'): ConnectedUpiAccount[] {
   try {
@@ -191,8 +191,7 @@ export function getConnectedUpiAccounts(mode: UserMode = 'earner'): ConnectedUpi
   } catch (e) {
     console.warn('Failed to parse stored UPI accounts', e);
   }
-  const defaultAcc = DEFAULT_UPI_ACCOUNTS[mode] || DEFAULT_UPI_ACCOUNTS.earner;
-  return [defaultAcc];
+  return [];
 }
 
 /**
@@ -207,12 +206,12 @@ export function saveConnectedUpiAccounts(accounts: ConnectedUpiAccount[], mode: 
 }
 
 /**
- * Get active default account
+ * Get active default account, or null if the user has not linked one yet.
  */
-export function getPrimaryUpiAccount(mode: UserMode = 'earner'): ConnectedUpiAccount {
+export function getPrimaryUpiAccount(mode: UserMode = 'earner'): ConnectedUpiAccount | null {
   const accounts = getConnectedUpiAccounts(mode);
   const found = accounts.find((a) => a.isDefault);
-  return found || accounts[0] || DEFAULT_UPI_ACCOUNTS.earner;
+  return found || accounts[0] || null;
 }
 
 /**
@@ -251,17 +250,19 @@ export function parseUpiString(input: string): {
     try {
       const url = new URL(clean.replace(/^upi:\/\/pay/i, 'http://dummy-upi-host'));
 
-      if ([...url.searchParams.keys()].length > 12) {
+      // Real BharatQR / Paytm / PhonePe dynamic QRs often include 14-24 NPCI metadata params
+      // (mc, tid, tr, sign, orgid, mam, ver, mode, purpose, etc.).
+      if ([...url.searchParams.keys()].length > 32) {
         return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Too many UPI parameters' };
       }
       const pa = (url.searchParams.get('pa') || '').trim();
       const pn = (url.searchParams.get('pn') || '').trim();
-      const am = url.searchParams.get('am');
+      const am = (url.searchParams.get('am') || '').trim();
       const cu = (url.searchParams.get('cu') || 'INR').trim().toUpperCase();
       const tn = (url.searchParams.get('tn') || '').trim();
 
-      // Validate VPA
-      const vpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$/;
+      // Validate VPA (allow dots/hyphens inside the PSP handle domain, e.g. @okaxis, @ok.axis)
+      const vpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9](?:[a-zA-Z0-9.\-]{0,62}[a-zA-Z0-9])?$/;
       if (!pa || !vpaRegex.test(pa)) {
         return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Invalid recipient UPI VPA' };
       }
@@ -273,7 +274,7 @@ export function parseUpiString(input: string): {
 
       // Validate amount (must be positive number and <= 1,00,000 standard retail UPI limit)
       let amountNum: number | undefined = undefined;
-      if (am !== null && am !== undefined && am !== '') {
+      if (am !== '') {
         if (!/^\d{1,6}(\.\d{1,2})?$/.test(am)) {
           return { payeeVpa: pa, payeeName: '', isValid: false, validationError: 'Malformed amount in UPI code' };
         }
@@ -288,8 +289,10 @@ export function parseUpiString(input: string): {
         }
       }
 
-      const decodedPn = pn ? decodeURIComponent(pn).slice(0, 100) : pa.split('@')[0];
-      const decodedTn = tn ? decodeURIComponent(tn).slice(0, 200) : undefined;
+      // URL.searchParams already decodes percent-encoding; do NOT call decodeURIComponent again
+      // (which crashes on literal '%' characters like "100% Pure").
+      const decodedPn = pn ? pn.slice(0, 100) : pa.split('@')[0];
+      const decodedTn = tn ? tn.slice(0, 200) : undefined;
 
       return {
         payeeVpa: pa,
@@ -304,7 +307,7 @@ export function parseUpiString(input: string): {
   }
 
   // 2. Direct VPA entry: e.g. "sharma@okaxis" or "9876543210@paytm"
-  const directVpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$/;
+  const directVpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9](?:[a-zA-Z0-9.\-]{0,62}[a-zA-Z0-9])?$/;
   if (directVpaRegex.test(clean)) {
     const rawName = clean.split('@')[0].replace(/[._-]/g, ' ');
     const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);

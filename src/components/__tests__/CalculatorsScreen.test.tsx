@@ -158,4 +158,17 @@ describe('CalculatorsScreen Component Suite', () => {
       expect(screen.getByRole('button', { name: /क्या मैं इसका खर्च उठा सकता हूँ\?/i })).toBeInTheDocument();
     });
   });
+
+  it('shows no Arjun/Aarav persona switcher or fake income defaults for a clean user', async () => {
+    await repository.deleteAllData?.();
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Your Budget Plan')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText(/Arjun Sharma/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Arjun \(₹38k\)/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Aarav \(₹12k\)/i })).not.toBeInTheDocument();
+  });
 });

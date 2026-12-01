@@ -127,7 +127,7 @@ export class SyncEngine {
     } catch (e) {
       console.warn('Failed to load connected accounts from storage', e);
     }
-    this.accounts = [...INITIAL_CONNECTED_ACCOUNTS];
+    this.accounts = [];
   }
 
   private saveAccounts(): void {

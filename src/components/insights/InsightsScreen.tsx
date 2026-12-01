@@ -163,44 +163,44 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
       </div>
 
       {/* Top Primary View Tabs: Overview vs Financial Reports vs Health Score */}
-      <div className="flex items-center justify-center sm:justify-start gap-1 p-1 rounded-btn bg-sand/20 border border-sand/40 max-w-lg">
+      <div className="grid grid-cols-1 min-[340px]:grid-cols-3 gap-1 p-1 rounded-btn bg-sand/20 border border-sand/40 w-full max-w-xl">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
-          className={`flex-1 touch-target px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          className={`touch-target px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 text-center ${
             activeTab === 'overview'
               ? 'bg-ink text-paper shadow-sm'
               : 'text-ink/70 hover:text-ink hover:bg-sand/40'
           }`}
         >
-          <PieChart className="w-3.5 h-3.5" />
-          <span>{t('insights.tabs.trends', 'Trends & Savings')}</span>
+          <PieChart className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{t('insights.tabs.trends', 'Trends & Savings')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('reports')}
-          className={`flex-1 touch-target px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          className={`touch-target px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 text-center ${
             activeTab === 'reports'
               ? 'bg-ink text-paper shadow-sm'
               : 'text-ink/70 hover:text-ink hover:bg-sand/40'
           }`}
         >
-          <BarChart3 className="w-3.5 h-3.5 text-accent" />
-          <span>{t('insights.tabs.reports', 'Reports & Analytics')}</span>
+          <BarChart3 className="w-3.5 h-3.5 text-accent shrink-0" />
+          <span className="truncate">{t('insights.tabs.reports', 'Reports & Analytics')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('health')}
-          className={`flex-1 touch-target px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          className={`touch-target px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 text-center ${
             activeTab === 'health'
               ? 'bg-ink text-paper shadow-sm'
               : 'text-ink/70 hover:text-ink hover:bg-sand/40'
           }`}
         >
-          <Activity className="w-3.5 h-3.5 text-accent" />
-          <span>{t('insights.tabs.health', 'Health Detail & +10 Pts')}</span>
+          <Activity className="w-3.5 h-3.5 text-accent shrink-0" />
+          <span className="truncate">{t('insights.tabs.health', 'Health Detail & +10 Pts')}</span>
         </button>
       </div>
 

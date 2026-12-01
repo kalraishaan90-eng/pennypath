@@ -401,8 +401,8 @@ export const PrivacyCenterPage: React.FC = () => {
                   </span>
                   <p>
                     {isHindi
-                      ? 'कैमरा केवल तब माँगा जाता है जब आप स्वयं "Open Camera Scanner" दबाते हैं। QR फ़्रेम आपके डिवाइस पर ब्राउज़र के BarcodeDetector से डिकोड होते हैं और कहीं अपलोड नहीं होते। एकमात्र बाहरी नेटवर्क अनुरोध सार्वजनिक AMFI म्यूचुअल फंड NAV lookup (api.mfapi.in) है, जिसमें केवल फंड कोड जाता है, कोई व्यक्तिगत डेटा नहीं; विफल होने पर ऑफ़लाइन स्नैपशॉट उपयोग होता है।'
-                      : 'Camera is requested only when you tap "Open Camera Scanner" yourself. QR frames are decoded on your device with the browser\u2019s BarcodeDetector and are never uploaded. The only third-party network request is a public AMFI mutual-fund NAV lookup (api.mfapi.in) that sends a fund code only \u2014 no personal data \u2014 and falls back to an offline snapshot if it fails.'}
+                      ? 'कैमरा केवल तब माँगा जाता है जब आप स्वयं "Open Camera Scanner" दबाते हैं। QR फ़्रेम आपके डिवाइस पर ही ब्राउज़र के BarcodeDetector और स्थानीय jsQR डिकोडर से डिकोड होते हैं और कहीं अपलोड नहीं होते। एकमात्र बाहरी नेटवर्क अनुरोध सार्वजनिक AMFI म्यूचुअल फंड NAV lookup (api.mfapi.in) है, जिसमें केवल फंड कोड जाता है, कोई व्यक्तिगत डेटा नहीं; विफल होने पर ऑफ़लाइन स्नैपशॉट उपयोग होता है।'
+                      : 'Camera is requested only when you tap "Open Camera Scanner" yourself. QR frames and uploaded QR images are decoded locally on your device (via BarcodeDetector with bundled jsQR fallback) and are never uploaded. The only third-party network request is a public AMFI mutual-fund NAV lookup (api.mfapi.in) that sends a fund code only \u2014 no personal data \u2014 and falls back to an offline snapshot if it fails.'}
                   </p>
                 </div>
               </CardContent>

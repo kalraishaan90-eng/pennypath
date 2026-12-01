@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PennyPath — Interactive Expo Showcase | Every rupee has a direction.</title>
+  <link rel="icon" type="image/svg+xml" href="media/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #EFE8DF;
+      --paper-light: #FBF8F3;
+      --ink: #0F414A;
+      --ink-soft: #265963;
+      --accent: #7F0303;
+      --sand: #D8BA98;
+      --sky: #96C0CE;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif { font-family: 'Fraunces', Georgia, serif; }
+
+    /* Top Expo Bar */
+    .topbar {
+      background: var(--ink);
+      color: var(--sand);
+      padding: 10px 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 3px solid var(--sand);
+    }
+    .topbar .creators {
+      color: #FFFFFF;
+      letter-spacing: 0.04em;
+      text-transform: none;
+      font-size: 13px;
+    }
+    .topbar .creators span { color: var(--sand); font-weight: 800; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+
+    /* Hero */
+    .hero {
+      background: radial-gradient(circle at 86% 20%, rgba(216, 186, 152, 0.35), transparent 55%), var(--paper-light);
+      border: 2px solid var(--sand);
+      border-radius: 20px;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+      box-shadow: 0 10px 30px rgba(15, 65, 74, 0.08);
+    }
+    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+
+    .brand-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .brand-row img { width: 64px; height: 64px; filter: drop-shadow(2px 4px 0 rgba(15, 65, 74, 0.18)); }
+    .wordmark { font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+    .wordmark .path { color: var(--accent); font-style: italic; }
+    .tagline { color: var(--accent); font-weight: 700; font-size: 16px; margin-top: 4px; }
+
+    .hero h1 { font-size: 36px; line-height: 1.1; font-weight: 800; margin-bottom: 12px; }
+    .hero h1 em { color: var(--accent); font-style: italic; }
+    .hero p { color: var(--ink-soft); font-size: 15px; max-width: 56ch; margin-bottom: 16px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      background: var(--paper);
+      border: 1px solid var(--sand);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Interactive Safe-to-Spend Mini Simulator */
+    .sim-card {
+      background: var(--ink);
+      color: var(--paper);
+      border: 2.5px solid var(--sand);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .sim-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sand);
+      margin-bottom: 4px;
+    }
+    .sim-title { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+    .sim-output {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(216, 186, 152, 0.4);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .sim-output .amt { font-size: 34px; font-weight: 800; color: #FFFFFF; line-height: 1; }
+    .sim-output .lbl { font-size: 11px; color: var(--sky); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .sim-rule-msg { font-size: 12px; color: var(--sand); margin-bottom: 12px; font-weight: 600; }
+    .slider-group { margin-bottom: 10px; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #E2EEF1; }
+    input[type="range"] { width: 100%; accent-color: var(--sand); cursor: pointer; }
+    .preset-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .preset-btn {
+      background: rgba(239, 232, 223, 0.12);
+      border: 1px solid rgba(216, 186, 152, 0.5);
+      color: #FFFFFF;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-btn:hover, .preset-btn.active { background: var(--sand); color: var(--ink); }
+
+    /* Section Headings */
+    .sec-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 36px 0 16px;
+      border-bottom: 1.5px solid var(--sand);
+      padding-bottom: 10px;
+    }
+    .sec-title-row h2 { font-size: 26px; font-weight: 800; }
+    .sec-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      display: block;
+    }
+
+    /* Interactive Feature Explorer */
+    .feature-explorer {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+    @media (max-width: 820px) { .feature-explorer { grid-template-columns: 1fr; } }
+    .feat-tabs { display: flex; flex-direction: column; gap: 7px; }
+    .feat-tab {
+      text-align: left;
+      background: var(--paper-light);
+      border: 1.5px solid var(--sand);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+    .feat-tab:hover { background: #FFFFFF; border-color: var(--ink); }
+    .feat-tab.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+    .feat-tab span.tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(216, 186, 152, 0.35);
+      color: inherit;
+    }
+    .feat-detail {
+      background: #FFFFFF;
+      border: 1.5px solid var(--sand);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .feat-detail .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+    .feat-detail h3 { font-size: 28px; margin-bottom: 10px; }
+    .feat-detail p { font-size: 15px; color: var(--ink-soft); margin-bottom: 18px; }
+    .feat-bullets { list-style: none; display: grid; gap: 9px; margin-bottom: 18px; }
+    .feat-bullets li {
+      background: var(--paper);
+      border-left: 4px solid var(--ink);
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .feat-module-note { font-size: 12px; color: #567980; font-weight: 600; }
+
+    /* Media Filter & Gallery */
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn {
+      background: var(--paper-light);
+      border: 1.5px solid var(--sand);
+      color: var(--ink);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .media-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--sand);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 14px rgba(15, 65, 74, 0.05);
+      transition: transform 0.15s ease;
+    }
+    .media-card:hover { transform: translateY(-3px); }
+    .media-card.hidden { display: none; }
+    .media-thumb {
+      position: relative;
+      height: 220px;
+      background: #0F414A;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .media-thumb img, .media-thumb video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      display: block;
+    }
+    .media-type-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 65, 74, 0.9);
+      color: var(--sand);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    .media-type-pill.video { background: var(--accent); color: #FFFFFF; }
+    .media-body { padding: 12px 14px; }
+    .media-title { font-weight: 800; font-size: 14px; margin-bottom: 3px; }
+    .media-sub { font-size: 12px; color: var(--ink-soft); }
+
+    /* Footer */
+    .footer {
+      margin-top: 42px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 18px;
+      padding: 24px 28px;
+      border: 2px solid var(--sand);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .footer-left { display: flex; align-items: center; gap: 18px; }
+    .qr-box {
+      background: #FFFFFF;
+      padding: 6px;
+      border-radius: 10px;
+      width: 88px;
+      text-align: center;
+    }
+    .qr-box img { width: 76px; height: 76px; display: block; }
+    .qr-box span {
+      display: block;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 0;
+      margin-top: 4px;
+      border-radius: 4px;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 32, 36, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      max-width: 920px;
+      width: 100%;
+      background: var(--paper-light);
+      border: 2px solid var(--sand);
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+    .lightbox-stage {
+      background: #081D21;
+      max-height: 74vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lightbox-stage img, .lightbox-stage video {
+      max-width: 100%;
+      max-height: 74vh;
+      display: block;
+    }
+    .lightbox-bar {
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .close-btn {
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>CBSE Skill Expo 2026 &bull; Brainz Edu World &bull; The Ledger Legion</div>
+    <div class="creators">Ideas by <span>Ishaan Kalra</span> &amp; <span>Aryaman Rajvanshi</span></div>
+  </div>
+
+  <div class="container">
+    <section class="hero">
+      <div>
+        <div class="brand-row">
+          <img src="media/logo.svg" alt="PennyPath Logo" />
+          <div>
+            <div class="wordmark serif">Penny<span class="path">Path</span></div>
+            <div class="tagline">Every rupee has a direction.</div>
+          </div>
+        </div>
+        <h1 class="serif">50/30/20 wasn’t written <em>for India.</em></h1>
+        <p>
+          Indian students, first-job earners, and households spend 60–75% of income on fixed rent, EMIs, fees, and family support.
+          PennyPath turns your month into <strong>one honest daily allowance</strong>—100% offline-first on your device in English &amp; हिन्दी.
+        </p>
+        <div class="pill-row">
+          <span class="pill">Safe-to-Spend Engine</span>
+          <span class="pill">Bharat Envelopes</span>
+          <span class="pill">UPI QR &amp; Read-Only AA Sync</span>
+          <span class="pill">EMI &amp; SIP Calculators</span>
+          <span class="pill">Offline IndexedDB PWA</span>
+        </div>
+      </div>
+
+      <!-- Interactive Mini Simulator -->
+      <div class="sim-card">
+        <div class="sim-kicker">Try It Live</div>
+        <div class="sim-title serif">Safe-to-Spend Simulator</div>
+        <div class="sim-output">
+          <div>
+            <div class="lbl">Your Daily Safe-to-Spend</div>
+            <div class="amt serif" id="simDaily">₹350</div>
+          </div>
+          <div style="text-align:right">
+            <div class="lbl">Fixed + Savings</div>
+            <div id="simRatio" style="font-weight:800;font-size:16px;color:#D8BA98">72% Locked</div>
+          </div>
+        </div>
+        <div class="sim-rule-msg" id="simMsg">50/30/20 breaks here (Needs &gt; 50%) — PennyPath adapts automatically!</div>
+        <div class="slider-group">
+          <div class="slider-label"><span>Monthly Income</span><span id="lblIncome">₹38,000</span></div>
+          <input type="range" id="rngIncome" min="8000" max="120000" step="1000" value="38000" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>Fixed Bills (Rent, EMI, Mess, Fees)</span><span id="lblFixed">₹21,500</span></div>
+          <input type="range" id="rngFixed" min="2000" max="90000" step="500" value="21500" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>Monthly Savings / SIP Goal</span><span id="lblSave">₹6,000</span></div>
+          <input type="range" id="rngSave" min="0" max="40000" step="500" value="6000" />
+        </div>
+        <div class="preset-btns">
+          <button class="preset-btn" data-inc="12000" data-fix="6500" data-sav="1500">Aarav (Student ₹12k)</button>
+          <button class="preset-btn active" data-inc="38000" data-fix="21500" data-sav="6000">Arjun (First-Job ₹38k)</button>
+          <button class="preset-btn" data-inc="55000" data-fix="35500" data-sav="9000">Meena (Household ₹55k)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Feature Explorer -->
+    <div class="sec-title-row">
+      <div>
+        <span class="sec-kicker">Verified App Architecture</span>
+        <h2 class="serif">Explore Every Feature Inside PennyPath</h2>
+      </div>
+    </div>
+
+    <section class="feature-explorer">
+      <div class="feat-tabs" id="featTabs"></div>
+      <div class="feat-detail" id="featDetail"></div>
+    </section>
+
+    <!-- Real Field Trials: Photos & Videos -->
+    <div class="sec-title-row">
+      <div>
+        <span class="sec-kicker">Real Classroom &amp; Public Trials</span>
+        <h2 class="serif">Photos &amp; Videos Gallery</h2>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all">All (11)</button>
+        <button class="filter-btn" data-filter="photo">Photos (7)</button>
+        <button class="filter-btn" data-filter="video">Videos (4)</button>
+      </div>
+    </div>
+
+    <section class="media-grid" id="mediaGrid"></section>
+
+    <footer class="footer">
+      <div class="footer-left">
+        <div class="qr-box">
+          <img src="media/qr_matrix.png" alt="Scan QR" />
+          <span>Scan me</span>
+        </div>
+        <div>
+          <div class="serif" style="font-size:22px;font-weight:800;">Scan. Try it. Tell us what to fix.</div>
+          <div style="font-size:13px;color:var(--sky);margin-top:4px;">Every rupee has a direction. &bull; English &amp; हिन्दी &bull; Works 100% Offline</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="serif" style="font-size:18px;font-weight:800;color:#FFFFFF;">Ideas by Ishaan Kalra &amp; Aryaman Rajvanshi</div>
+        <div style="font-size:12px;color:var(--sand);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-top:3px;">The Ledger Legion &bull; Brainz Edu World</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-inner">
+      <div class="lightbox-stage" id="lbStage"></div>
+      <div class="lightbox-bar">
+        <div>
+          <strong id="lbTitle" style="font-size:15px;"></strong>
+          <div id="lbSub" style="font-size:12.5px;color:var(--ink-soft);"></div>
+        </div>
+        <button class="close-btn" id="lbClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Safe-to-Spend Simulator
+    const rngInc = document.getElementById('rngIncome');
+    const rngFix = document.getElementById('rngFixed');
+    const rngSav = document.getElementById('rngSave');
+    const fmt = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+    function updateSim() {
+      const inc = +rngInc.value;
+      const fix = +rngFix.value;
+      const sav = +rngSav.value;
+      document.getElementById('lblIncome').textContent = fmt(inc);
+      document.getElementById('lblFixed').textContent = fmt(fix);
+      document.getElementById('lblSave').textContent = fmt(sav);
+      const room = Math.max(0, inc - fix - sav);
+      const daily = room / 30;
+      const pct = Math.min(100, Math.round(((fix + sav) / inc) * 100));
+      document.getElementById('simDaily').textContent = fmt(daily);
+      document.getElementById('simRatio').textContent = pct + '% Locked';
+      const fixPct = Math.round((fix / inc) * 100);
+      document.getElementById('simMsg').textContent =
+        fixPct > 50
+          ? `Fixed obligations are ${fixPct}% — 50/30/20 fails here, so PennyPath protects bills & gives ${fmt(daily)}/day.`
+          : `Healthy ${fixPct}% fixed commitments — ${fmt(daily)}/day safe discretionary allowance.`;
+    }
+    [rngInc, rngFix, rngSav].forEach((el) => el.addEventListener('input', updateSim));
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        rngInc.value = btn.dataset.inc;
+        rngFix.value = btn.dataset.fix;
+        rngSav.value = btn.dataset.sav;
+        updateSim();
+      });
+    });
+    updateSim();
+
+    // 2. Interactive Feature Explorer (100% verified against src/)
+    const FEATURES = [
+      {
+        title: 'Daily Safe-to-Spend & Health Score',
+        tag: 'Core',
+        badge: 'Home Dashboard',
+        desc: 'Instead of overwhelming users with spreadsheets, PennyPath computes one unmistakable daily spending number and a 4-pillar Financial Health Score.',
+        bullets: [
+          'Subtracts fixed obligations and savings targets first before calculating daily room',
+          'Shows next 7 days of upcoming bills & dues right on the home screen',
+          'Includes quick expense entry, undo toasts, and 3 isolated Indian demo personas'
+        ],
+        mod: 'Modules: HomeDashboard.tsx • finance.ts • homeEngine.ts'
+      },
+      {
+        title: 'Bharat Envelopes & What-If Planner',
+        tag: 'Budget',
+        badge: 'Plan Screen',
+        desc: 'Cultural envelope categories built for Indian life—from hostel mess and chai to chit funds and EMIs—with live What-If rebalancing.',
+        bullets: [
+          'Pre-configured for PG rent, mess, kirana ration, commute, EMIs, and festive gold',
+          'Drag or edit income, obligations, and savings goals to preview impact before saving',
+          'Automatically rebalances category caps proportionally'
+        ],
+        mod: 'Modules: PlanScreen.tsx • BudgetScreen.tsx • budget.ts'
+      },
+      {
+        title: 'UPI QR, Bank AA Sync & CSV / SMS',
+        tag: 'Sync',
+        badge: 'Payments & Import',
+        desc: 'Seamless transaction capture without ever asking for or storing bank passwords, OTPs, or UPI PINs.',
+        bullets: [
+          'Scan any UPI QR to prefill merchant & amount, log the expense, and launch your UPI app',
+          'Consent-based read-only Account Aggregator bank linking with zero credential storage',
+          'Local CSV bank statement import with deduplication + offline UPI SMS parser'
+        ],
+        mod: 'Modules: UpiPaymentPage.tsx • ConnectedAccountsPage.tsx • StatementImportModal.tsx'
+      },
+      {
+        title: 'Bills, Reminders & .ics Calendar',
+        tag: 'Dues',
+        badge: 'Reminders Hub',
+        desc: 'Never miss rent, college exam fees, SIPs, or EMIs with smart Overdue / Next 7 Days / Later grouping.',
+        bullets: [
+          'Mark bills paid with one click and auto-log them into the matching envelope',
+          'Snooze upcoming reminders or export any due date as an .ics calendar file',
+          'Supports recurring monthly bills, loans, fees, SIPs, and subscriptions'
+        ],
+        mod: 'Modules: RemindersScreen.tsx • remindersEngine.ts'
+      },
+      {
+        title: 'Goals & Savings Simulator',
+        tag: 'Goals',
+        badge: 'Goal Tracking',
+        desc: 'Turn emergency buffers, two-wheeler down payments, or education savings into interactive target-date milestones.',
+        bullets: [
+          'Track safety, asset, education, and lifestyle goals with instant contributions',
+          'Interactive Savings Simulator forecasts completion dates from monthly saving tweaks',
+          'Celebratory milestone feedback with Reduced Motion accessibility support'
+        ],
+        mod: 'Modules: GoalsScreen.tsx • SavingsSimulator.tsx'
+      },
+      {
+        title: 'EMI, Goal SIP & Compound Calculators',
+        tag: 'Math',
+        badge: 'Calculators Suite',
+        desc: 'Expose hidden flat-rate loan costs and plan inflation-adjusted SIPs using transparent reducing-balance math.',
+        bullets: [
+          'EMI Calculator with full amortization table, prepayment savings & affordability check',
+          'Goal SIP calculator with inflation adjustment and budget plan-fit verification',
+          'Compound Growth visualizer comparing early vs delayed investing'
+        ],
+        mod: 'Modules: CalculatorsScreen.tsx • calculators.ts'
+      },
+      {
+        title: 'Invest Lab (Emergency Gate + AMFI NAVs)',
+        tag: 'Invest',
+        badge: 'Guided Investing',
+        desc: 'Protects beginners from investing before building a 1-month emergency buffer, paired with risk profiling and index fund snapshots.',
+        bullets: [
+          'Safety-first Emergency Fund Readiness Gate unlocks investing guidance responsibly',
+          'Interactive risk-tolerance quiz maps users to balanced asset allocations',
+          'Fetches public AMFI index fund NAVs (api.mfapi.in) with full offline cache fallback'
+        ],
+        mod: 'Modules: InvestLabScreen.tsx • mfIndexFunds.ts'
+      },
+      {
+        title: 'Insights, Reports & EN / हिन्दी Lessons',
+        tag: 'Learn',
+        badge: 'Analytics & Education',
+        desc: 'Track spending pace vs ideal pace, uncover savings opportunities, and learn in 90-second bilingual micro-lessons.',
+        bullets: [
+          'Interactive charts: Spending Pace line, Category Breakdown, Month-over-Month bars',
+          'Printable/exportable Financial Reports plus personalized savings nudges',
+          'Contextual 90-second English & Hindi micro-lessons with quizzes and streaks'
+        ],
+        mod: 'Modules: InsightsScreen.tsx • FinancialReportsView.tsx • MicroLessonsScreen.tsx'
+      },
+      {
+        title: 'Local-First Privacy Center & Offline PWA',
+        tag: 'Privacy',
+        badge: 'On-Device Storage',
+        desc: 'Your financial ledger stays in your browser’s IndexedDB—working in airplane mode with zero financial telemetry.',
+        bullets: [
+          'Strict IndexedDB persistence with automatic in-memory fallback if storage is blocked',
+          'Schema-versioned JSON backup & import with automatic undo snapshots',
+          'One-click CSV export and permanent Delete All Data wipe control'
+        ],
+        mod: 'Modules: PrivacyCenterPage.tsx • storage.ts • PRIVACY_PROOF.md'
+      }
+    ];
+
+    const tabsEl = document.getElementById('featTabs');
+    const detailEl = document.getElementById('featDetail');
+    function renderFeature(idx) {
+      const f = FEATURES[idx];
+      tabsEl.innerHTML = FEATURES.map((item, i) => `
+        <button class="feat-tab ${i === idx ? 'active' : ''}" onclick="renderFeature(${i})">
+          <span>${item.title}</span>
+          <span class="tag">${item.tag}</span>
+        </button>
+      `).join('');
+      detailEl.innerHTML = `
+        <div>
+          <span class="badge">${f.badge}</span>
+          <h3 class="serif">${f.title}</h3>
+          <p>${f.desc}</p>
+          <ul class="feat-bullets">${f.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
+        </div>
+        <div class="feat-module-note">${f.mod}</div>
+      `;
+    }
+    window.renderFeature = renderFeature;
+    renderFeature(0);
+
+    // 3. Photos & Videos Gallery (7 Photos + 4 Videos)
+    const MEDIA = [
+      { type: 'photo', src: 'media/photo_board.jpg', title: 'Idea on the Whiteboard', sub: 'Ishaan & Aryaman mapping PennyPath on the board' },
+      { type: 'photo', src: 'media/photo_present.jpg', title: 'Presenting the Concept', sub: 'Explaining why 50/30/20 fails Indian households' },
+      { type: 'photo', src: 'media/photo_class_pitch.jpg', title: 'Classroom Pitch', sub: 'Live student session introducing Safe-to-Spend' },
+      { type: 'photo', src: 'media/photo_qa.jpg', title: 'Student Q&A Session', sub: 'Answering questions on envelopes & daily allowances' },
+      { type: 'photo', src: 'media/photo_phone_demo.jpg', title: 'Live Phone Demo', sub: 'Walking a user through the PennyPath interface' },
+      { type: 'photo', src: 'media/photo_trial_smile.jpg', title: 'Hands-On User Trial', sub: 'Real-time usability testing on mobile' },
+      { type: 'photo', src: 'media/photo_adult_phone.jpg', title: 'Educator & Adult Review', sub: 'Hands-on feedback on daily budgeting clarity' },
+      { type: 'video', src: 'media/video_class_pitch.mp4', thumb: 'media/thumb_class_pitch.jpg', title: 'Video 1 · Classroom Pitch (59s)', sub: 'Full classroom presentation of PennyPath' },
+      { type: 'video', src: 'media/video_class_qa.mp4', thumb: 'media/thumb_class_qa.jpg', title: 'Video 2 · Interactive Class Q&A (90s)', sub: 'Live discussion & student questions' },
+      { type: 'video', src: 'media/video_outdoor_feedback.mp4', thumb: 'media/thumb_outdoor_feedback.jpg', title: 'Video 3 · Public Adult Interview (20s)', sub: 'Gathering real-world Indian budgeting feedback' },
+      { type: 'video', src: 'media/video_adult_review.mp4', thumb: 'media/thumb_adult_review.jpg', title: 'Video 4 · Adult App Walkthrough (32s)', sub: 'Testing PennyPath directly on mobile' }
+    ];
+
+    const gridEl = document.getElementById('mediaGrid');
+    gridEl.innerHTML = MEDIA.map((m, i) => `
+      <div class="media-card" data-type="${m.type}">
+        <div class="media-thumb" onclick="openLightbox(${i})">
+          <img src="${m.type === 'video' ? m.thumb : m.src}" alt="${m.title}" />
+          <span class="media-type-pill ${m.type === 'video' ? 'video' : ''}">
+            ${m.type === 'video' ? '▶ Play Video' : 'Photo'}
+          </span>
+        </div>
+        <div class="media-body">
+          <div class="media-title">${m.title}</div>
+          <div class="media-sub">${m.sub}</div>
+        </div>
+      </div>
+    `).join('');
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const f = btn.dataset.filter;
+        document.querySelectorAll('.media-card').forEach((card) => {
+          card.classList.toggle('hidden', f !== 'all' && card.dataset.type !== f);
+        });
+      });
+    });
+
+    const lb = document.getElementById('lightbox');
+    const lbStage = document.getElementById('lbStage');
+    window.openLightbox = (idx) => {
+      const m = MEDIA[idx];
+      document.getElementById('lbTitle').textContent = m.title;
+      document.getElementById('lbSub').textContent = m.sub;
+      lbStage.innerHTML = m.type === 'video'
+        ? `<video src="${m.src}" controls autoplay playsinline></video>`
+        : `<img src="${m.src}" alt="${m.title}" />`;
+      lb.classList.add('open');
+    };
+    function closeLightbox() {
+      lb.classList.remove('open');
+      lbStage.innerHTML = '';
+    }
+    document.getElementById('lbClose').addEventListener('click', closeLightbox);
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+  </script>
+</body>
+</html>

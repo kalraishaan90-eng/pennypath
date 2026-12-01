@@ -502,7 +502,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-center">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
           {isWhatIfMode && (
             <button
               type="button"
@@ -586,16 +586,16 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
       <section className="mt-6" aria-label="Plan Inputs">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           {/* Input 1: Monthly Income */}
-          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs flex flex-col justify-between focus-within:ring-2 focus-within:ring-ink transition-all">
-            <div className="flex items-center justify-between text-xs font-medium text-ink/75 mb-1.5">
-              <span className="flex items-center gap-1.5">
-                <Wallet className="w-4 h-4 text-ink" />
-                {t('plan.income', 'Monthly Income')}
+          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs flex flex-col justify-between min-w-0 focus-within:ring-2 focus-within:ring-ink transition-all">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink/75 mb-1.5">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <Wallet className="w-4 h-4 text-ink shrink-0" />
+                <span className="truncate">{t('plan.income', 'Monthly Income')}</span>
               </span>
-              <span className="text-[10px] uppercase font-bold text-ink/50">Input 1</span>
+              <span className="text-[10px] uppercase font-bold text-ink/50 shrink-0">Input 1</span>
             </div>
-            <div className="flex items-center gap-1 mt-1">
-              <span className="text-lg font-bold font-fraunces text-ink/60">₹</span>
+            <div className="flex items-center gap-1 mt-1 min-w-0">
+              <span className="text-lg font-bold font-fraunces text-ink/60 shrink-0">₹</span>
               <input
                 type="number"
                 aria-label={t('plan.income', 'Monthly Income')}
@@ -605,7 +605,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                 onChange={(e) =>
                   setDraftIncome(Math.min(MAX_MONEY_RUPEES, Math.max(0, parseInt(e.target.value, 10) || 0)))
                 }
-                className="w-full text-xl sm:text-2xl font-bold font-fraunces text-ink bg-transparent outline-hidden border-b border-dashed border-ink/20 focus:border-ink"
+                className="w-full min-w-0 text-xl sm:text-2xl font-bold font-fraunces text-ink bg-transparent outline-hidden border-b border-dashed border-ink/20 focus:border-ink"
                 step="1"
               />
             </div>
@@ -615,16 +615,16 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
           </div>
 
           {/* Input 2: Savings Target */}
-          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs flex flex-col justify-between focus-within:ring-2 focus-within:ring-ink transition-all">
-            <div className="flex items-center justify-between text-xs font-medium text-ink/75 mb-1.5">
-              <span className="flex items-center gap-1.5">
-                <PiggyBank className="w-4 h-4 text-emerald-700" />
-                {t('plan.savings_target', 'Savings Target')}
+          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs flex flex-col justify-between min-w-0 focus-within:ring-2 focus-within:ring-ink transition-all">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink/75 mb-1.5">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <PiggyBank className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span className="truncate">{t('plan.savings_target', 'Savings Target')}</span>
               </span>
-              <span className="text-[10px] uppercase font-bold text-ink/50">Input 2</span>
+              <span className="text-[10px] uppercase font-bold text-ink/50 shrink-0">Input 2</span>
             </div>
-            <div className="flex items-center gap-1 mt-1">
-              <span className="text-lg font-bold font-fraunces text-ink/60">₹</span>
+            <div className="flex items-center gap-1 mt-1 min-w-0">
+              <span className="text-lg font-bold font-fraunces text-ink/60 shrink-0">₹</span>
               <input
                 type="number"
                 aria-label={t('plan.savings_target', 'Savings Target')}
@@ -634,7 +634,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                 onChange={(e) =>
                   setDraftSavingsTarget(Math.min(MAX_MONEY_RUPEES, Math.max(0, parseInt(e.target.value, 10) || 0)))
                 }
-                className="w-full text-xl sm:text-2xl font-bold font-fraunces text-ink bg-transparent outline-hidden border-b border-dashed border-ink/20 focus:border-ink"
+                className="w-full min-w-0 text-xl sm:text-2xl font-bold font-fraunces text-ink bg-transparent outline-hidden border-b border-dashed border-ink/20 focus:border-ink"
                 step="1"
               />
             </div>
@@ -647,7 +647,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
           <div
             onClick={() => setShowObligationsManager(true)}
             data-testid="fixed-obligations-card"
-            className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs flex flex-col justify-between cursor-pointer hover:border-ink hover:bg-sand/10 transition-all group"
+            className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs flex flex-col justify-between min-w-0 cursor-pointer hover:border-ink hover:bg-sand/10 transition-all group"
             role="button"
             tabIndex={0}
             aria-label={`${t('plan.fixed_obligations', 'Fixed Obligations')}: ${formatINR(draftFixedObligations)}`}
@@ -655,12 +655,12 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
               if (e.key === 'Enter' || e.key === ' ') setShowObligationsManager(true);
             }}
           >
-            <div className="flex items-center justify-between text-xs font-medium text-ink/75 mb-1.5">
-              <span className="flex items-center gap-1.5">
-                <Receipt className="w-4 h-4 text-accent" />
-                {t('plan.fixed_obligations', 'Fixed Obligations')}
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink/75 mb-1.5">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <Receipt className="w-4 h-4 text-accent shrink-0" />
+                <span className="truncate">{t('plan.fixed_obligations', 'Fixed Obligations')}</span>
               </span>
-              <span className="text-[10px] uppercase font-bold text-accent group-hover:underline flex items-center gap-1">
+              <span className="text-[10px] uppercase font-bold text-accent group-hover:underline flex items-center gap-1 shrink-0">
                 <Edit2 className="w-3 h-3" />
                 {t('plan.tap_to_edit', 'Tap to edit')}
               </span>

@@ -65,23 +65,12 @@ fabricated `UPI/...` reference) was removed in Phase 4 as misleading.
 
 What remains:
 
-1. A UPI QR / `upi://pay?...` string is read (camera via the browser's
-   `BarcodeDetector`, decoded locally — no upload, or pasted by the user).
-2. `parseUpiString` validates it: must start with `upi://pay`, ≤ 2048 chars, no
-   control characters, ≤ 12 params, sane `pa` VPA, `cu` must be INR, `am` must
-   match `^\d{1,6}(\.\d{1,2})?$` and be ₹1–₹1,00,000. It only ever *pre-fills* a
-   form; nothing is executed or opened automatically.
-3. The user pays in their own UPI app (an explicit tap opens the `upi://` intent
-   link; no auto-navigation).
-4. The user logs the amount + item as a **self-reported** expense, which is what
-   updates the budget. The entry reference is local (`PP-…`), never presented as
-   a bank/NPCI reference.
+1. A UPI QR / `upi://pay?...` string is read (camera or uploaded QR image decoded locally via the browser's `BarcodeDetector` with bundled `jsQR` fallback — no upload, or pasted by the user).
+2. `parseUpiString` validates it: must start with `upi://pay`, ≤ 2048 chars, no control characters, ≤ 32 params, sane `pa` VPA, `cu` must be INR, `am` must match `^\d{1,6}(\.\d{1,2})?$` and be ₹1–₹1,00,000. It only ever *pre-fills* a form; nothing is executed or opened automatically.
+3. The user pays in their own UPI app (an explicit tap opens the `upi://` intent link; no auto-navigation).
+4. The user logs the amount + item as a **self-reported** expense, which is what updates the budget. The entry reference is local (`PP-…`), never presented as a bank/NPCI reference.
 
-Copy in the UI states plainly: "PennyPath does not move money. Payment happens
-in your UPI app." Camera permission is requested only after the user taps
-"Open Camera Scanner", streams are stopped on close, and denial is handled with
-a paste-instead message. Browsers without `BarcodeDetector` get the paste
-fallback instead of a fake scan.
+Copy in the UI states plainly: "PennyPath does not move money. Payment happens in your UPI app." Camera permission is requested only after the user taps "Open Camera Scanner", streams are stopped on close/tab switch, and denial is handled with image-upload and paste-instead fallbacks. Browsers without `BarcodeDetector` (such as iOS Safari and Firefox) decode QR frames locally via the bundled `jsQR` fallback.
 
 ## XSS
 

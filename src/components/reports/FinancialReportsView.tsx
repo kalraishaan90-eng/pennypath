@@ -223,9 +223,9 @@ export const FinancialReportsView: React.FC = () => {
       <div id="printable-financial-report" ref={printReportRef} className="space-y-6">
         {/* Printable Executive Header (Visible on print & top of report) */}
         <div className="border-b border-ink/15 pb-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-fraunces text-2xl font-bold text-ink tracking-tight">
                   PennyPath
                 </span>
@@ -233,11 +233,11 @@ export const FinancialReportsView: React.FC = () => {
                   Official Financial Report
                 </span>
               </div>
-              <p className="text-xs text-ink/70 mt-1">
+              <p className="text-xs text-ink/70 mt-1 break-words">
                 Statement Period: <strong className="text-ink">{formatMonthDisplay(selectedMonth)}</strong> • Account Holder: <strong className="text-ink">{profile?.name || 'Verified User'}</strong>
               </p>
             </div>
-            <div className="text-right text-[11px] text-ink/60">
+            <div className="sm:text-right text-[11px] text-ink/60 shrink-0">
               <p>Generated: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
               <p>Currency: INR (₹)</p>
             </div>
@@ -245,12 +245,12 @@ export const FinancialReportsView: React.FC = () => {
         </div>
 
         {/* 1. Monthly Financial Summary KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div className="p-3 sm:p-4 rounded-card bg-paper border border-ink/15 shadow-xs min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
               Total Monthly Income
             </span>
-            <div className="font-fraunces text-xl sm:text-2xl font-bold text-ink mt-1">
+            <div className="font-fraunces text-lg sm:text-2xl font-bold text-ink mt-1 break-words">
               {formatINR(monthlyReport.totalIncome)}
             </div>
             <span className="text-[10px] text-ink/60 mt-0.5 block">
@@ -258,11 +258,11 @@ export const FinancialReportsView: React.FC = () => {
             </span>
           </div>
 
-          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
+          <div className="p-3 sm:p-4 rounded-card bg-paper border border-ink/15 shadow-xs min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
               Total Expenditure
             </span>
-            <div className="font-fraunces text-xl sm:text-2xl font-bold text-accent mt-1">
+            <div className="font-fraunces text-lg sm:text-2xl font-bold text-accent mt-1 break-words">
               {formatINR(monthlyReport.totalExpenditure)}
             </div>
             <div className="flex items-center gap-1 text-[10px] text-ink/70 mt-0.5">
@@ -270,27 +270,27 @@ export const FinancialReportsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
+          <div className="p-3 sm:p-4 rounded-card bg-paper border border-ink/15 shadow-xs min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
               Total Net Savings
             </span>
-            <div className="font-fraunces text-xl sm:text-2xl font-bold text-ink mt-1">
+            <div className="font-fraunces text-lg sm:text-2xl font-bold text-ink mt-1 break-words">
               {formatINR(monthlyReport.totalSavings)}
             </div>
             <div className="flex items-center gap-1 text-[10px] text-emerald-700 font-semibold mt-0.5">
-              <TrendingUp className="w-3 h-3" />
+              <TrendingUp className="w-3 h-3 shrink-0" />
               <span>{monthlyReport.savingsPercentage}% savings rate</span>
             </div>
           </div>
 
-          <div className="p-4 rounded-card bg-paper border border-ink/15 shadow-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
+          <div className="p-3 sm:p-4 rounded-card bg-paper border border-ink/15 shadow-xs min-w-0">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink/60 block">
               Budget Utilization
             </span>
-            <div className="font-fraunces text-xl sm:text-2xl font-bold text-ink mt-1">
+            <div className="font-fraunces text-lg sm:text-2xl font-bold text-ink mt-1 break-words">
               {monthlyReport.overallBudgetUtilizationPct}%
             </div>
-            <div className="text-[10px] text-ink/70 mt-0.5">
+            <div className="text-[10px] text-ink/70 mt-0.5 break-words">
               ₹{monthlyReport.remainingBalance.toLocaleString('en-IN')} remaining balance
             </div>
           </div>
@@ -708,25 +708,25 @@ export const FinancialReportsView: React.FC = () => {
           <CardContent className="space-y-4">
             {/* Custom Date Pickers if custom selected */}
             {reportDatePreset === 'custom' && (
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-sand/20 text-xs no-print">
-                <div>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-lg bg-sand/20 text-xs no-print">
+                <div className="min-w-0 flex-1">
                   <label className="font-bold text-ink/70 block mb-1">Start Date</label>
                   <input
                     type="date"
                     aria-label="Report start date"
                     value={customStartDate}
                     onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="min-h-[44px] p-1.5 rounded-btn border border-ink/20 font-mono"
+                    className="w-full min-h-[44px] p-1.5 rounded-btn border border-ink/20 font-mono"
                   />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <label className="font-bold text-ink/70 block mb-1">End Date</label>
                   <input
                     type="date"
                     aria-label="Report end date"
                     value={customEndDate}
                     onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="min-h-[44px] p-1.5 rounded-btn border border-ink/20 font-mono"
+                    className="w-full min-h-[44px] p-1.5 rounded-btn border border-ink/20 font-mono"
                   />
                 </div>
               </div>
