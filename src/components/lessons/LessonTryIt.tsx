@@ -240,6 +240,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
               </label>
               <input
                 type="number"
+                aria-label="Monthly Income"
                 value={incomeInput}
                 onChange={(e) => setIncomeInput(Number(e.target.value) || 0)}
                 className="w-full p-2 rounded-btn border border-ink/20 text-xs font-semibold bg-paper"
@@ -251,6 +252,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
               </label>
               <input
                 type="number"
+                aria-label="Fixed Costs"
                 value={fixedInput}
                 onChange={(e) => setFixedInput(Number(e.target.value) || 0)}
                 className="w-full p-2 rounded-btn border border-ink/20 text-xs font-semibold bg-paper"
@@ -262,6 +264,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
               </label>
               <input
                 type="number"
+                aria-label="Savings Target"
                 value={savingsInput}
                 onChange={(e) => setSavingsInput(Number(e.target.value) || 0)}
                 className="w-full p-2 rounded-btn border border-ink/20 text-xs font-semibold bg-paper"
@@ -303,6 +306,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
             </div>
             <input
               type="range"
+              aria-label="Mandatory Monthly Spend"
               min={5000}
               max={80000}
               step={1000}
@@ -364,6 +368,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
             </div>
             <input
               type="range"
+              aria-label="Product Retail Price"
               min={10000}
               max={150000}
               step={5000}
@@ -378,7 +383,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
               <span className="font-bold text-ink block">Option A: Pay Upfront Cash</span>
               <div className="flex justify-between text-ink/70">
                 <span>Instant 5% discount:</span>
-                <span className="text-sky-dark font-semibold">-{formatINR(upfrontDiscount)}</span>
+                <span className="text-ink font-semibold">-{formatINR(upfrontDiscount)}</span>
               </div>
               <div className="flex justify-between font-bold text-ink border-t border-ink/10 pt-1">
                 <span>Total Out of Pocket:</span>
@@ -426,6 +431,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
             </div>
             <input
               type="range"
+              aria-label="Monthly SIP Contribution"
               min={500}
               max={10000}
               step={500}
@@ -445,7 +451,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
               </div>
               <div className="flex justify-between font-bold text-ink border-t border-ink/10 pt-1 text-sm">
                 <span>Value at Age 50:</span>
-                <span className="text-sky-dark">{formatINR(compResult.earlyTotal)}</span>
+                <span className="text-ink">{formatINR(compResult.earlyTotal)}</span>
               </div>
             </div>
 
@@ -487,11 +493,11 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
             </div>
 
             <div className="p-3 rounded-btn bg-paper border border-ink/20 space-y-1">
-              <span className="font-bold text-sky-dark block">Monthly SIP (₹2,000 × 3 mos)</span>
+              <span className="font-bold text-ink block">Monthly SIP (₹2,000 × 3 mos)</span>
               <span className="text-[11px] text-ink/60 block">Month 2 bought cheap @ ₹80! Total {sipUnits} units</span>
               <div className="flex justify-between font-bold text-ink pt-1 border-t border-ink/10">
                 <span>Final Value:</span>
-                <span className="text-sky-dark">{formatINR(sipValueFinal)} (+8.3%)</span>
+                <span className="text-ink">{formatINR(sipValueFinal)} (+8.3%)</span>
               </div>
             </div>
           </div>
@@ -516,6 +522,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
             </div>
             <input
               type="range"
+              aria-label="Years in Bank Account"
               min={1}
               max={15}
               step={1}
@@ -546,7 +553,7 @@ export const LessonTryIt: React.FC<LessonTryItProps> = ({
               </div>
               <div className="flex justify-between font-bold text-ink border-t border-ink/10 pt-1">
                 <span>Real Purchasing Power:</span>
-                <span className="text-sky-dark">{formatINR(indexFundReal)}</span>
+                <span className="text-ink">{formatINR(indexFundReal)}</span>
               </div>
             </div>
           </div>

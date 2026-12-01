@@ -56,7 +56,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
           <button
             type="button"
             onClick={() => setFilterType('all')}
-            className={`px-2.5 py-1 rounded-lg transition-colors min-h-[32px] ${
+            className={`px-3 py-2 rounded-lg transition-colors min-h-[44px] ${
               filterType === 'all'
                 ? 'bg-ink text-paper shadow-xs'
                 : 'text-ink/70 hover:text-ink hover:bg-sand/40'
@@ -67,7 +67,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
           <button
             type="button"
             onClick={() => setFilterType('need')}
-            className={`px-2.5 py-1 rounded-lg transition-colors min-h-[32px] ${
+            className={`px-3 py-2 rounded-lg transition-colors min-h-[44px] ${
               filterType === 'need'
                 ? 'bg-ink text-paper shadow-xs'
                 : 'text-ink/70 hover:text-ink hover:bg-sand/40'
@@ -78,7 +78,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
           <button
             type="button"
             onClick={() => setFilterType('want')}
-            className={`px-2.5 py-1 rounded-lg transition-colors min-h-[32px] ${
+            className={`px-3 py-2 rounded-lg transition-colors min-h-[44px] ${
               filterType === 'want'
                 ? 'bg-ink text-paper shadow-xs'
                 : 'text-ink/70 hover:text-ink hover:bg-sand/40'
@@ -113,7 +113,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
               </div>
               <div className="w-full h-56 max-w-[240px] relative" aria-hidden="true">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+                  <PieChart accessibilityLayer={false}>
                     <Tooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
@@ -131,6 +131,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
                       }}
                     />
                     <Pie
+                      rootTabIndex={-1}
                       data={chartData}
                       dataKey="value"
                       nameKey="name"
@@ -188,7 +189,12 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
                 <span>{t('insights.category_breakdown.amount_share', 'Amount & Share')}</span>
               </div>
 
-              <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Category spending breakdown list"
+                className="space-y-2 max-h-[340px] overflow-y-auto pr-1"
+              >
                 {displayedItems.map((item) => {
                   const isSelected = activeCategoryKey === item.categoryKey;
                   const localizedTitle = t(item.categoryKey, {

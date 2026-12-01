@@ -40,6 +40,8 @@ import {
 
 export * from './types';
 
+import { storage } from '../storage';
+
 export const DEFAULT_CATEGORIES: Omit<CategoryInsert, 'user_id'>[] = [
   { name_en: 'Rent', name_hi: 'किराया', kind: 'need', icon: 'home', is_default: true },
   { name_en: 'Groceries', name_hi: 'राशन / किराना', kind: 'need', icon: 'shopping-cart', is_default: true },
@@ -698,9 +700,9 @@ export class LocalRepository implements Repository {
   private loadState(): void {
     if (this.hasStorage()) {
       try {
-        const raw = window.localStorage.getItem(this.storageKey);
+        const raw = storage.getSync<Partial<LocalStoreState> | null>(this.storageKey, null);
         if (raw) {
-          this.memoryStore = { ...initialStoreState(), ...JSON.parse(raw) };
+          this.memoryStore = { ...initialStoreState(), ...raw };
           return;
         }
       } catch {
@@ -712,7 +714,7 @@ export class LocalRepository implements Repository {
   private saveState(): void {
     if (this.hasStorage()) {
       try {
-        window.localStorage.setItem(this.storageKey, JSON.stringify(this.memoryStore));
+        storage.setSync(this.storageKey, this.memoryStore);
       } catch {
         // storage quota exceeded or disabled; memory store persists in process
       }

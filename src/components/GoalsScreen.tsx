@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { formatINR, parseINR } from '../engine/currency';
+import { formatINR } from '../engine/currency';
+import {
+  validateMoneyInput,
+  validateName,
+  parseISODate,
+  paiseToRupees,
+  MAX_NAME_LENGTH,
+} from '../engine/finance';
 import { FinancialGoal } from '../types';
 import confetti from 'canvas-confetti';
 import {
@@ -17,15 +24,24 @@ import {
   Calculator,
   BellRing,
   ArrowRight,
+  Building2,
+  ShieldCheck,
 } from 'lucide-react';
+import { SavingsSimulator } from './goals/SavingsSimulator';
+import { PersonalizedRecommendationsCard } from './recommendations/PersonalizedRecommendationsCard';
+import { DeleteAllDataSection } from './storage/DeleteAllDataSection';
+import { ScreenLoadingSkeleton } from './common/ScreenLoadingSkeleton';
+import { CardErrorState } from './common/CardStates';
 
 export const GoalsScreen: React.FC = () => {
-  const { t } = useTranslation();
-  const { goals, contributeToGoal, addGoal } = useApp();
+  const { t, i18n } = useTranslation();
+  const dateLocale = (i18n.language ?? 'en').startsWith('hi') ? 'hi-IN' : 'en-IN';
+  const { goals, contributeToGoal, addGoal, isLoading, error, refreshData } = useApp();
 
   const [isAddingGoal, setIsAddingGoal] = useState(false);
   const [selectedGoalForContribution, setSelectedGoalForContribution] = useState<FinancialGoal | null>(null);
   const [contributionInput, setContributionInput] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Form states for new goal
   const [newTitle, setNewTitle] = useState('');
@@ -37,14 +53,20 @@ export const GoalsScreen: React.FC = () => {
   const handleQuickContribute = async (goal: FinancialGoal, amount: number) => {
     const updatedAmount = goal.currentAmount + amount;
     if (updatedAmount >= goal.targetAmount && goal.currentAmount < goal.targetAmount) {
-      // Fire celebratory confetti!
+      // Fire celebratory confetti unless reduced motion is enabled!
       try {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#0F414A', '#7F0303', '#D8BA98', '#96C0CE'],
-        });
+        const reduceMotion =
+          document.documentElement.classList.contains('reduce-motion') ||
+          (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (!reduceMotion) {
+          confetti({
+            particleCount: 80,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#0F414A', '#7F0303', '#D8BA98', '#96C0CE'],
+            disableForReducedMotion: true,
+          });
+        }
       } catch {
         // ignore if canvas not supported
       }
@@ -54,44 +76,67 @@ export const GoalsScreen: React.FC = () => {
 
   const handleCustomContribution = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedGoalForContribution) {
-      const amount = parseINR(contributionInput);
-      if (amount > 0) {
-        await handleQuickContribute(selectedGoalForContribution, amount);
-        setSelectedGoalForContribution(null);
-        setContributionInput('');
-      }
+    if (!selectedGoalForContribution) return;
+
+    const money = validateMoneyInput(contributionInput, { fieldName: 'Contribution' });
+    if (!money.isValid) {
+      setFormError(money.error || 'Enter a valid contribution amount');
+      return;
     }
+
+    setFormError(null);
+    await handleQuickContribute(selectedGoalForContribution, paiseToRupees(money.value!));
+    setSelectedGoalForContribution(null);
+    setContributionInput('');
   };
 
   const handleCreateGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    const target = parseINR(newTargetAmount);
-    if (newTitle.trim() && target > 0 && newTargetDate) {
-      await addGoal({
-        titleKey: newTitle.trim(),
-        customTitle: newTitle.trim(),
-        targetAmount: target,
-        currentAmount: 0,
-        targetDate: newTargetDate,
-        category: newCategory,
-        priority: newPriority,
-      });
-      setIsAddingGoal(false);
-      setNewTitle('');
-      setNewTargetAmount('');
-      setNewTargetDate('');
+
+    const title = validateName(newTitle, true);
+    if (!title.isValid) {
+      setFormError(title.error || 'Goal name is required');
+      return;
     }
+
+    const money = validateMoneyInput(newTargetAmount, { fieldName: 'Target amount' });
+    if (!money.isValid) {
+      setFormError(money.error || 'Enter a valid target amount');
+      return;
+    }
+
+    try {
+      parseISODate(newTargetDate);
+    } catch {
+      setFormError('Choose a valid target date.');
+      return;
+    }
+
+    setFormError(null);
+    await addGoal({
+      titleKey: title.value!,
+      customTitle: title.value!,
+      targetAmount: paiseToRupees(money.value!),
+      currentAmount: 0,
+      targetDate: newTargetDate,
+      category: newCategory,
+      priority: newPriority,
+    });
+    setIsAddingGoal(false);
+    setNewTitle('');
+    setNewTargetAmount('');
+    setNewTargetDate('');
   };
 
   // Helper to compute months remaining and required monthly save
   const computeGoalMetrics = (goal: FinancialGoal) => {
     const remainingAmount = Math.max(0, goal.targetAmount - goal.currentAmount);
+    // Parse ISO dates by component; `new Date('YYYY-MM-DD')` is UTC midnight.
     const today = new Date();
-    const targetDate = new Date(goal.targetDate);
+    const target = parseISODate(goal.targetDate);
     const monthsRemaining = Math.max(
       1,
-      (targetDate.getFullYear() - today.getFullYear()) * 12 + (targetDate.getMonth() - today.getMonth())
+      (target.year - today.getFullYear()) * 12 + (target.month - 1 - today.getMonth())
     );
     const requiredMonthly = Math.ceil(remainingAmount / monthsRemaining);
     const progressPercent = Math.min(100, Math.round((goal.currentAmount / (goal.targetAmount || 1)) * 100));
@@ -103,6 +148,14 @@ export const GoalsScreen: React.FC = () => {
       progressPercent,
     };
   };
+
+  if (isLoading && goals.length === 0) {
+    return <ScreenLoadingSkeleton />;
+  }
+
+  if (error) {
+    return <CardErrorState message={t(error)} onRetry={refreshData} />;
+  }
 
   return (
     <div className="space-y-6">
@@ -119,7 +172,10 @@ export const GoalsScreen: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setIsAddingGoal(true)}
+          onClick={() => {
+            setFormError(null);
+            setIsAddingGoal(true);
+          }}
           className="touch-target px-3.5 py-2 rounded-btn bg-ink hover:bg-ink-light text-paper text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm"
         >
           <Plus className="w-4 h-4" />
@@ -128,7 +184,43 @@ export const GoalsScreen: React.FC = () => {
       </div>
 
       {/* Quick Tool Navigation Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Link
+          to="/connected-accounts"
+          className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-accent">
+              <Building2 className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
+                Connected Accounts
+              </span>
+              <span className="text-[11px] text-ink/60">RBI AA Consent</span>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
+        </Link>
+
+        <Link
+          to="/privacy"
+          className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-ink">
+              <ShieldCheck className="w-4 h-4 text-emerald-700" />
+            </div>
+            <div>
+              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
+                Privacy Centre
+              </span>
+              <span className="text-[11px] text-ink/60">DPDP Act & Exports</span>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
+        </Link>
+
         <Link
           to="/lessons"
           className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
@@ -141,7 +233,7 @@ export const GoalsScreen: React.FC = () => {
               <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
                 {t('nav.lessons', 'Learn')}
               </span>
-              <span className="text-[11px] text-ink/60">10 Micro-lessons (90s)</span>
+              <span className="text-[11px] text-ink/60">10 Micro-lessons</span>
             </div>
           </div>
           <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
@@ -164,25 +256,40 @@ export const GoalsScreen: React.FC = () => {
           </div>
           <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
         </Link>
-
-        <Link
-          to="/reminders"
-          className="p-3.5 rounded-card bg-paper border border-ink/15 hover:border-ink hover:bg-sand/20 transition-all flex items-center justify-between shadow-2xs group"
-        >
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-accent">
-              <BellRing className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-xs text-ink block group-hover:text-accent transition-colors">
-                {t('nav.reminders', 'Reminders')}
-              </span>
-              <span className="text-[11px] text-ink/60">Upcoming Dues & EMIs</span>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-ink/40 group-hover:text-accent transition-colors" />
-        </Link>
       </div>
+
+      {/* Data & privacy controls (reachable on mobile via More) */}
+      <div className="p-3.5 rounded-card bg-paper border border-ink/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span className="font-bold text-xs text-ink block">Data & privacy</span>
+          <span className="text-[11px] text-ink/60">Your data stays on this device. Remove it permanently at any time.</span>
+        </div>
+        <DeleteAllDataSection />
+      </div>
+
+      {/* First-run savings empty state */}
+      {goals.length === 0 && (
+        <div className="p-6 rounded-card bg-sand/20 border border-sand-dark/40 text-center">
+          <Trophy className="w-8 h-8 text-ink/30 mx-auto mb-2" />
+          <h3 className="font-fraunces text-lg font-bold text-ink">
+            {t('goals.empty_title', 'No savings goals yet')}
+          </h3>
+          <p className="text-xs text-ink/70 mt-1 max-w-sm mx-auto">
+            {t('goals.empty_desc', 'Create your first goal — an emergency fund, a course, or a gadget — and watch your progress build month by month.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+            setFormError(null);
+            setIsAddingGoal(true);
+          }}
+            className="touch-target mt-3 px-4 py-2 rounded-btn bg-ink text-paper text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            {t('goals.create_goal')}
+          </button>
+        </div>
+      )}
 
       {/* Goals Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -222,7 +329,13 @@ export const GoalsScreen: React.FC = () => {
                       </h3>
                       <span className="text-[11px] text-ink/70 flex items-center gap-1 mt-0.5">
                         <Calendar className="w-3 h-3" />
-                        Target: {new Date(goal.targetDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+                        Target:{' '}
+                        {(() => {
+                          const parsedTarget = parseISODate(goal.targetDate);
+                          return new Intl.DateTimeFormat(dateLocale, { month: 'short', year: 'numeric' }).format(
+                            new Date(Date.UTC(parsedTarget.year, parsedTarget.month - 1, 1))
+                          );
+                        })()}
                       </span>
                     </div>
                   </div>
@@ -264,13 +377,21 @@ export const GoalsScreen: React.FC = () => {
                     />
                   </div>
 
-                  {/* Engine calculated monthly needed */}
+                  {/* Engine calculated monthly needed & remaining amount */}
                   {!isDone && (
-                    <div className="pt-2 flex items-center justify-between text-xs text-ink/70">
-                      <span>{t('goals.monthly_target_needed')}:</span>
-                      <span className="font-semibold text-ink">
-                        {formatINR(metrics.requiredMonthly)} / mo
-                      </span>
+                    <div className="pt-2 space-y-1 text-xs text-ink/70">
+                      <div className="flex items-center justify-between">
+                        <span>Remaining Amount:</span>
+                        <span className="font-semibold text-accent font-mono">
+                          {formatINR(metrics.remainingAmount)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>{t('goals.monthly_target_needed')}:</span>
+                        <span className="font-semibold text-ink font-mono">
+                          {formatINR(metrics.requiredMonthly)} / mo
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -304,6 +425,7 @@ export const GoalsScreen: React.FC = () => {
                       onClick={() => {
                         setSelectedGoalForContribution(goal);
                         setContributionInput('');
+                        setFormError(null);
                       }}
                       className="touch-target py-2 px-3 rounded-btn bg-ink hover:bg-ink-light text-paper text-xs font-semibold transition-colors flex items-center gap-1"
                     >
@@ -317,6 +439,12 @@ export const GoalsScreen: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Personalized Savings Recommendations */}
+      <PersonalizedRecommendationsCard />
+
+      {/* Smart Savings Simulator */}
+      <SavingsSimulator initialGoals={goals} />
 
       {/* Modal: Custom Contribution */}
       {selectedGoalForContribution && (
@@ -333,7 +461,8 @@ export const GoalsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedGoalForContribution(null)}
-                className="text-ink/60 hover:text-ink p-1"
+                className="touch-target text-ink/60 hover:text-ink p-1.5 rounded-btn"
+                aria-label={t('common.close', 'Close')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -348,6 +477,11 @@ export const GoalsScreen: React.FC = () => {
             </p>
 
             <form onSubmit={handleCustomContribution} className="space-y-3">
+              {formError && (
+                <p role="alert" className="text-xs font-semibold text-accent bg-accent/10 border border-accent/30 rounded-btn p-2">
+                  {formError}
+                </p>
+              )}
               <div>
                 <label className="text-xs font-semibold text-ink/80 block mb-1">
                   Amount in ₹
@@ -356,6 +490,7 @@ export const GoalsScreen: React.FC = () => {
                   type="text"
                   required
                   placeholder="e.g. 2,500"
+                  aria-label="Contribution amount in rupees"
                   value={contributionInput}
                   onChange={(e) => setContributionInput(e.target.value)}
                   className="w-full p-2.5 rounded-btn border border-ink/20 text-sm font-semibold bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
@@ -397,13 +532,19 @@ export const GoalsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddingGoal(false)}
-                className="text-ink/60 hover:text-ink p-1"
+                className="touch-target text-ink/60 hover:text-ink p-1.5 rounded-btn"
+                aria-label={t('common.close', 'Close')}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateGoal} className="space-y-3 text-xs">
+              {formError && (
+                <p role="alert" className="text-xs font-semibold text-accent bg-accent/10 border border-accent/30 rounded-btn p-2">
+                  {formError}
+                </p>
+              )}
               <div>
                 <label className="font-semibold text-ink/80 block mb-1">
                   Goal Name
@@ -411,7 +552,9 @@ export const GoalsScreen: React.FC = () => {
                 <input
                   type="text"
                   required
+                  maxLength={MAX_NAME_LENGTH}
                   placeholder="e.g. Diwali 24K Gold Coin, Laptop, Emergency"
+                  aria-label="Goal name"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
@@ -427,6 +570,7 @@ export const GoalsScreen: React.FC = () => {
                     type="text"
                     required
                     placeholder="e.g. 50,000"
+                    aria-label="Target amount in rupees"
                     value={newTargetAmount}
                     onChange={(e) => setNewTargetAmount(e.target.value)}
                     className="w-full p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
@@ -439,6 +583,7 @@ export const GoalsScreen: React.FC = () => {
                   <input
                     type="date"
                     required
+                    aria-label="Goal target date"
                     value={newTargetDate}
                     onChange={(e) => setNewTargetDate(e.target.value)}
                     className="w-full p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
@@ -452,6 +597,7 @@ export const GoalsScreen: React.FC = () => {
                     {t('goals.category')}
                   </label>
                   <select
+                    aria-label="Goal category"
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as any)}
                     className="w-full p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"
@@ -467,6 +613,7 @@ export const GoalsScreen: React.FC = () => {
                     {t('goals.priority')}
                   </label>
                   <select
+                    aria-label="Goal priority"
                     value={newPriority}
                     onChange={(e) => setNewPriority(e.target.value as any)}
                     className="w-full p-2.5 rounded-btn border border-ink/20 font-medium bg-sand/10 focus:bg-paper focus:outline-hidden focus:ring-1 focus:ring-ink"

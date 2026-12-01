@@ -25,7 +25,7 @@ export const AboutPage: React.FC = () => {
           {/* Team Member 1 */}
           <div className="p-4 rounded-card border border-ink/15 text-center">
             <div className="w-16 h-16 rounded-full bg-ink text-paper font-fraunces text-xl font-bold flex items-center justify-center mx-auto mb-2">
-              IH
+              DEV
             </div>
             <h3 className="font-medium text-ink">{t('about.teamMember1')}</h3>
             <p className="text-xs text-ink/60">{t('about.role1')}</p>
@@ -33,7 +33,7 @@ export const AboutPage: React.FC = () => {
           {/* Team Member 2 */}
           <div className="p-4 rounded-card border border-ink/15 text-center">
             <div className="w-16 h-16 rounded-full bg-ink text-paper font-fraunces text-xl font-bold flex items-center justify-center mx-auto mb-2">
-              TP
+              DES
             </div>
             <h3 className="font-medium text-ink">{t('about.teamMember2')}</h3>
             <p className="text-xs text-ink/60">{t('about.role2')}</p>
@@ -41,7 +41,7 @@ export const AboutPage: React.FC = () => {
           {/* Team Member 3 */}
           <div className="p-4 rounded-card border border-ink/15 text-center">
             <div className="w-16 h-16 rounded-full bg-ink text-paper font-fraunces text-xl font-bold flex items-center justify-center mx-auto mb-2">
-              JK
+              FIN
             </div>
             <h3 className="font-medium text-ink">{t('about.teamMember3')}</h3>
             <p className="text-xs text-ink/60">{t('about.role3')}</p>

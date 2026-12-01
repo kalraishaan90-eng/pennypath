@@ -96,9 +96,9 @@ const enExtra = {
     prev_step: "Previous Step",
     reset_button: "Reset Demo",
     step1: {
-      title: "1. Seed Rohan Demo",
+      title: "1. Seed Arjun Demo",
       cue: "Load 60 days of real Indian transaction data offline",
-      btn: "Load Rohan Persona"
+      btn: "Load Arjun Persona"
     },
     step2: {
       title: "2. Safe-to-Spend Daily Allowance",
@@ -219,9 +219,9 @@ const hiExtra = {
     prev_step: "पिछला कदम",
     reset_button: "डेमो रीसेट करें",
     step1: {
-      title: "1. रोहन का डेमो लोड करें",
+      title: "1. अर्जुन का डेमो लोड करें",
       cue: "60 दिनों का वास्तविक भारतीय लेन-देन डेटा ऑफलाइन लोड करें",
-      btn: "रोहन प्रोफाइल लोड करें"
+      btn: "अर्जुन प्रोफाइल लोड करें"
     },
     step2: {
       title: "2. रोज़ का सुरक्षित खर्च",

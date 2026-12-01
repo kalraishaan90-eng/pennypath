@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# PennyPath is a single-page app; every route is served from the app shell.
+Sitemap: https://pennypath.vercel.app/sitemap.xml

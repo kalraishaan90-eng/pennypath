@@ -44,8 +44,8 @@
     "chip_label": "डेमो मोड",
     "exit_demo": "डेमो से बाहर निकलें",
     "choose_persona": "प्रोफ़ाइल चुनें",
-    "rohan": {
-      "name": "रोहन शर्मा",
+    "arjun": {
+      "name": "अर्जुन शर्मा",
       "role": "पहली नौकरी (Earner)",
       "age": "24 वर्ष",
       "income": "₹38,000 / माह",
@@ -64,7 +64,8 @@
       "age": "20 वर्ष",
       "income": "₹12,000 / माह",
       "bio": "पुणे में तीसरे वर्ष का छात्र। हॉस्टल मेस बिल, 5G डेटा पैक, कैंटीन स्नैक्स और कोडिंग लैपटॉप के लिए बचत का प्रबंधन।"
-    }
+    },
+    "try_button": "नमूना डेटा के साथ डेमो आज़माएँ"
   },
   "onboarding": {
     "step_indicator": "चरण {{current}} / {{total}}",
@@ -150,7 +151,7 @@
       "title": "अपनी बजट योजना की समीक्षा करें",
       "subtitle": "यहाँ आपके प्रत्येक दिन और महीने के लिए विवेकाधीन खर्च राशि की गणना की गई है।",
       "discretionary_label": "मासिक विवेकाधीन बजट (D)",
-      "daily_label": "प्रतिदिन सुरक्षित खर्च सीमा:",
+      "daily_label": "प्रतिदिन सुरक्षित खर्च सीमा (अनुमान):",
       "breakdown": {
         "income": "मासिक आय",
         "fixed": "नियत भुगतान",
@@ -208,8 +209,9 @@
     "afternoon": "शुभ दोपहर, {{name}}",
     "evening": "शुभ संध्या, {{name}}",
     "night": "स्वागत है, {{name}}",
-    "persona": "पहली नौकरी (रोहन मोड)",
-    "switch_lang": "English"
+    "persona": "पहली नौकरी (अर्जुन मोड)",
+    "switch_lang": "English",
+    "friend": "दोस्त"
   },
   "month": {
     "october_2026": "अक्टूबर 2026",
@@ -221,7 +223,8 @@
     "subtext": "महीने के लिए {{amount}} बचे हैं, {{days}} दिन बाकी",
     "variable_used": "परिवर्तनीय बजट खर्च: {{percent}}%",
     "daily_label": "दैनिक खर्च सीमा",
-    "depleted_alert": "इस महीने का परिवर्तनीय बजट समाप्त। केवल जरूरी खर्च करें।"
+    "depleted_alert": "इस महीने का परिवर्तनीय बजट समाप्त। केवल जरूरी खर्च करें।",
+    "estimate_tag": "अनुमान"
   },
   "savings": {
     "title": "बचत ट्रैकर",
@@ -232,17 +235,26 @@
     "on_track": "सही राह पर",
     "below_target": "लक्ष्य से कम",
     "warning_msg": "अनुमानित बचत आपके मासिक लक्ष्य से कम है। योजना समायोजित करने के लिए टैप करें।",
-    "ahead_msg": "शानदार! आप इस महीने अपने बचत लक्ष्य से आगे चल रहे हैं।"
+    "ahead_msg": "शानदार! आप इस महीने अपने बचत लक्ष्य से आगे चल रहे हैं।",
+    "estimate_tag": "अनुमान",
+    "below_label": "लक्ष्य से कम",
+    "above_label": "लक्ष्य से अधिक",
+    "model_caption": "मॉडल: आय − अब तक का वास्तविक खर्च। अनुमान आपकी दैनिक खर्च गति पर आधारित है। अंतर अनुमानित बचत और लक्ष्य की तुलना करता है।"
   },
   "health": {
     "title": "वित्तीय स्वास्थ्य स्कोर",
     "excellent": "उत्कृष्ट",
     "fair": "संतोषजनक",
     "at_risk": "ध्यान देने योग्य",
+    "not_started": "शुरू नहीं हुआ",
+    "empty_title": "स्कोर देखने के लिए कुछ प्रविष्टियां जोड़ें",
+    "empty_desc": "अपनी बचत दर, बजट अनुशासन, आपातकालीन सुरक्षा और बिल समयबद्धता को ट्रैक करने के लिए श्रेणी सीमाएं सेट करें और दैनिक खर्च दर्ज करें।",
+    "empty_cta": "बजट योजना बनाएं",
     "subbar": {
       "savings_rate": "बचत दर",
       "budget_discipline": "बजट अनुशासन",
-      "goal_cushion": "लक्ष्य सुरक्षा",
+      "goal_cushion": "आपातकालीन सुरक्षा",
+      "emergency_cushion": "आपातकालीन सुरक्षा",
       "bills_dues": "बिल व देनदारियां"
     },
     "tips": {
@@ -252,7 +264,12 @@
       "clear_upcoming_dues": "7 दिनों में बिल देय है। विलंब शुल्क से बचने के लिए धनराशि पहले ही सुरक्षित रखें।",
       "fund_emergency_goal": "आपकी इमरजेंसी एसआईपी को फंड करने की आवश्यकता है। इसे विवेकाधीन खरीदारी से पहले प्राथमिकता दें।",
       "excellent_trajectory": "स्वस्थ संतुलन! आपका खर्च और बचत दोनों सही अनुपात में सुरक्षित हैं।"
-    }
+    },
+    "view_breakdown": "स्वास्थ्य स्कोर विवरण और +10 अंक गाइड देखें",
+    "trajectory_strong": "मज़बूत वित्तीय दिशा",
+    "trajectory_moderate": "संतुलित वित्तीय स्थिति",
+    "trajectory_rebalance": "पुनर्संतुलन की आवश्यकता",
+    "summary_caption": "बचत दर, लिफाफा अनुशासन, लक्ष्य बफ़र और आगामी देय बिलों पर आधारित।"
   },
   "categories": {
     "title": "श्रेणी सीमाएं",
@@ -261,7 +278,8 @@
     "cap": "सीमा",
     "over_limit": "सीमा से अधिक",
     "near_limit": "सीमा के निकट (≥80%)",
-    "fine": "सीमा के भीतर"
+    "fine": "सीमा के भीतर",
+    "funded": "पूर्ण (फंडेड)"
   },
   "dues": {
     "title": "आगामी 7 दिनों के बिल",
@@ -297,7 +315,7 @@
     "retry": "पुनः प्रयास करें",
     "empty": "कोई डेटा उपलब्ध नहीं",
     "close": "बंद करें",
-    "demo_badge": "रोहन डेमो सक्रिय",
+    "demo_badge": "अर्जुन डेमो सक्रिय",
     "simulate_tx": "खर्च सिम्युलेट करें",
     "reduced_motion": "कम गति (Reduced Motion)",
     "undo": "पूर्ववत करें",
@@ -306,7 +324,9 @@
     "undone_toast": "लेन-देन सफलतापूर्वक पूर्ववत किया गया",
     "save": "सहेजें",
     "cancel": "रद्द करें",
-    "viewDesign": "डिज़ाइन सिस्टम"
+    "viewDesign": "डिज़ाइन सिस्टम",
+    "exporting": "निर्यात हो रहा है...",
+    "dismiss": "हटाएँ"
   },
   "budget": {
     "cat": {
@@ -394,7 +414,9 @@
       "semester_exam_fee": "सेमेस्टर परीक्षा फीस",
       "hostel_mess_bill": "हॉस्टल मेस बिल",
       "mobile_recharge": "मोबाइल रिचार्ज"
-    }
+    },
+    "empty_title": "अभी कोई बिल या देय राशि नहीं है",
+    "empty_desc": "किराया, EMI, SIP या सब्सक्रिप्शन की देय तिथि जोड़ें और हम समय से पहले आपको याद दिलाएँगे।"
   },
   "tx": {
     "title": "लेन-देन और त्वरित प्रविष्टि",
@@ -472,13 +494,16 @@
     "budget": "बजट",
     "plan": "प्लान",
     "insights": "विश्लेषण",
-    "add": "खर्चा जोड़ें",
+    "add": "जोड़ें",
     "goals": "लक्ष्य",
     "calculators": "कैलकुलेटर",
     "reminders": "रिमाइंडर",
     "invest": "निवेश लैब",
     "lessons": "सीखें",
-    "more": "अन्य"
+    "more": "अन्य",
+    "pay": "स्कैन और पे",
+    "connected_accounts": "जुड़े खाते",
+    "privacy": "गोपनीयता और सुरक्षा"
   },
   "calculators": {
     "title": "कैलकुलेटर हब",
@@ -654,7 +679,7 @@
     "healthy_banner": "आपकी योजना पूरी तरह संतुलित है। सभी श्रेणियों की सीमा खर्च योग्य आय के बराबर है।",
     "fixes_title": "इंजन द्वारा अनुशंसित उपाय",
     "apply_fix": "ड्राफ्ट पर लागू करें",
-    "category_caps_title": "Envelope Allocations & Strategy",
+    "category_caps_title": "लिफाफा आवंटन और रणनीति",
     "why_caps": "ये सीमाएं क्यों?",
     "what_if_title": "'क्या होगा यदि' सिमुलेशन सक्रिय",
     "what_if_desc": "अस्थायी परिवर्तन स्थानीय हैं और पुष्टि किए जाने तक आपके लाइव लेजर को प्रभावित नहीं करते हैं।",
@@ -678,14 +703,18 @@
     "due_day": "माह का नियत दिन",
     "obligation_type": "प्रतिबद्धता प्रकार",
     "obligation_title": "शीर्षक / नाम",
-    "obligation_amount": "मासिक राशि (₹)"
+    "obligation_amount": "मासिक राशि (₹)",
+    "empty_title": "अभी कोई बजट प्लान सहेजा नहीं गया है",
+    "empty_desc": "ऊपर अपनी मासिक आय और बचत लक्ष्य दर्ज करें, फिर श्रेणी सीमा बनाने के लिए प्लान सहेजें पर क्लिक करें।"
   },
   "insights": {
     "title": "वित्तीय विश्लेषण",
     "subtitle": "लिफाफों, खर्च की गति, बचत के अवसरों और वित्तीय स्वास्थ्य स्कोर का गहन विश्लेषण",
     "tabs": {
       "trends": "रुझान और बचत",
-      "health_detail": "स्वास्थ्य विवरण और +10 अंक"
+      "health_detail": "स्वास्थ्य विवरण और +10 अंक",
+      "health": "स्वास्थ्य विवरण और +10 अंक",
+      "reports": "रिपोर्ट और विश्लेषण"
     },
     "filters": {
       "all": "सभी",
@@ -725,7 +754,10 @@
     "weekly": {
       "title": "साप्ताहिक सारांश",
       "no_data": "इस सप्ताह कोई लेन-देन दर्ज नहीं है"
-    }
+    },
+    "empty_title": "अभी कोई विश्लेषण उपलब्ध नहीं",
+    "empty_desc": "खर्च की गति, श्रेणी विभाजन और बचत के सुझाव देखने के लिए अपना मासिक बजट प्लान या कुछ खर्च जोड़ें।",
+    "empty_cta": "बजट प्लान खोलें"
   },
   "modes": {
     "student": "विद्यार्थी",
@@ -836,7 +868,9 @@
       "nifty_index_corpus": "इंडेक्स फंड बचत",
       "diwali_gold_coin": "दीवाली सोने का सिक्का",
       "custom_goal": "व्यक्तिगत लक्ष्य"
-    }
+    },
+    "empty_title": "अभी कोई बचत लक्ष्य नहीं है",
+    "empty_desc": "अपना पहला लक्ष्य बनाएँ — आपातकालीन कोष, कोर्स या गैजेट — और हर महीने अपनी प्रगति देखें।"
   },
   "lessons": {
     "title": "माइक्रो-सबक (सीखें)",
@@ -992,7 +1026,9 @@
       "quiz_opt_2": "SEBI द्वारा मान्यता प्राप्त और NSE पर लिस्टेड होना",
       "quiz_opt_3": "आधिकारिक ऑडिट रिपोर्ट और नियम पुस्तिका देना",
       "quiz_expl": "बाज़ार के हर असली निवेश में जोखिम होता है। जो भी बिना जोखिम के भारी मुनाफे की 'गारंटी' दे, वह धोखा दे रहा है।"
-    }
+    },
+    "streak_empty_title": "आपकी सीखने की स्ट्रीक पहले पाठ से शुरू होती है",
+    "streak_empty_desc": "एक माइक्रो-पाठ पढ़ें और अपनी स्ट्रीक शुरू करने के लिए क्विज़ हल करें।"
   },
   "pitch": {
     "guide_title": "5-मिनट डेमो गाइड",
@@ -1000,9 +1036,9 @@
     "prev_step": "पिछला कदम",
     "next_step": "अगला कदम",
     "step1": {
-      "title": "1. रोहन का डेमो लोड करें",
+      "title": "1. अर्जुन का डेमो लोड करें",
       "cue": "60 दिनों का वास्तविक भारतीय लेन-देन डेटा ऑफलाइन लोड करें",
-      "btn": "रोहन प्रोफाइल लोड करें"
+      "btn": "अर्जुन प्रोफाइल लोड करें"
     },
     "step2": {
       "title": "2. रोज़ का सुरक्षित खर्च",
@@ -1037,19 +1073,53 @@
   "about": {
     "problem": "Pennypath se Indian log apne vittiyaya finance par kaayab kar sakte hain samriddhi bina complex vittiyaya upaayon ke upayog kiye bina. Bahut log kharcha track karne, sanskaaratee bachat karne, aur future goals plan karne mein mudpadda hote hain bina koi jhed ke.",
     "problemDescription": "Humein kaayam dena hai ek simple, offline-pratham Vittiya prabandhan platform ke jo Indian life shailiyon - chaah vidyaarambhee pocket money manage karna ho, ghar baithak family expenses manage karna ho, ya pehlee job kaayakर्त्तa EMI aur savings manage karna ho - saral aur apnidata nivaasi raakhata hui.",
-    "team": "Samaan",
-    "teamMember1": "Ishaan Kumar",
-    "role1": "Lead Developer",
-    "teamMember2": "Priya Sharma",
-    "role2": "Product Designer",
-    "teamMember3": "Rohan Singh",
-    "role3": "Financial Engineer",
-    "vision": "Udbhav",
-    "visionDescription": "Bharat ke har naagarak ko budgeting, bachat aur sanskriti se richh banaane ka praman mantri banane ka samanvayak intihaas, jab tak unki data privacy rakh rahe hain aur unka vittiyaaya parivaar poora wayaahin offline rahe.",
-    "contact": "Sambandh",
-    "email": "Email",
-    "email2": "pennypath@example.com",
-    "phone": "Phone",
-    "phone2": "+91 98765 43210"
+    "team": "टीम",
+    "teamMember1": "PennyPath इंजीनियरिंग टीम",
+    "role1": "कोर डेवलपमेंट और इन्फ्रास्ट्रक्चर",
+    "teamMember2": "प्रोडक्ट एक्सपीरियंस टीम",
+    "role2": "प्रोडक्ट डिज़ाइन और सुगमता",
+    "teamMember3": "वित्तीय अनुसंधान टीम",
+    "role3": "व्यवहार वित्त और एनालिटिक्स",
+    "vision": "विजन",
+    "visionDescription": "भारत के हर नागरिक को बजटिंग, बचत और जिम्मेदारी से संपत्ति निर्माण में सक्षम बनाना - पूरी तरह से ऑफलाइन और निजी डेटा सुरक्षा के साथ।",
+    "contact": "संपर्क",
+    "email": "ईमेल",
+    "email2": "CONTACT_EMAIL_HERE",
+    "phone": "पूछताछ",
+    "phone2": "सहायता और प्रतिक्रिया के लिए: CONTACT_EMAIL_HERE"
+  },
+  "storage": {
+    "in_memory_title": "इन-मेमोरी सत्र सक्रिय",
+    "in_memory_desc": "डिवाइस स्टोरेज प्रतिबंधित या अनुपलब्ध है (उदा. प्राइवेट ब्राउज़िंग या सुरक्षा नीति)। पेनीपाथ सुरक्षित रूप से इन-मेमोरी सत्र में चल रहा है। टैब बंद होने पर आपका डेटा सुरक्षित नहीं रहेगा।",
+    "export_backup": "बैकअप डाउनलोड करें",
+    "import_backup": "बैकअप रीस्टोर करें",
+    "preview_title": "बैकअप पूर्वावलोकन और रीस्टोर",
+    "preview_desc": "रीस्टोर करने से पहले बैकअप सामग्री की समीक्षा करें। आपकी वर्तमान स्थिति का स्नैपशॉट सहेजा जाएगा ताकि आप पूर्ववत (Undo) कर सकें।",
+    "undo_btn": "पिछला बदलाव पूर्ववत करें (Undo)",
+    "undo_success": "पिछली स्थिति सफलतापूर्वक बहाल कर दी गई।",
+    "import_success": "बैकअप सफलतापूर्वक रीस्टोर हो गया।",
+    "restore_confirm": "अभी बैकअप रीस्टोर करें",
+    "cancel": "रद्द करें",
+    "snapshot_taken": "स्नैपशॉट सहेज लिया गया। यदि आवश्यक हो तो आप पूर्ववत (Undo) कर सकते हैं।"
+  },
+  "home": {
+    "empty_title": "आपकी पैसों की कहानी यहाँ से शुरू होती है",
+    "empty_desc": "अपना दैनिक सुरक्षित खर्च और स्वास्थ्य स्कोर देखने के लिए आय, बचत लक्ष्य और श्रेणी सीमा तय करें।",
+    "upi_banner_title": "UPI भुगतान और ऑटो-खर्च",
+    "upi_banner_badge": "ऑटो-ट्रैकिंग",
+    "upi_banner_desc": "QR स्कैन करें या बैंक विवरण दर्ज करें। पेनीपाथ आपसे खरीदी गई वस्तु पूछता है और लिफाफा खर्च अपने आप जोड़ता है।",
+    "upi_banner_cta": "स्कैन और पे (UPI)"
+  },
+  "network": {
+    "offline_title": "ऑफ़लाइन मोड:",
+    "offline_desc": "डेमो मोड और स्थानीय स्टोरेज 100% कार्यशील हैं।",
+    "back_online": "पुनः ऑनलाइन। सभी सेवाएँ सिंक हो गई हैं।"
+  },
+  "pwa": {
+    "install_title": "PennyPath इंस्टॉल करें",
+    "install_desc": "1-टैप खर्च लॉगिंग और 100% ऑफ़लाइन उपयोग के लिए होम स्क्रीन पर जोड़ें।",
+    "install_cta": "ऐप इंस्टॉल करें",
+    "maybe_later": "बाद में",
+    "dismiss_aria": "इंस्टॉल प्रॉम्प्ट हटाएँ"
   }
 }

@@ -153,7 +153,7 @@ describe('Reminders Engine (Obligations & Dues)', () => {
         },
         {
           id: '2',
-          titleKey: 'Rohan Bike EMI',
+          titleKey: 'Arjun Bike EMI',
           amount: 3200,
           dueDate: '2026-10-22', // due in 2 days
           category: 'loan',
@@ -209,7 +209,7 @@ describe('Reminders Engine (Obligations & Dues)', () => {
   describe('generateIcsContent (.ics iCalendar generator)', () => {
     it('creates RFC 5545 compliant .ics format with monthly recurrence rule for EMIs', () => {
       const emiReminder: DueReminder = {
-        id: 'rem-rohan-emi',
+        id: 'rem-arjun-emi',
         titleKey: 'Bike Loan EMI (Bajaj Pulsar)',
         customTitle: 'Bike Loan EMI (Bajaj Pulsar)',
         amount: 3200,

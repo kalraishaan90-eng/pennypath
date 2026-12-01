@@ -1,5 +1,6 @@
 import { UserMode, BudgetEnvelope } from '../engine/budget';
 import { Transaction, PaymentMode } from '../types';
+import { storage } from '../storage';
 
 export interface ConnectedUpiAccount {
   id: string;
@@ -52,6 +53,8 @@ export interface UpiPaymentReceipt {
   payerVpa: string;
   payerBank: string;
   mode: PaymentMode;
+  /** Always true: this is an expense the user logged by hand, never a real payment. */
+  selfReported: boolean;
   createdTransaction?: Transaction;
 }
 
@@ -60,8 +63,8 @@ const STORAGE_UPI_KEY = 'pennypath_connected_upi';
 export const DEFAULT_UPI_ACCOUNTS: Record<UserMode, ConnectedUpiAccount> = {
   earner: {
     id: 'upi-earner-1',
-    vpa: 'rohan@okaxis',
-    holderName: 'Rohan Sharma',
+    vpa: 'arjun@okaxis',
+    holderName: 'Arjun Sharma',
     bankName: 'HDFC Bank',
     accountMasked: '•••• 4821',
     accountType: 'savings',
@@ -178,9 +181,9 @@ const BANK_IFSC_MAP: Record<string, string> = {
  */
 export function getConnectedUpiAccounts(mode: UserMode = 'earner'): ConnectedUpiAccount[] {
   try {
-    const raw = localStorage.getItem(`${STORAGE_UPI_KEY}_${mode}`);
+    const raw = storage.getSync<ConnectedUpiAccount[] | null>(`${STORAGE_UPI_KEY}_${mode}`, null);
     if (raw) {
-      const parsed = JSON.parse(raw);
+      const parsed = raw;
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed;
       }
@@ -197,7 +200,7 @@ export function getConnectedUpiAccounts(mode: UserMode = 'earner'): ConnectedUpi
  */
 export function saveConnectedUpiAccounts(accounts: ConnectedUpiAccount[], mode: UserMode = 'earner'): void {
   try {
-    localStorage.setItem(`${STORAGE_UPI_KEY}_${mode}`, JSON.stringify(accounts));
+    storage.setSync(`${STORAGE_UPI_KEY}_${mode}`, accounts);
   } catch (e) {
     console.error('Failed to save UPI accounts', e);
   }
@@ -213,8 +216,9 @@ export function getPrimaryUpiAccount(mode: UserMode = 'earner'): ConnectedUpiAcc
 }
 
 /**
- * Parses UPI QR codes or strings
- * Supports upi://pay?pa=...&pn=...&am=...&tn=...
+ * Parses and strictly validates UPI QR codes or URI strings
+ * Must start with upi://pay (or direct valid VPA) with sane parameters.
+ * Rejects arbitrary URLs, script injections, negative amounts, or out-of-range amounts.
  */
 export function parseUpiString(input: string): {
   payeeVpa: string;
@@ -222,53 +226,86 @@ export function parseUpiString(input: string): {
   amount?: number;
   note?: string;
   isValid: boolean;
+  validationError?: string;
 } {
   const clean = (input || '').trim();
   if (!clean) {
-    return { payeeVpa: '', payeeName: '', isValid: false };
+    return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Input is empty' };
   }
 
-  // 1. Standard UPI URI scheme: upi://pay?pa=...
-  if (clean.toLowerCase().startsWith('upi://pay')) {
-    try {
-      const url = new URL(clean.replace('upi://pay', 'http://upi.dummy'));
-      const pa = url.searchParams.get('pa') || '';
-      const pn = url.searchParams.get('pn') || '';
-      const am = url.searchParams.get('am');
-      const tn = url.searchParams.get('tn') || '';
+  // Bound the size and reject control characters: a real UPI URI is short ASCII.
+  if (clean.length > 2048) {
+    return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Content is too long for a UPI QR code' };
+  }
+  if (/[\u0000-\u001F\u007F]/.test(clean)) {
+    return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Contains disallowed control characters' };
+  }
 
-      const amountNum = am ? parseFloat(am) : undefined;
+  // Reject suspicious schemes immediately
+  if (/^(javascript|data|file|vbscript|about):/i.test(clean)) {
+    return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Disallowed scheme' };
+  }
+
+  // 1. Standard UPI URI scheme. A scanned code must be upi://pay and nothing else.
+  if (/^upi:\/\/pay(\?|$)/i.test(clean)) {
+    try {
+      const url = new URL(clean.replace(/^upi:\/\/pay/i, 'http://dummy-upi-host'));
+
+      if ([...url.searchParams.keys()].length > 12) {
+        return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Too many UPI parameters' };
+      }
+      const pa = (url.searchParams.get('pa') || '').trim();
+      const pn = (url.searchParams.get('pn') || '').trim();
+      const am = url.searchParams.get('am');
+      const cu = (url.searchParams.get('cu') || 'INR').trim().toUpperCase();
+      const tn = (url.searchParams.get('tn') || '').trim();
+
+      // Validate VPA
+      const vpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$/;
+      if (!pa || !vpaRegex.test(pa)) {
+        return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Invalid recipient UPI VPA' };
+      }
+
+      // Validate currency
+      if (cu && cu !== 'INR') {
+        return { payeeVpa: pa, payeeName: '', isValid: false, validationError: 'Only INR currency is supported' };
+      }
+
+      // Validate amount (must be positive number and <= 1,00,000 standard retail UPI limit)
+      let amountNum: number | undefined = undefined;
+      if (am !== null && am !== undefined && am !== '') {
+        if (!/^\d{1,6}(\.\d{1,2})?$/.test(am)) {
+          return { payeeVpa: pa, payeeName: '', isValid: false, validationError: 'Malformed amount in UPI code' };
+        }
+        amountNum = parseFloat(am);
+        if (isNaN(amountNum) || amountNum <= 0 || amountNum > 100000) {
+          return {
+            payeeVpa: pa,
+            payeeName: '',
+            isValid: false,
+            validationError: 'Amount must be between ₹1 and ₹1,00,000',
+          };
+        }
+      }
+
+      const decodedPn = pn ? decodeURIComponent(pn).slice(0, 100) : pa.split('@')[0];
+      const decodedTn = tn ? decodeURIComponent(tn).slice(0, 200) : undefined;
+
       return {
         payeeVpa: pa,
-        payeeName: pn ? decodeURIComponent(pn) : (pa ? pa.split('@')[0] : 'Merchant'),
-        amount: amountNum && !isNaN(amountNum) && amountNum > 0 ? amountNum : undefined,
-        note: tn ? decodeURIComponent(tn) : undefined,
-        isValid: Boolean(pa && pa.includes('@')),
+        payeeName: decodedPn,
+        amount: amountNum,
+        note: decodedTn,
+        isValid: true,
       };
     } catch {
-      // fallback regex if URL parsing fails
-      const paMatch = clean.match(/pa=([^&]+)/i);
-      const pnMatch = clean.match(/pn=([^&]+)/i);
-      const amMatch = clean.match(/am=([^&]+)/i);
-      const tnMatch = clean.match(/tn=([^&]+)/i);
-
-      const pa = paMatch ? decodeURIComponent(paMatch[1]) : '';
-      const pn = pnMatch ? decodeURIComponent(pnMatch[1]) : '';
-      const am = amMatch ? parseFloat(amMatch[1]) : undefined;
-      const tn = tnMatch ? decodeURIComponent(tnMatch[1]) : '';
-
-      return {
-        payeeVpa: pa,
-        payeeName: pn || (pa ? pa.split('@')[0] : 'Merchant'),
-        amount: am && !isNaN(am) ? am : undefined,
-        note: tn || undefined,
-        isValid: Boolean(pa && pa.includes('@')),
-      };
+      return { payeeVpa: '', payeeName: '', isValid: false, validationError: 'Malformed UPI URI structure' };
     }
   }
 
   // 2. Direct VPA entry: e.g. "sharma@okaxis" or "9876543210@paytm"
-  if (/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$/.test(clean)) {
+  const directVpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$/;
+  if (directVpaRegex.test(clean)) {
     const rawName = clean.split('@')[0].replace(/[._-]/g, ' ');
     const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
     return {
@@ -278,7 +315,12 @@ export function parseUpiString(input: string): {
     };
   }
 
-  return { payeeVpa: '', payeeName: '', isValid: false };
+  return {
+    payeeVpa: '',
+    payeeName: '',
+    isValid: false,
+    validationError: 'Please provide a valid upi://pay URI or a valid UPI ID (e.g. name@bank)',
+  };
 }
 
 /**
@@ -395,10 +437,12 @@ export function buildUpiDeepLink(params: {
 }
 
 /**
- * Generates an authentic NPCI UPI Reference Number
+ * Local, human-readable reference for an expense the user logged by hand.
+ * This is NOT a bank / NPCI reference: PennyPath never touches payment rails
+ * and cannot verify that a payment happened.
  */
-export function generateUpiReferenceNumber(): string {
+export function generateLocalExpenseRef(): string {
   const datePart = new Date().toISOString().slice(2, 10).replace(/-/g, '');
   const randomSuffix = Math.floor(100000 + Math.random() * 900000).toString();
-  return `UPI/${datePart}/${randomSuffix}`;
+  return `PP-${datePart}-${randomSuffix}`;
 }

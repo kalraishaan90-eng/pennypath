@@ -14,7 +14,7 @@ describe('RemindersScreen Component Suite', () => {
     localStorage.clear();
     localStorage.setItem('pennypath_mode', 'earner');
     await repository.resetSeedData('earner');
-    await repository.seedPersona('rohan');
+    await repository.seedPersona('arjun');
     await i18n.changeLanguage('en');
 
     // Mock Notification API
@@ -31,7 +31,7 @@ describe('RemindersScreen Component Suite', () => {
     window.URL.revokeObjectURL = vi.fn();
   });
 
-  it("renders Rohan's EMI due in 2 days in the Next 7 days section", async () => {
+  it("renders Arjun's EMI due in 2 days in the Next 7 days section", async () => {
     render(
       <AppProvider>
         <RemindersScreen />
@@ -43,7 +43,7 @@ describe('RemindersScreen Component Suite', () => {
       expect(screen.getByRole('heading', { name: /Next 7 Days/i })).toBeInTheDocument();
     });
 
-    // Rohan's EMI appears in Next 7 Days with ₹3,200 and 2026-10-22
+    // Arjun's EMI appears in Next 7 Days with ₹3,200 and 2026-10-22
     expect(screen.getByText(/Bike Loan EMI \(Bajaj Pulsar\)/i)).toBeInTheDocument();
     expect(screen.getByText(/3,200/)).toBeInTheDocument();
     expect(screen.getByText(/2026-10-22/)).toBeInTheDocument();
@@ -206,7 +206,9 @@ describe('RemindersScreen Component Suite', () => {
     expect(screen.queryByText(/Get alerts before bills & EMIs are due/i)).not.toBeInTheDocument();
 
     // Now user clicks "Add Due Date" / "Add Reminder"
-    const addBtn = screen.getByRole('button', { name: /Add Reminder|Add Due Date/i });
+    // Use findAllByRole so async AppProvider hydration finishes loading first
+    const addBtns = await screen.findAllByRole('button', { name: /Add Reminder|Add Due Date/i });
+    const addBtn = addBtns[0];
     fireEvent.click(addBtn);
 
     // Fill form

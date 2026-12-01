@@ -1,9 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Download, X } from 'lucide-react';
 import { usePWA } from '../../context/PWAContext';
 import { Button } from '../../ui/Button';
 
 export const PWAInstallBanner: React.FC = () => {
+  const { t } = useTranslation();
   const { showInstallBanner, promptInstall, dismissInstallBanner } = usePWA();
 
   if (!showInstallBanner) return null;
@@ -22,10 +24,10 @@ export const PWAInstallBanner: React.FC = () => {
 
         <div className="flex-1 min-w-0">
           <h3 id="pwa-install-title" className="font-fraunces font-bold text-ink text-sm sm:text-base leading-tight">
-            Install Pennypath
+            {t('pwa.install_title', 'Install PennyPath')}
           </h3>
           <p id="pwa-install-desc" className="text-xs text-ink/75 mt-0.5 leading-relaxed">
-            Add to home screen for 1-tap expense logging and 100% offline access.
+            {t('pwa.install_desc', 'Add to home screen for 1-tap expense logging and 100% offline access.')}
           </p>
 
           <div className="flex items-center gap-2 mt-3">
@@ -36,7 +38,7 @@ export const PWAInstallBanner: React.FC = () => {
               onClick={promptInstall}
               leftIcon={<Download className="w-3.5 h-3.5" />}
             >
-              Install App
+              {t('pwa.install_cta', 'Install App')}
             </Button>
             <Button
               type="button"
@@ -44,7 +46,7 @@ export const PWAInstallBanner: React.FC = () => {
               size="sm"
               onClick={dismissInstallBanner}
             >
-              Maybe Later
+              {t('pwa.maybe_later', 'Maybe Later')}
             </Button>
           </div>
         </div>
@@ -52,8 +54,8 @@ export const PWAInstallBanner: React.FC = () => {
         <button
           type="button"
           onClick={dismissInstallBanner}
-          className="text-ink/50 hover:text-ink p-1 rounded touch-target shrink-0"
-          aria-label="Dismiss installation prompt"
+          className="text-ink/70 hover:text-ink p-1 rounded touch-target shrink-0"
+          aria-label={t('pwa.dismiss_aria', 'Dismiss installation prompt')}
         >
           <X className="w-4 h-4" />
         </button>

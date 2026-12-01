@@ -1,3 +1,5 @@
+import { todayISO } from './clock';
+
 /**
  * UPI Debit SMS Regex Parser for Indian Banks (HDFC, SBI, ICICI, Axis, Kotak, etc.)
  * Strictly parses text into { amount, merchant, date, suggestedCategoryKey, paymentMode }
@@ -42,7 +44,7 @@ export function normalizeDate(dateStr: string): string {
   if (alphaMatch) {
     const day = alphaMatch[1].padStart(2, '0');
     const monthKey = alphaMatch[2].toLowerCase();
-    const month = MONTH_MAP[monthKey] || '10';
+    const month = MONTH_MAP[monthKey] || new Date().toISOString().substring(5, 7);
     let year = alphaMatch[3];
     if (year.length === 2) {
       year = `20${year}`;
@@ -50,7 +52,7 @@ export function normalizeDate(dateStr: string): string {
     return `${year}-${month}-${day}`;
   }
 
-  return '2026-10-20';
+  return todayISO();
 }
 
 /**
@@ -157,7 +159,7 @@ export function parseUPISMS(smsText: string): ParsedSMSResult | null {
     .substring(0, 40);
 
   // 3. Extract Date
-  let date = '2026-10-20';
+  let date = todayISO();
   const dateRegexes = [
     /(?:on\s+)(\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4})/i,
     /(?:on\s+)(\d{1,2}[-\s]?[A-Za-z]{3}[-\s]?\d{2,4})/i,

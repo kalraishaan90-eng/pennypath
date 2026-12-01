@@ -35,7 +35,7 @@ vi.mock('recharts', async () => {
 });
 
 describe('Insights Screen & Component Suite', () => {
-  const transactions = generate60DaysTransactions('rohan');
+  const transactions = generate60DaysTransactions('arjun');
   const envelopes = INITIAL_ENVELOPES.earner;
   const reminders = INITIAL_REMINDERS.earner;
 
@@ -176,7 +176,7 @@ describe('Insights Screen & Component Suite', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Financial Insights')).toBeInTheDocument();
+    expect(await screen.findByText('Financial Insights')).toBeInTheDocument();
 
     // Check Trends & Savings tab is active by default
     expect(screen.getByText('Trends & Savings')).toBeInTheDocument();

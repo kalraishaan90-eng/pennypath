@@ -273,7 +273,7 @@ describe('Micro-Lessons & Hindi i18n Acceptance Test Suite', () => {
   // --------------------------------------------------------------------------
   describe('Acceptance 5: Language Switching Preserves State', () => {
     it('retains envelope data, form state, and lesson progress when switching EN <-> HI', async () => {
-      await repository.seedPersona('rohan');
+      await repository.seedPersona('arjun');
       await repository.markLessonComplete('lesson-1');
 
       const TestComponent = () => {

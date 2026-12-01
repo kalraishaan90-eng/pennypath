@@ -37,20 +37,29 @@ export const CategoryCapsCard: React.FC<CategoryCapsCardProps> = ({
     return <CardEmptyState message={t('common.empty')} />;
   }
 
-  const getBarBg = (statusColor: 'ink' | 'sand' | 'maroon') => {
+  const getBarBg = (statusColor: string) => {
     switch (statusColor) {
       case 'maroon':
         return 'bg-accent';
       case 'sand':
         return 'bg-sand-dark';
+      case 'emerald':
+        return 'bg-emerald-700';
       case 'ink':
       default:
         return 'bg-ink';
     }
   };
 
-  const getStatusBadge = (status: 'fine' | 'near_limit' | 'over') => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
+      case 'funded':
+        return (
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 px-1.5 py-0.5 rounded">
+            <Check className="w-3 h-3 text-emerald-700" />
+            {t('categories.funded', 'Funded')}
+          </span>
+        );
       case 'over':
         return (
           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-accent bg-accent/10 border border-accent/30 px-1.5 py-0.5 rounded">

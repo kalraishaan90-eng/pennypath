@@ -102,7 +102,7 @@ export function getHealthStatus(): HealthStatus {
       type: 'Local-first Offline Demo Repository',
       isDemo,
       persona: persona ? persona.toUpperCase() : 'NONE',
-      storageEngine: 'window.localStorage + In-Memory Fallback',
+      storageEngine: 'IndexedDB (financial data) + localStorage (UI prefs) + In-Memory Fallback',
       keysCount: storageKeysCount,
     },
     lastNavFetch: getLastNavFetchInfo(),

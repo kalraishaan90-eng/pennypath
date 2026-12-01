@@ -83,7 +83,7 @@ export const SavingsTrackerCard: React.FC<SavingsTrackerCardProps> = ({
         <div className="grid grid-cols-2 gap-3 py-2 border-b border-ink/10 tabular-nums">
           <div>
             <div className="text-[11px] font-medium text-ink/60 uppercase">
-              {t('savings.saved_so_far')}
+              {t('savings.saved_so_far', 'Retained so far (income − spent)')}
             </div>
             <div className="text-xl sm:text-2xl font-bold font-fraunces text-ink mt-0.5 break-words tabular-nums">
               {formatINR(data.savedSoFar)}
@@ -92,7 +92,7 @@ export const SavingsTrackerCard: React.FC<SavingsTrackerCardProps> = ({
 
           <div>
             <div className="text-[11px] font-medium text-ink/60 uppercase">
-              {t('savings.target')}
+              {t('savings.target', 'Savings target')}
             </div>
             <div className="text-xl sm:text-2xl font-bold font-fraunces text-ink/80 mt-0.5 break-words tabular-nums">
               {formatINR(data.targetSavings)}
@@ -103,7 +103,12 @@ export const SavingsTrackerCard: React.FC<SavingsTrackerCardProps> = ({
         {/* Projected Month-End */}
         <div className="mt-3 flex items-center justify-between flex-wrap gap-2 tabular-nums">
           <div>
-            <span className="text-xs text-ink/70 block">{t('savings.projected')}</span>
+            <span className="text-xs text-ink/70 flex items-center gap-1">
+              <span>{t('savings.projected', 'Projected month-end savings')}</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-ink/70 bg-sand/40 px-1 py-0.5 rounded">
+                {t('savings.estimate_tag', 'estimate')}
+              </span>
+            </span>
             <span
               className={`text-lg sm:text-xl font-bold font-fraunces flex items-center gap-1 tabular-nums ${
                 isBelowTarget ? 'text-accent' : 'text-ink'
@@ -120,7 +125,7 @@ export const SavingsTrackerCard: React.FC<SavingsTrackerCardProps> = ({
 
           <div className="text-right">
             <span className="text-[11px] font-medium text-ink/60 block">
-              {isBelowTarget ? 'Deficit' : 'Surplus'}
+              {isBelowTarget ? t('savings.below_label', 'Below target') : t('savings.above_label', 'Above target')}
             </span>
             <span
               className={`text-xs font-semibold px-2 py-0.5 rounded tabular-nums ${
@@ -141,7 +146,12 @@ export const SavingsTrackerCard: React.FC<SavingsTrackerCardProps> = ({
             isBelowTarget ? 'text-accent' : 'text-ink/70'
           }`}
         >
-          {isBelowTarget ? t('savings.warning_msg') : t('savings.ahead_msg')}
+          {isBelowTarget
+            ? t('savings.warning_msg', 'At this spending pace you will finish the month below your savings target.')
+            : t('savings.ahead_msg', 'At this spending pace you will meet or beat your savings target.')}
+        </p>
+        <p className="text-[10px] text-ink/60 mt-1">
+          {t('savings.model_caption', 'Model: income − money actually spent so far. Projection uses your daily spending pace. Gap compares projected savings with your target.')}
         </p>
       </div>
 

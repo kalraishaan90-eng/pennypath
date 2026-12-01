@@ -398,7 +398,7 @@ describe('Finance Engine - Pure TypeScript Core', () => {
 
   describe('financialHealthScore', () => {
     it('computes 100-point composite score and parts correctly', () => {
-      // Perfect profile: 20% savings (30/30), 6mo emergency (25/25), 20% DTI (25/25), 100% adherence (20/20)
+      // Perfect profile: 20% savings (30/30), 6mo emergency (25/25), 20% DTI (20/20), 100% adherence (25/25)
       const perfect = financialHealthScore({
         savingsRate: 20,
         emergencyMonths: 6,
@@ -409,8 +409,8 @@ describe('Finance Engine - Pure TypeScript Core', () => {
       expect(perfect.total).toBe(100);
       expect(perfect.parts.savings).toBe(30);
       expect(perfect.parts.emergency).toBe(25);
-      expect(perfect.parts.debt).toBe(25);
-      expect(perfect.parts.adherence).toBe(20);
+      expect(perfect.parts.debt).toBe(20);
+      expect(perfect.parts.adherence).toBe(25);
 
       // Deficit profile
       const struggling = financialHealthScore({

@@ -50,7 +50,7 @@ export function getDaysInMonth(year: number, month: number): number {
 export function calculateNextDueDate(
   dueDay: number,
   isPaid: boolean = false,
-  referenceDate: Date = new Date('2026-10-20T10:30:00+05:30')
+  referenceDate: Date = new Date()
 ): string {
   const refYear = referenceDate.getFullYear();
   const refMonth = referenceDate.getMonth(); // 0-indexed
@@ -102,7 +102,7 @@ export function mapObligationTypeToCategory(type: ObligationType): DueReminder['
  */
 export function calculateDaysLeft(
   dueDateStr: string,
-  referenceDate: Date = new Date('2026-10-20T10:30:00+05:30')
+  referenceDate: Date = new Date()
 ): number {
   const refDate = new Date(referenceDate);
   refDate.setHours(0, 0, 0, 0);
@@ -120,7 +120,7 @@ export function calculateDaysLeft(
  */
 export function getReminderAlertStatus(
   reminder: DueReminder,
-  referenceDate: Date = new Date('2026-10-20T10:30:00+05:30')
+  referenceDate: Date = new Date()
 ): ReminderAlertStatus {
   if (reminder.isPaid) {
     return { status: 'paid', daysLeft: 0, labelKey: 'dues.chip.paid' };
@@ -153,7 +153,7 @@ export function getReminderAlertStatus(
 export function generateRemindersFromObligations(
   obligations: Obligation[],
   existingReminders: DueReminder[] = [],
-  referenceDate: Date = new Date('2026-10-20T10:30:00+05:30')
+  referenceDate: Date = new Date()
 ): DueReminder[] {
   const result: DueReminder[] = [...existingReminders];
   const existingByObligationId = new Map<string, DueReminder>();
@@ -213,7 +213,7 @@ export function generateRemindersFromObligations(
  */
 export function classifyReminders(
   reminders: DueReminder[],
-  referenceDate: Date = new Date('2026-10-20T10:30:00+05:30')
+  referenceDate: Date = new Date()
 ): ClassifiedReminders {
   const overdue: DueReminder[] = [];
   const next7Days: DueReminder[] = [];

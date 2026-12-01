@@ -8,6 +8,8 @@
  * Data is fetched for educational purposes only.
  */
 
+import { storage } from '../storage';
+
 export interface IndexFundSnapshot {
   schemeCode: number;
   schemeName: string;
@@ -120,9 +122,12 @@ export function getCachedIndexFunds(): MarketSnapshotResult | null {
     if (typeof window === 'undefined' || !window.localStorage) {
       return null;
     }
-    const raw = window.localStorage.getItem(MFAPI_CACHE_KEY);
+    const raw = storage.getSync<{ funds: IndexFundSnapshot[]; lastUpdated?: string } | null>(
+      MFAPI_CACHE_KEY,
+      null
+    );
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
+    const parsed = raw;
     if (parsed && Array.isArray(parsed.funds) && parsed.funds.length > 0) {
       return {
         funds: parsed.funds,
@@ -228,7 +233,7 @@ export async function fetchIndexFundSnapshots(timeoutMs: number = 5000): Promise
 
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(MFAPI_CACHE_KEY, JSON.stringify(cachePayload));
+          storage.setSync(MFAPI_CACHE_KEY, cachePayload);
         }
       } catch {
         // Cache write error fallback

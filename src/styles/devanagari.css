@@ -1,0 +1,5 @@
+/* Loaded lazily when Hindi (hi) locale is active so English first-paint skips Devanagari font descriptors. */
+@import '@fontsource/noto-sans-devanagari/devanagari-400.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-500.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-600.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-700.css';

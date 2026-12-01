@@ -15,10 +15,12 @@ import {
   GraduationCap,
   Filter,
 } from 'lucide-react';
+import { ScreenLoadingSkeleton } from './common/ScreenLoadingSkeleton';
+import { CardErrorState } from './common/CardStates';
 
 export const MicroLessonsScreen: React.FC = () => {
   const { t } = useTranslation();
-  const { mode, envelopes, reminders, goals, lessons, streakCount, completeLesson, profile } = useApp();
+  const { mode, envelopes, reminders, goals, lessons, streakCount, completeLesson, profile, isLoading, error, refreshData } = useApp();
 
   const [selectedLessonId, setSelectedLessonId] = useState<string>(lessons[0]?.id || 'lesson-1');
   const [selectedQuizOption, setSelectedQuizOption] = useState<number | null>(null);
@@ -71,6 +73,14 @@ export const MicroLessonsScreen: React.FC = () => {
 
   const completedCount = lessons.filter((l) => l.isCompleted).length;
 
+  if (isLoading && lessons.length === 0) {
+    return <ScreenLoadingSkeleton />;
+  }
+
+  if (error) {
+    return <CardErrorState message={t(error)} onRetry={refreshData} />;
+  }
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto w-full px-1 sm:px-2">
       {/* Title & Progress Header */}
@@ -108,6 +118,23 @@ export const MicroLessonsScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* FIRST-RUN STREAK EMPTY STATE */}
+      {streakCount === 0 && (
+        <div className="p-4 rounded-card bg-sand/20 border border-sand-dark/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-ink">
+              {t('lessons.streak_empty_title', 'Your learning streak starts with one lesson')}
+            </p>
+            <p className="text-xs text-ink/70 mt-0.5">
+              {t('lessons.streak_empty_desc', 'Read one micro-lesson and answer its quiz to light up your streak.')}
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-ink bg-paper border border-ink/15 rounded-full px-3 py-1.5 shrink-0">
+            {t('lessons.streak_badge', { count: 0 })}
+          </span>
+        </div>
+      )}
+
       {/* STUDENT MODE EMPHASIS BANNER */}
       {mode === 'student' && (
         <div className="p-3.5 rounded-card bg-accent/10 border-2 border-accent/30 flex items-start sm:items-center gap-3">
@@ -126,8 +153,7 @@ export const MicroLessonsScreen: React.FC = () => {
       {/* CONTEXTUAL RECOMMENDATION BANNER */}
       {suggested && suggested.lesson && !suggested.lesson.isCompleted && (
         <div
-          onClick={() => handleSelectLesson(suggested.lesson)}
-          className="p-3 sm:p-4 rounded-card bg-sand/20 border-2 border-sand-dark/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-sand/30 transition-all shadow-xs"
+          className="p-3 sm:p-4 rounded-card bg-sand/20 border-2 border-sand-dark/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-sand/30 transition-all shadow-xs"
         >
           <div className="flex items-start gap-2.5">
             <Sparkles className="w-4 h-4 text-accent shrink-0 mt-0.5" />
@@ -150,6 +176,7 @@ export const MicroLessonsScreen: React.FC = () => {
           </div>
           <button
             type="button"
+            onClick={() => handleSelectLesson(suggested.lesson)}
             className="touch-target px-3.5 py-1.5 rounded-btn bg-ink text-paper text-xs font-semibold shrink-0 flex items-center justify-center gap-1.5"
           >
             <span>{t('lessons.read')}</span>

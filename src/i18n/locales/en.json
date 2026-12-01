@@ -44,8 +44,8 @@
     "chip_label": "Demo mode",
     "exit_demo": "Exit demo",
     "choose_persona": "Select Persona",
-    "rohan": {
-      "name": "Rohan Sharma",
+    "arjun": {
+      "name": "Arjun Sharma",
       "role": "First-Job Earner",
       "age": "24 yrs",
       "income": "₹38,000 / month",
@@ -64,7 +64,8 @@
       "age": "20 yrs",
       "income": "₹12,000 / month",
       "bio": "3rd year college student in Pune. Manages hostel mess dues, 5G data pack, canteen snacks, and saves for a coding laptop."
-    }
+    },
+    "try_button": "Try demo with sample data"
   },
   "onboarding": {
     "step_indicator": "Step {{current}} of {{total}}",
@@ -150,7 +151,7 @@
       "title": "Review Your Plan",
       "subtitle": "Here is your calculated discretionary spending money for each month and day.",
       "discretionary_label": "Monthly Discretionary Budget (D)",
-      "daily_label": "Safe to spend every day:",
+      "daily_label": "Safe to spend every day (estimate):",
       "breakdown": {
         "income": "Monthly Income",
         "fixed": "Fixed Payments",
@@ -209,7 +210,8 @@
     "evening": "Good evening, {{name}}",
     "night": "Welcome back, {{name}}",
     "persona": "First-Job Earner Mode",
-    "switch_lang": "हिंदी"
+    "switch_lang": "हिंदी",
+    "friend": "there"
   },
   "month": {
     "october_2026": "October 2026",
@@ -221,7 +223,8 @@
     "subtext": "{{amount}} left for the month, {{days}} days to go",
     "variable_used": "Variable budget used: {{percent}}%",
     "daily_label": "Calculated daily allowance",
-    "depleted_alert": "Variable budget exhausted for this month. Essential needs only."
+    "depleted_alert": "Variable budget exhausted for this month. Essential needs only.",
+    "estimate_tag": "estimate"
   },
   "savings": {
     "title": "Savings Tracker",
@@ -232,17 +235,26 @@
     "on_track": "On Track",
     "below_target": "Below Target",
     "warning_msg": "Projected savings is below your monthly target. Tap to adjust your Plan.",
-    "ahead_msg": "Great job! You are pacing ahead of your savings goal this month."
+    "ahead_msg": "Great job! You are pacing ahead of your savings goal this month.",
+    "estimate_tag": "estimate",
+    "below_label": "Below target",
+    "above_label": "Above target",
+    "model_caption": "Model: income − money actually spent so far. Projection uses your daily spending pace. Gap compares projected savings with your target."
   },
   "health": {
     "title": "Financial Health Score",
     "excellent": "Excellent",
     "fair": "Fair",
     "at_risk": "Needs Attention",
+    "not_started": "Not Started",
+    "empty_title": "Add a few entries to see your score",
+    "empty_desc": "Set up category caps and log your daily expenses to track your savings rate, envelope discipline, emergency cushion, and bill punctuality.",
+    "empty_cta": "Set Up Budget Plan",
     "subbar": {
       "savings_rate": "Savings Rate",
       "budget_discipline": "Budget Discipline",
-      "goal_cushion": "Goal Cushion",
+      "goal_cushion": "Emergency Cushion",
+      "emergency_cushion": "Emergency Cushion",
       "bills_dues": "Bills & Dues"
     },
     "tips": {
@@ -252,7 +264,12 @@
       "clear_upcoming_dues": "Upcoming bill due in 7 days. Ensure funds are set aside to avoid late fees.",
       "fund_emergency_goal": "Your emergency SIP needs funding. Prioritize it before discretionary purchases.",
       "excellent_trajectory": "Healthy balance! Your spending pace and savings commitments are well protected."
-    }
+    },
+    "view_breakdown": "View Health Score Breakdown & +10 Pts Guide",
+    "trajectory_strong": "Strong Financial Trajectory",
+    "trajectory_moderate": "Moderate Financial Balance",
+    "trajectory_rebalance": "Needs Rebalancing",
+    "summary_caption": "Based on savings rate, envelope discipline, goal buffer, and upcoming dues."
   },
   "categories": {
     "title": "Category Caps",
@@ -261,7 +278,8 @@
     "cap": "Cap",
     "over_limit": "Over cap",
     "near_limit": "Near limit (≥80%)",
-    "fine": "Within limit"
+    "fine": "Within limit",
+    "funded": "Funded"
   },
   "dues": {
     "title": "Next 7 Days Dues",
@@ -297,7 +315,7 @@
     "retry": "Retry",
     "empty": "No data available",
     "close": "Close",
-    "demo_badge": "Rohan Demo Active",
+    "demo_badge": "Arjun Demo Active",
     "simulate_tx": "Simulate Expense",
     "reduced_motion": "Reduced Motion",
     "undo": "Undo",
@@ -306,7 +324,9 @@
     "undone_toast": "Transaction undone successfully",
     "save": "Save",
     "cancel": "Cancel",
-    "viewDesign": "Design Showcase"
+    "viewDesign": "Design Showcase",
+    "exporting": "Exporting...",
+    "dismiss": "Dismiss"
   },
   "budget": {
     "cat": {
@@ -394,7 +414,9 @@
       "semester_exam_fee": "Semester Exam Fee",
       "hostel_mess_bill": "Hostel Mess Bill",
       "mobile_recharge": "Mobile Recharge"
-    }
+    },
+    "empty_title": "No bills or dues yet",
+    "empty_desc": "Add a rent, EMI, SIP or subscription due date and we will remind you before it is due."
   },
   "tx": {
     "title": "Transactions & Fast Entry",
@@ -478,7 +500,10 @@
     "reminders": "Reminders",
     "invest": "Invest Lab",
     "lessons": "Learn",
-    "more": "More"
+    "more": "More",
+    "pay": "Scan & Pay",
+    "connected_accounts": "Connected Accounts",
+    "privacy": "Privacy & Security"
   },
   "calculators": {
     "title": "Calculators Hub",
@@ -678,14 +703,18 @@
     "due_day": "Due Day of Month",
     "obligation_type": "Obligation Type",
     "obligation_title": "Title / Name",
-    "obligation_amount": "Monthly Amount (₹)"
+    "obligation_amount": "Monthly Amount (₹)",
+    "empty_title": "No budget plan saved yet",
+    "empty_desc": "Enter your monthly income and savings target above, then click Save Plan to create your category caps."
   },
   "insights": {
     "title": "Financial Insights",
     "subtitle": "Deep analytics across envelopes, spending pace, savings opportunities, and health score",
     "tabs": {
       "trends": "Trends & Savings",
-      "health_detail": "Health Detail & +10 Pts"
+      "health_detail": "Health Detail & +10 Pts",
+      "health": "Health Detail & +10 Pts",
+      "reports": "Reports & Analytics"
     },
     "filters": {
       "all": "All",
@@ -725,7 +754,10 @@
     "weekly": {
       "title": "Weekly Summary",
       "no_data": "No transactions logged this week"
-    }
+    },
+    "empty_title": "No insights yet",
+    "empty_desc": "Add your monthly budget plan or a few expenses to unlock spending pace, category breakdown, and savings ideas.",
+    "empty_cta": "Open Budget Plan"
   },
   "modes": {
     "student": "Student",
@@ -836,7 +868,9 @@
       "nifty_index_corpus": "Nifty Index Wealth Fund",
       "diwali_gold_coin": "Diwali 24K Gold Coin",
       "custom_goal": "Personal Goal"
-    }
+    },
+    "empty_title": "No savings goals yet",
+    "empty_desc": "Create your first goal — an emergency fund, a course, or a gadget — and watch your progress build month by month."
   },
   "lessons": {
     "title": "Micro-Lessons",
@@ -992,7 +1026,9 @@
       "quiz_opt_2": "Being registered with SEBI and listed on the NSE stock exchange",
       "quiz_opt_3": "Providing audited regulatory annual financial statements",
       "quiz_expl": "Genuine market investments always carry market risk. Anyone guaranteeing high risk-free return is running a scam."
-    }
+    },
+    "streak_empty_title": "Your learning streak starts with one lesson",
+    "streak_empty_desc": "Read one micro-lesson and answer its quiz to light up your streak."
   },
   "pitch": {
     "guide_title": "5-Minute Pitch Mode",
@@ -1000,9 +1036,9 @@
     "prev_step": "Previous Step",
     "next_step": "Next Step",
     "step1": {
-      "title": "1. Seed Rohan Demo",
+      "title": "1. Seed Arjun Demo",
       "cue": "Load 60 days of real Indian transaction data offline",
-      "btn": "Load Rohan Persona"
+      "btn": "Load Arjun Persona"
     },
     "step2": {
       "title": "2. Safe-to-Spend Daily Allowance",
@@ -1038,18 +1074,52 @@
     "problem": "Pennypath exists to help Indians take control of their personal finances through intelligent envelope budgeting. Many people struggle to track spending, save consistently, and plan for future goals without feeling overwhelmed by complex financial tools.",
     "problemDescription": "Our mission is to provide a simple, offline-first financial management platform that adapts to Indian lifestyles - whether you are a student managing pocket money, a household managing family expenses, or a first-job earner navigating EMIs and savings.",
     "team": "Team",
-    "teamMember1": "Ishaan Kumar",
-    "role1": "Lead Developer",
-    "teamMember2": "Priya Sharma",
-    "role2": "Product Designer",
-    "teamMember3": "Rohan Singh",
-    "role3": "Financial Engineer",
+    "teamMember1": "PennyPath Engineering Team",
+    "role1": "Core Development & Infrastructure",
+    "teamMember2": "Product Experience Team",
+    "role2": "Product Design & Accessibility",
+    "teamMember3": "Financial Research Team",
+    "role3": "Behavioral Finance & Analytics",
     "vision": "Vision",
     "visionDescription": "To become India's most trusted personal finance companion, enabling every Indian to budget smartly, save consistently, and grow wealth responsibly - all while keeping their data private and their finances completely offline.",
     "contact": "Contact",
     "email": "Email",
-    "email2": "pennypath@example.com",
-    "phone": "Phone",
-    "phone2": "+91 98765 43210"
+    "email2": "CONTACT_EMAIL_HERE",
+    "phone": "Inquiries",
+    "phone2": "For support, security disclosures, and feedback: CONTACT_EMAIL_HERE"
+  },
+  "storage": {
+    "in_memory_title": "In-Memory Session Active",
+    "in_memory_desc": "Device storage is restricted or unavailable (e.g. private browsing or security policy). PennyPath is running safely in an in-memory session. Your data will not persist once this tab is closed.",
+    "export_backup": "Export Backup",
+    "import_backup": "Import Backup",
+    "preview_title": "Backup Preview & Restore",
+    "preview_desc": "Review the contents of your backup before restoring. A snapshot of your current state will be preserved so you can undo.",
+    "undo_btn": "Undo Last Action",
+    "undo_success": "Successfully restored to previous state.",
+    "import_success": "Backup imported successfully.",
+    "restore_confirm": "Restore Backup Now",
+    "cancel": "Cancel",
+    "snapshot_taken": "Snapshot saved. You can undo if needed."
+  },
+  "home": {
+    "empty_title": "Your money story starts here",
+    "empty_desc": "Set your income, savings target and category caps to see your daily safe-to-spend and health score.",
+    "upi_banner_title": "UPI Payments & Auto-Expense",
+    "upi_banner_badge": "Auto-Tracking",
+    "upi_banner_desc": "Scan QR or enter bank details. PennyPath automatically asks what item you bought and calculates your envelope expenses.",
+    "upi_banner_cta": "Scan & Pay (UPI)"
+  },
+  "network": {
+    "offline_title": "Offline Mode:",
+    "offline_desc": "Demo Mode & local storage are 100% functional.",
+    "back_online": "Back online. All services synchronized."
+  },
+  "pwa": {
+    "install_title": "Install PennyPath",
+    "install_desc": "Add to home screen for 1-tap expense logging and 100% offline access.",
+    "install_cta": "Install App",
+    "maybe_later": "Maybe Later",
+    "dismiss_aria": "Dismiss installation prompt"
   }
 }

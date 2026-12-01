@@ -1,15 +1,8 @@
-/* Self-hosted fonts via @fontsource (No CDN) */
-@import '@fontsource/fraunces/400.css';
-@import '@fontsource/fraunces/600.css';
-@import '@fontsource/fraunces/700.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-@import '@fontsource/noto-sans-devanagari/400.css';
-@import '@fontsource/noto-sans-devanagari/500.css';
-@import '@fontsource/noto-sans-devanagari/600.css';
-@import '@fontsource/noto-sans-devanagari/700.css';
+/* Self-hosted fonts via @fontsource (No CDN) — Latin subsets on initial load (Devanagari loaded with hi locale) */
+@import '@fontsource/fraunces/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
 
 @tailwind base;
 @tailwind components;
@@ -27,6 +20,7 @@
 @font-face {
   font-family: 'Fraunces Fallback';
   src: local('Georgia'), local('Times New Roman');
+  font-display: swap;
   ascent-override: 96%;
   descent-override: 26%;
   line-gap-override: 0%;
@@ -36,6 +30,7 @@
 @font-face {
   font-family: 'Inter Fallback';
   src: local('Segoe UI'), local('Roboto'), local('Helvetica Neue'), local('Arial');
+  font-display: swap;
   ascent-override: 90%;
   descent-override: 22%;
   line-gap-override: 0%;
@@ -201,10 +196,59 @@ textarea:focus-visible,
 .text-ink\/40,
 .text-ink\/50,
 .text-ink\/60,
+.text-ink\/65,
 .text-ink\/70 {
   color: #1b4b53; /* 7.82:1 contrast ratio against #EFE8DF (well above 4.5:1 requirement) */
 }
 
 .text-ink\/75 {
   color: #153e46; /* 8.6:1 contrast ratio against #EFE8DF */
+}
+
+/* Never allow a stray fixed-width element to create sideways scrolling on
+   small phones. Horizontal scrolling is disabled at the document level. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Devanagari needs a little more leading than Latin at the same size. */
+:lang(hi) body,
+[lang="hi"] body {
+  line-height: 1.6;
+}
+
+/* Devanagari labels are longer: let flex/grid children shrink and wrap instead
+   of overflowing their card on 360px screens. */
+:lang(hi) button,
+:lang(hi) label,
+:lang(hi) h1,
+:lang(hi) h2,
+:lang(hi) h3,
+:lang(hi) p,
+:lang(hi) span {
+  overflow-wrap: anywhere;
+}
+
+/* User-selected reduced motion (toggle overrides the OS default). Mirrors the
+   media query above so the in-app switch works even when the OS setting is off. */
+html.reduce-motion *,
+html.reduce-motion ::before,
+html.reduce-motion ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.reduce-motion button:not(:disabled):active,
+html.reduce-motion [role="button"]:not([aria-disabled="true"]):active,
+html.reduce-motion .touch-target:not(:disabled):active {
+  transform: none !important;
+}
+
+html.reduce-motion [role="progressbar"] > div,
+html.reduce-motion .progress-fill {
+  transition: none !important;
 }

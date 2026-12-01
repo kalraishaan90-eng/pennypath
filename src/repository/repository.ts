@@ -71,10 +71,11 @@ export interface IPennyPathRepository {
   saveRiskProfile(profile: Partial<RiskProfile> & { band: RiskBand; score: number; answers: Record<string, any> }): Promise<RiskProfile>;
   
   // Demo Mode management
-  seedPersona(personaId: 'rohan' | 'meena' | 'aarav'): Promise<UserProfile>;
-  getDemoPersona(): 'rohan' | 'meena' | 'aarav' | null;
+  seedPersona(personaId: 'arjun' | 'meena' | 'aarav', refDate?: Date): Promise<UserProfile>;
+  getDemoPersona(): 'arjun' | 'meena' | 'aarav' | null;
   getDemoPersonas(): DemoPersona[];
   exitDemo(): Promise<void>;
   resetSeedData(mode?: UserMode): Promise<void>;
+  deleteAllData?(): Promise<void>;
   isDemoMode(): boolean;
 }

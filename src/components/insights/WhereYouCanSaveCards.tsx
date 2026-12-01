@@ -125,7 +125,7 @@ export const WhereYouCanSaveCards: React.FC<WhereYouCanSaveCardsProps> = ({
                     <div className="flex flex-col text-right">
                       <span className="text-[10px] text-ink/60 uppercase font-semibold flex items-center gap-1 justify-end">
                         <TrendingUp className="w-3 h-3 text-accent" />
-                        <span>SIP 5-Yr Accumulation</span>
+                        <span>SIP 5-Yr Accumulation (estimate)</span>
                       </span>
                       <span className="text-sm font-bold font-fraunces text-accent tabular-nums">
                         {formatINR(opp.futureValue5Years)}
@@ -137,6 +137,12 @@ export const WhereYouCanSaveCards: React.FC<WhereYouCanSaveCardsProps> = ({
             })}
           </div>
         )}
+
+        <p className="text-[11px] text-ink/60 leading-relaxed pt-3 mt-3 border-t border-ink/10">
+          Educational information only. Not investment advice. PennyPath is not a SEBI-registered
+          investment adviser. Past returns don't guarantee future returns. Consult a registered
+          adviser. All SIP figures above are estimates, not guarantees.
+        </p>
       </CardContent>
     </Card>
   );

@@ -40,9 +40,9 @@ export const HealthScoreDetailPage: React.FC<HealthScoreDetailPageProps> = ({
   const strokeDashoffset = circumference - (circumference * data.totalScore) / 100;
 
   const getScoreColor = (score: number) => {
-    if (score >= 75) return '#0F414A'; // ink
-    if (score >= 50) return '#C29D74'; // sand-dark / amber
-    return '#7F0303'; // accent maroon
+    if (score >= 75) return '#0F414A'; // ink (9.21:1)
+    if (score >= 50) return '#7C4D0E'; // deep amber-ochre (5.91:1)
+    return '#7F0303'; // accent maroon (9.01:1)
   };
 
   const ringColor = getScoreColor(data.totalScore);
@@ -88,8 +88,8 @@ export const HealthScoreDetailPage: React.FC<HealthScoreDetailPageProps> = ({
                 <span className="text-3xl font-bold font-fraunces text-ink leading-none">
                   {data.totalScore}
                 </span>
-                <span className="text-[10px] text-ink/60 font-semibold uppercase mt-0.5">
-                  / 100
+                <span className="text-[9px] text-ink/60 font-semibold uppercase mt-0.5">
+                  / 100 • estimate
                 </span>
               </div>
             </div>
@@ -104,16 +104,21 @@ export const HealthScoreDetailPage: React.FC<HealthScoreDetailPageProps> = ({
                     ? 'Moderate Financial Balance'
                     : 'Needs Rebalancing'}
                 </h3>
-                <span
-                  className="text-xs font-bold px-2.5 py-0.5 rounded-full capitalize"
-                  style={{
-                    backgroundColor: `${ringColor}15`,
-                    color: ringColor,
-                    border: `1px solid ${ringColor}35`,
-                  }}
-                >
-                  {data.status.replace('_', ' ')}
-                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    className="text-xs font-bold px-2.5 py-0.5 rounded-full capitalize"
+                    style={{
+                      backgroundColor: `${ringColor}15`,
+                      color: ringColor,
+                      border: `1px solid ${ringColor}35`,
+                    }}
+                  >
+                    {data.status.replace('_', ' ')}
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sand/30 text-ink/70 border border-ink/10">
+                    Estimate
+                  </span>
+                </div>
               </div>
 
               <p className="text-xs sm:text-sm text-ink/75 max-w-xl">

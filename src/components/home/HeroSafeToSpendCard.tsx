@@ -50,12 +50,12 @@ export const HeroSafeToSpendCard: React.FC<HeroSafeToSpendCardProps> = ({
           <span>{t('hero.title')}</span>
         </div>
         <span className="text-[11px] font-semibold text-ink bg-sand/30 border border-ink/15 px-2 py-0.5 rounded-full">
-          {t('hero.daily_label')}
+          {t('hero.daily_label')} · {t('hero.estimate_tag', 'estimate')}
         </span>
       </div>
 
       {/* Big Hero Number */}
-      <div className="my-2">
+      <div className="my-2" aria-live="polite" aria-atomic="true">
         <div className="text-4xl sm:text-5xl font-bold font-fraunces text-ink tracking-tight break-words tabular-nums">
           {formatINR(data.dailySafeToSpend)}
         </div>

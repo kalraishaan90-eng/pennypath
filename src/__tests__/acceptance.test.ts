@@ -64,18 +64,18 @@ describe('ACCEPTANCE CRITERIA VERIFICATION', () => {
   });
 
   // Acceptance Criterion 2:
-  // Rohan demo loads offline with airplane mode on
-  describe('Acceptance 2: Rohan Demo Mode Offline (Airplane Mode)', () => {
+  // Arjun demo loads offline with airplane mode on
+  describe('Acceptance 2: Arjun Demo Mode Offline (Airplane Mode)', () => {
     it('seeds LocalRepository with ~60 days realistic transactions, obligations, goal, and mid-month state without network', async () => {
       // Simulate airplane mode by using LocalSeededRepository which has zero external network calls
-      const profile = await repo.seedPersona('rohan');
+      const profile = await repo.seedPersona('arjun');
 
       // 1. Profile verification
-      expect(profile.name).toBe('Rohan Sharma');
+      expect(profile.name).toBe('Arjun Sharma');
       expect(profile.mode).toBe('earner');
       expect(profile.monthlyIncome).toBe(38000);
       expect(repo.isDemoMode()).toBe(true);
-      expect(repo.getDemoPersona()).toBe('rohan');
+      expect(repo.getDemoPersona()).toBe('arjun');
 
       // 2. Obligations verification
       const obligations = await repo.getObligations();
@@ -192,7 +192,7 @@ describe('ACCEPTANCE CRITERIA VERIFICATION', () => {
       // Confirm & Save
       const userProfile = {
         id: 'usr-en-1',
-        name: 'Rohan',
+        name: 'Arjun',
         mode,
         monthlyIncome: income,
         language: lang as 'en' | 'hi',
@@ -293,7 +293,7 @@ describe('ACCEPTANCE CRITERIA VERIFICATION', () => {
       expect(hi.onboarding.step3.question).toBe('आप हर महीने कितना बचाना चाहते हैं?');
       expect(hi.demo.chip_label).toBe('डेमो मोड');
       expect(hi.demo.exit_demo).toBe('डेमो से बाहर निकलें');
-      expect(hi.demo.rohan.name).toBe('रोहन शर्मा');
+      expect(hi.demo.arjun.name).toBe('अर्जुन शर्मा');
       expect(hi.demo.meena.name).toBe('मीना पटेल');
       expect(hi.demo.aarav.name).toBe('आरव वर्मा');
     });
@@ -334,8 +334,8 @@ describe('ACCEPTANCE CRITERIA VERIFICATION', () => {
   // Acceptance Criterion 6:
   // Reminders for Obligations and Custom Dues
   describe('Acceptance 6: Reminders for Obligations and Custom Dues', () => {
-    it("auto-generates Rohan's EMI due in 2 days on Home and in Reminders", async () => {
-      await repo.seedPersona('rohan');
+    it("auto-generates Arjun's EMI due in 2 days on Home and in Reminders", async () => {
+      await repo.seedPersona('arjun');
       const profile = await repo.getProfile('earner');
       expect(profile).not.toBeNull();
 
@@ -376,7 +376,7 @@ describe('ACCEPTANCE CRITERIA VERIFICATION', () => {
     });
 
     it('marking paid removes it and creates the transaction once (no duplicates on reload)', async () => {
-      await repo.seedPersona('rohan');
+      await repo.seedPersona('arjun');
       const remindersBefore = await repo.getReminders('earner');
       const emiReminder = remindersBefore.find((r) => r.customTitle?.includes('Bike Loan EMI'));
       expect(emiReminder).toBeDefined();
@@ -417,7 +417,7 @@ describe('ACCEPTANCE CRITERIA VERIFICATION', () => {
 
     it('.ics imports into a calendar app with monthly recurrence rule for EMIs', () => {
       const emiReminder = {
-        id: 'rem-rohan-emi',
+        id: 'rem-arjun-emi',
         titleKey: 'Bike Loan EMI (Bajaj Pulsar)',
         customTitle: 'Bike Loan EMI (Bajaj Pulsar)',
         amount: 3200,

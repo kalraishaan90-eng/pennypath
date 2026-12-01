@@ -1,7 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Download, RotateCcw } from 'lucide-react';
 import { Button } from '../../ui/Button';
-import { repository } from '../../repository';
 
 interface Props {
   children: ReactNode;
@@ -9,42 +8,92 @@ interface Props {
 
 interface State {
   hasError: boolean;
-  error: Error | null;
-  errorInfo: ErrorInfo | null;
-  showDetails: boolean;
+  exportSuccess: boolean;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
+  private originalOnError: typeof window.onerror = null;
+  private originalOnUnhandledRejection: ((ev: PromiseRejectionEvent) => any) | null = null;
+
   public state: State = {
     hasError: false,
-    error: null,
-    errorInfo: null,
-    showDetails: false,
+    exportSuccess: false,
   };
 
-  public static getDerivedStateFromError(error: Error): Partial<State> {
-    return { hasError: true, error };
+  public static getDerivedStateFromError(): Partial<State> {
+    return { hasError: true };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Uncaught error caught by Pennypath ErrorBoundary:', error, errorInfo);
-    this.setState({ errorInfo });
+    // Suppress console or internal leak in production; error captured safely
+    if (import.meta.env.DEV) {
+      console.error('ErrorBoundary caught error:', error, errorInfo);
+    }
+  }
+
+  public componentDidMount() {
+    this.originalOnError = window.onerror;
+    this.originalOnUnhandledRejection = window.onunhandledrejection;
+
+    window.onerror = () => {
+      this.setState({ hasError: true });
+      return true; // Suppress default browser error dialog
+    };
+
+    window.onunhandledrejection = (event: PromiseRejectionEvent) => {
+      this.setState({ hasError: true });
+      event.preventDefault();
+    };
+  }
+
+  public componentWillUnmount() {
+    window.onerror = this.originalOnError;
+    window.onunhandledrejection = this.originalOnUnhandledRejection;
   }
 
   private handleReset = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
+    this.setState({ hasError: false, exportSuccess: false });
   };
 
   private handleReload = () => {
     window.location.reload();
   };
 
-  private handleResetToDemo = async () => {
+  private handleExportData = () => {
     try {
-      await repository.seedPersona('rohan');
-      window.location.href = '/';
+      const backup: Record<string, unknown> = {
+        app: 'PennyPath Bharat Financial Intelligence',
+        exportedAt: new Date().toISOString(),
+        data: {},
+      };
+
+      const storageData: Record<string, unknown> = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('pennypath_')) {
+          try {
+            storageData[key] = JSON.parse(localStorage.getItem(key) || 'null');
+          } catch {
+            storageData[key] = localStorage.getItem(key);
+          }
+        }
+      }
+      backup.data = storageData;
+
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pennypath_emergency_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      this.setState({ exportSuccess: true });
+      setTimeout(() => this.setState({ exportSuccess: false }), 4000);
     } catch {
-      window.location.reload();
+      alert('Unable to export data automatically. Please refresh your browser.');
     }
   };
 
@@ -53,9 +102,9 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen bg-paper text-ink p-4 sm:p-8 flex items-center justify-center">
           <div className="w-full max-w-lg bg-paper border-2 border-accent rounded-card shadow-2xl p-6 sm:p-8 space-y-5 text-center">
-            {/* Awning stripe top accent */}
-            <div className="w-12 h-12 rounded-full bg-accent/15 text-accent mx-auto flex items-center justify-center">
-              <AlertTriangle className="w-6 h-6 stroke-[2.2]" />
+            {/* Accent Icon */}
+            <div className="w-14 h-14 rounded-full bg-accent/15 text-accent mx-auto flex items-center justify-center">
+              <AlertTriangle className="w-7 h-7 stroke-[2.2]" />
             </div>
 
             <div>
@@ -63,62 +112,49 @@ export class ErrorBoundary extends Component<Props, State> {
                 Something went wrong
               </h1>
               <p className="text-sm text-ink/75 mt-2 leading-relaxed">
-                Pennypath encountered an unexpected issue while rendering this view. Your saved finances and envelopes remain intact.
+                PennyPath encountered an unexpected error. Your finances and envelope records remain safely preserved on this device.
               </p>
             </div>
+
+            {this.state.exportSuccess && (
+              <div className="p-3 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-btn border border-emerald-200">
+                Data export downloaded successfully to your device.
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Button
                 type="button"
                 variant="primary"
-                onClick={this.handleReset}
+                onClick={this.handleReload}
                 leftIcon={<RefreshCw className="w-4 h-4" />}
                 className="w-full sm:w-auto"
               >
-                Try Again
+                Reload
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                onClick={this.handleReload}
+                onClick={this.handleExportData}
+                leftIcon={<Download className="w-4 h-4" />}
                 className="w-full sm:w-auto"
               >
-                Reload Pennypath
+                Export my data
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                onClick={this.handleResetToDemo}
+                onClick={this.handleReset}
                 leftIcon={<RotateCcw className="w-4 h-4" />}
-                className="w-full sm:w-auto text-accent"
+                className="w-full sm:w-auto"
               >
-                Reset Demo
+                Try Again
               </Button>
             </div>
 
-            {/* Technical diagnostic details toggle */}
-            <div className="pt-4 border-t border-ink/15 text-left">
-              <button
-                type="button"
-                onClick={() => this.setState({ showDetails: !this.state.showDetails })}
-                className="text-xs font-semibold text-ink/60 hover:text-ink inline-flex items-center gap-1"
-                aria-expanded={this.state.showDetails}
-              >
-                <span>Technical details</span>
-                {this.state.showDetails ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-
-              {this.state.showDetails && (
-                <div className="mt-2 p-3 rounded-btn bg-ink/5 border border-ink/10 text-xs font-mono text-ink/80 overflow-x-auto max-h-48 whitespace-pre-wrap">
-                  <p className="font-bold text-accent mb-1">{this.state.error?.toString()}</p>
-                  <p>{this.state.errorInfo?.componentStack}</p>
-                </div>
-              )}
-            </div>
+            <p className="text-xs text-ink/50 pt-3 border-t border-ink/10">
+              Zero telemetry transmitted. All financial state remains stored locally on your device.
+            </p>
           </div>
         </div>
       );

@@ -1,6 +1,9 @@
 import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../../context/AppContext';
+import { ScreenLoadingSkeleton } from '../common/ScreenLoadingSkeleton';
+import { CardErrorState } from '../common/CardStates';
 import { formatINR } from '../../engine/currency';
 import {
   computeCategoryBreakdown,
@@ -16,8 +19,10 @@ import { WhereYouCanSaveCards } from './WhereYouCanSaveCards';
 import { SpendingPaceLineCard } from './SpendingPaceLineCard';
 import { HealthScoreDetailPage } from './HealthScoreDetailPage';
 import { WeeklySummaryCard } from './WeeklySummaryCard';
+import { FinancialReportsView } from '../reports/FinancialReportsView';
 import { ContextualLessonCard } from '../home/ContextualLessonCard';
 import { Card, CardContent } from '../../ui/Card';
+import { currentMonthKey, monthLabel, recentMonthKeys, referenceDateForMonth } from '../../utils/clock';
 import { Badge } from '../../ui/Badge';
 import {
   PieChart,
@@ -33,27 +38,28 @@ import {
 } from 'lucide-react';
 
 interface InsightsScreenProps {
-  defaultTab?: 'overview' | 'health';
+  defaultTab?: 'overview' | 'reports' | 'health';
 }
 
 export const InsightsScreen: React.FC<InsightsScreenProps> = ({
   defaultTab = 'overview',
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     profile,
     envelopes,
     reminders,
     transactions,
     isLoading,
+    error,
     refreshData,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'health'>(defaultTab);
-  const [selectedMonth, setSelectedMonth] = useState<string>('2026-10');
+  const [activeTab, setActiveTab] = useState<'overview' | 'reports' | 'health'>(defaultTab);
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => currentMonthKey());
 
-  // Anchor simulated reference date for consistent mid-month demonstrations (20 Oct 2026)
-  const simDate = useMemo(() => new Date('2026-10-20T10:30:00+05:30'), []);
+  // Reference date follows the selected month (today for the current month).
+  const simDate = useMemo(() => referenceDateForMonth(selectedMonth), [selectedMonth]);
 
   // Compute all metrics via pure TypeScript insightsEngine
   const categoryBreakdown = useMemo(() => {
@@ -70,7 +76,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
   const totalMonthlyBudget = useMemo(() => {
     const allocated = envelopes.reduce((s, e) => s + e.allocated, 0);
-    return allocated > 0 ? allocated : (profile?.monthlyIncome || 38000);
+    return allocated > 0 ? allocated : (profile?.monthlyIncome || 0);
   }, [envelopes, profile?.monthlyIncome]);
 
   const spendingPace = useMemo(() => {
@@ -86,9 +92,9 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     return computeWeeklySummary(transactions, simDate);
   }, [transactions, simDate]);
 
-  // Available months from transactions
+  // Sensible months only: current ± a few, plus any month with real entries.
   const availableMonths = useMemo(() => {
-    const set = new Set<string>(['2026-10', '2026-09']);
+    const set = new Set<string>(recentMonthKeys(3, 2));
     transactions.forEach((tx) => {
       if (tx.date && tx.date.length >= 7) {
         set.add(tx.date.substring(0, 7));
@@ -96,6 +102,15 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
     });
     return Array.from(set).sort().reverse();
   }, [transactions]);
+  const hasData = transactions.length > 0 || envelopes.length > 0;
+
+  if (isLoading && !hasData) {
+    return <ScreenLoadingSkeleton />;
+  }
+
+  if (error) {
+    return <CardErrorState message={t(error)} onRetry={refreshData} />;
+  }
 
   return (
     <div className="space-y-6 pb-20 selection:bg-sand selection:text-ink">
@@ -129,7 +144,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
             >
               {availableMonths.map((m) => (
                 <option key={m} value={m}>
-                  {m === '2026-10' ? 'October 2026' : m === '2026-09' ? 'September 2026' : m}
+                  {monthLabel(m, (i18n.language ?? 'en').startsWith('hi') ? 'hi' : 'en')}
                 </option>
               ))}
             </select>
@@ -147,39 +162,70 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
         </div>
       </div>
 
-      {/* Top Primary View Tabs: Insights vs Health Score Detail */}
-      <div className="flex items-center justify-center sm:justify-start gap-1 p-1 rounded-btn bg-sand/20 border border-sand/40 max-w-md">
+      {/* Top Primary View Tabs: Overview vs Financial Reports vs Health Score */}
+      <div className="flex items-center justify-center sm:justify-start gap-1 p-1 rounded-btn bg-sand/20 border border-sand/40 max-w-lg">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
-          className={`flex-1 touch-target px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 touch-target px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
             activeTab === 'overview'
               ? 'bg-ink text-paper shadow-sm'
               : 'text-ink/70 hover:text-ink hover:bg-sand/40'
           }`}
         >
-          <PieChart className="w-4 h-4" />
+          <PieChart className="w-3.5 h-3.5" />
           <span>{t('insights.tabs.trends', 'Trends & Savings')}</span>
         </button>
 
         <button
           type="button"
+          onClick={() => setActiveTab('reports')}
+          className={`flex-1 touch-target px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+            activeTab === 'reports'
+              ? 'bg-ink text-paper shadow-sm'
+              : 'text-ink/70 hover:text-ink hover:bg-sand/40'
+          }`}
+        >
+          <BarChart3 className="w-3.5 h-3.5 text-accent" />
+          <span>{t('insights.tabs.reports', 'Reports & Analytics')}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab('health')}
-          className={`flex-1 touch-target px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 touch-target px-3.5 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
             activeTab === 'health'
               ? 'bg-ink text-paper shadow-sm'
               : 'text-ink/70 hover:text-ink hover:bg-sand/40'
           }`}
         >
-          <Activity className="w-4 h-4 text-accent" />
-          <span>{t('insights.tabs.health_detail', 'Health Detail & +10 Pts')}</span>
-          <span className="w-2 h-2 rounded-full bg-accent" />
+          <Activity className="w-3.5 h-3.5 text-accent" />
+          <span>{t('insights.tabs.health', 'Health Detail & +10 Pts')}</span>
         </button>
       </div>
 
       {/* Main Tab Content */}
-      {activeTab === 'overview' ? (
+      {activeTab === 'reports' ? (
+        <FinancialReportsView />
+      ) : activeTab === 'overview' ? (
         <div className="space-y-6">
+          {!hasData && (
+            <div className="p-5 rounded-card bg-sand/20 border border-sand-dark/40 text-center">
+              <h3 className="font-fraunces text-lg font-bold text-ink">
+                {t('insights.empty_title', 'No insights yet')}
+              </h3>
+              <p className="text-xs text-ink/75 mt-1 max-w-md mx-auto">
+                {t('insights.empty_desc', 'Log a few expenses or set up your plan and your spending trends, category mix and savings opportunities will appear here.')}
+              </p>
+              <Link
+                to="/add"
+                className="touch-target inline-flex items-center justify-center mt-3 px-4 py-2 rounded-btn bg-ink text-paper text-xs font-semibold"
+              >
+                {t('insights.empty_cta', 'Add your first expense')}
+              </Link>
+            </div>
+          )}
+
           {/* Contextual Micro-Lesson Insight Card */}
           <ContextualLessonCard />
 
@@ -203,8 +249,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
           {/* Quick jump banner to Health Score Detail */}
           <div
-            onClick={() => setActiveTab('health')}
-            className="p-4 rounded-card bg-paper border border-ink/15 hover:border-ink shadow-sm transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group"
+            className="p-4 rounded-card bg-paper border border-ink/15 hover:border-ink shadow-sm transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center font-bold font-fraunces text-base shadow-xs">
@@ -222,6 +267,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({
 
             <button
               type="button"
+              onClick={() => setActiveTab('health')}
               className="touch-target px-4 py-2 rounded-btn bg-sand/30 hover:bg-sand/50 text-ink text-xs font-bold transition-colors flex items-center gap-1.5 self-end sm:self-auto shrink-0"
             >
               <span>Explore Health Pillars</span>

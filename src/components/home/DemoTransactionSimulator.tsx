@@ -26,7 +26,7 @@ export const DemoTransactionSimulator: React.FC<DemoTransactionSimulatorProps> =
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
         <div className="flex items-center gap-1.5 font-bold text-ink">
           <Zap className="w-4 h-4 text-accent" />
-          <span>Rohan Live Interactive Demo: Instant Math Verification</span>
+          <span>Arjun Live Interactive Demo: Instant Math Verification</span>
         </div>
         <span className="text-[11px] text-ink font-medium">
           Click any button to add/refund expenses & watch safe-to-spend and score update live!

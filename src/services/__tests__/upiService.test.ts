@@ -7,7 +7,7 @@ import {
   lookupIfsc,
   matchEnvelopeForItem,
   buildUpiDeepLink,
-  generateUpiReferenceNumber,
+  generateLocalExpenseRef,
   ConnectedUpiAccount,
 } from '../upiService';
 import { BudgetEnvelope } from '../../engine/budget';
@@ -29,7 +29,7 @@ describe('UPI Service & Auto-Expense System', () => {
     it('returns default primary account for earner persona', () => {
       const primary = getPrimaryUpiAccount('earner');
       expect(primary).toBeDefined();
-      expect(primary.vpa).toBe('rohan@okaxis');
+      expect(primary.vpa).toBe('arjun@okaxis');
       expect(primary.bankName).toBe('HDFC Bank');
     });
 
@@ -87,6 +87,24 @@ describe('UPI Service & Auto-Expense System', () => {
     it('handles empty or malformed strings safely', () => {
       expect(parseUpiString('').isValid).toBe(false);
       expect(parseUpiString('not-a-upi-string').isValid).toBe(false);
+    });
+
+    it('rejects disallowed schemes and malicious payloads', () => {
+      expect(parseUpiString('javascript:alert(1)').isValid).toBe(false);
+      expect(parseUpiString('data:text/html,<script>alert(1)</script>').isValid).toBe(false);
+      expect(parseUpiString('file:///etc/passwd').isValid).toBe(false);
+      expect(parseUpiString('https://evil.example/pay?pa=a@b&am=10').isValid).toBe(false);
+      expect(parseUpiString('upi://pay?pa=valid@bank&am=10\u0000').isValid).toBe(false);
+      expect(parseUpiString(`upi://pay?pa=valid@bank&am=10&x=${'a'.repeat(3000)}`).isValid).toBe(false);
+    });
+
+    it('validates sane UPI parameters (cap amount at ₹1,00,000, rejects negative/zero)', () => {
+      expect(parseUpiString('upi://pay?pa=valid@bank&am=-50').isValid).toBe(false);
+      expect(parseUpiString('upi://pay?pa=valid@bank&am=0').isValid).toBe(false);
+      expect(parseUpiString('upi://pay?pa=valid@bank&am=9999999').isValid).toBe(false);
+      expect(parseUpiString('upi://pay?pa=invalid-vpa-no-at&am=100').isValid).toBe(false);
+      expect(parseUpiString('upi://pay?pa=valid@bank&cu=USD').isValid).toBe(false);
+      expect(parseUpiString('upi://pay?pa=valid@bank&am=500&cu=INR').isValid).toBe(true);
     });
   });
 
@@ -157,9 +175,9 @@ describe('UPI Service & Auto-Expense System', () => {
       expect(link).toContain('cu=INR');
     });
 
-    it('generates authentic NPCI reference numbers with date format', () => {
-      const ref = generateUpiReferenceNumber();
-      expect(ref).toMatch(/^UPI\/\d{6}\/\d{6}$/);
+    it('generates a clearly local (non-payment) expense reference', () => {
+      const ref = generateLocalExpenseRef();
+      expect(ref).toMatch(/^PP-\d{6}-\d{6}$/);
     });
   });
 });

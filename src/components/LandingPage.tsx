@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Sparkles,
@@ -10,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { usePitch } from '../context/PitchContext';
+import { StorageInMemoryBanner } from './common/StorageInMemoryBanner';
+import { isKeepDemoMode } from '../utils/clock';
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -27,6 +30,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const toggleLanguage = () => {
     const next = currentLang === 'en' ? 'hi' : 'en';
     i18n.changeLanguage(next);
+    try {
+      localStorage.setItem('pennypath_lang', next);
+    } catch {
+      // storage blocked - choice remains active for this session
+    }
   };
 
   return (
@@ -34,16 +42,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* Top Signature Awning Stripe Banner */}
       <div className="awning-stripe-banner sticky top-0 z-50 shadow-xs" />
 
+      {/* Storage Fallback In-Memory Banner (Shown when IndexedDB blocked/restricted) */}
+      <StorageInMemoryBanner />
+
       {/* Navigation Header */}
       <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-between border-b border-ink/10">
         <button
           type="button"
           onClick={handleLogoTap}
-          className="flex items-center gap-2.5 text-left cursor-pointer"
+          className="touch-target flex items-center gap-2.5 text-left cursor-pointer"
           title="Pennypath (5 taps toggles Pitch Mode)"
-          aria-label="Pennypath - 5 taps toggles Pitch Mode"
         >
-          <div className="w-10 h-10 rounded-xl bg-ink text-paper font-fraunces text-2xl font-bold flex items-center justify-center shadow-md">
+          <div aria-hidden="true" className="w-10 h-10 rounded-xl bg-ink text-paper font-fraunces text-2xl font-bold flex items-center justify-center shadow-md">
             ₹
           </div>
           <div>
@@ -68,16 +78,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span>{currentLang === 'en' ? 'हिन्दी (HI)' : 'English (EN)'}</span>
           </button>
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onTryDemo}
-            leftIcon={<Sparkles className="w-4 h-4 text-accent" />}
-            className="hidden sm:inline-flex"
-          >
-            {t('landing.try_demo')}
-          </Button>
+          {isKeepDemoMode() && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onTryDemo}
+              leftIcon={<Sparkles className="w-4 h-4 text-accent" />}
+              className="hidden sm:inline-flex"
+            >
+              {t('landing.try_demo')}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -85,7 +97,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <main className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16 flex flex-col items-center text-center">
         {/* Awning Badge */}
         <div className="mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-sand-dark bg-sand/20 text-ink text-xs font-bold shadow-xs">
-          <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-accent" aria-hidden="true" />
           <span>Personal Finance for Indian Realities</span>
         </div>
 
@@ -117,16 +129,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {t('landing.get_started')}
           </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={onTryDemo}
-            leftIcon={<Sparkles className="w-5 h-5 text-accent" />}
-            className="w-full sm:w-auto px-6 py-4 text-base font-bold border-2 hover:bg-sand/20 transition-all"
-          >
-            {t('landing.try_demo')}
-          </Button>
+          {isKeepDemoMode() && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={onTryDemo}
+              leftIcon={<Sparkles className="w-5 h-5 text-accent" />}
+              className="w-full sm:w-auto px-6 py-4 text-base font-bold border-2 hover:bg-sand/20 transition-all"
+            >
+              {t('landing.try_demo')}
+            </Button>
+          )}
         </div>
 
         {/* Feature Cards Grid */}
@@ -135,9 +149,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h3 className="font-fraunces text-base font-bold text-ink">
+            <h2 className="font-fraunces text-base font-bold text-ink">
               {t('landing.features.offline')}
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm text-ink/70 leading-relaxed">
               {t('landing.features.offline_desc')}
             </p>
@@ -147,9 +161,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="w-10 h-10 rounded-xl bg-accent text-paper flex items-center justify-center">
               <Wallet className="w-5 h-5" />
             </div>
-            <h3 className="font-fraunces text-base font-bold text-ink">
+            <h2 className="font-fraunces text-base font-bold text-ink">
               {t('landing.features.envelopes')}
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm text-ink/70 leading-relaxed">
               {t('landing.features.envelopes_desc')}
             </p>
@@ -159,9 +173,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="w-10 h-10 rounded-xl bg-sand-dark text-ink-dark flex items-center justify-center">
               <Coins className="w-5 h-5" />
             </div>
-            <h3 className="font-fraunces text-base font-bold text-ink">
+            <h2 className="font-fraunces text-base font-bold text-ink">
               {t('landing.features.privacy')}
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm text-ink/70 leading-relaxed">
               {t('landing.features.privacy_desc')}
             </p>
@@ -171,28 +185,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* 3 Personas Banner Preview */}
         <div className="mt-12 w-full p-4 sm:p-6 rounded-card border border-ink/15 bg-sand/15 text-left flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <h4 className="font-fraunces text-base font-bold text-ink">
+            <h3 className="font-fraunces text-base font-bold text-ink">
               Tailored for 3 distinct personas:
-            </h4>
+            </h3>
             <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
-              Rohan (First-job Earner, ₹38k) • Meena (Homemaker, ₹55k) • Aarav (Student, ₹12k)
+              Arjun (First-job Earner, ₹38k) • Meena (Homemaker, ₹55k) • Aarav (Student, ₹12k)
             </p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onTryDemo}
-            rightIcon={<ArrowRight className="w-4 h-4" />}
-          >
-            Launch Demo Now
-          </Button>
+          {isKeepDemoMode() && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onTryDemo}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+            >
+              Try demo with sample data
+            </Button>
+          )}
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-ink/10 py-6 text-center text-xs text-ink/60">
+      <footer className="border-t border-ink/10 py-6 text-center text-xs text-ink/60 space-y-2">
         <p>Pennypath • Bharat Personal Finance PWA • Fully Offline</p>
+        <div className="flex items-center justify-center gap-4 text-[11px] text-ink/75 flex-wrap">
+          <Link to="/privacy" className="hover:text-ink underline">
+            Privacy Policy
+          </Link>
+          <span>•</span>
+          <Link to="/terms" className="hover:text-ink underline">
+            Terms of Service
+          </Link>
+          <span>•</span>
+          <a href="mailto:CONTACT_EMAIL_HERE" className="hover:text-ink font-mono text-accent underline">
+            CONTACT_EMAIL_HERE
+          </a>
+        </div>
       </footer>
     </div>
   );

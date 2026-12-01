@@ -2,19 +2,71 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pennypath | Personal Finance for India</title>
+    <link rel="canonical" href="https://pennypath.vercel.app/" />
+
+    <title>PennyPath | Personal Finance for India</title>
+    <meta
+      name="description"
+      content="Goal-first, local-first personal finance for Indian students, households and first-job earners. Envelope budgets, safe-to-spend, lessons and calculators — your data stays on your device."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#0F414A" />
-    <meta name="description" content="Goal-first personal finance app for Indian students, homemakers, and first-job earners." />
+
+    <!-- Open Graph / social -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PennyPath" />
+    <meta property="og:title" content="PennyPath | Personal Finance for India" />
+    <meta
+      property="og:description"
+      content="Goal-first, local-first budgets for Bharat. Envelope budgeting, safe-to-spend and plain-language money lessons. No ads, no data selling."
+    />
+    <meta property="og:url" content="https://pennypath.vercel.app/" />
+    <meta property="og:image" content="https://pennypath.vercel.app/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1392" />
+    <meta property="og:image:height" content="752" />
+    <meta property="og:image:alt" content="PennyPath — private, local-first personal finance for India" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:locale:alternate" content="hi_IN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PennyPath | Personal Finance for India" />
+    <meta
+      name="twitter:description"
+      content="Goal-first, local-first budgets for Bharat. Your financial data stays on your device."
+    />
+    <meta name="twitter:image" content="https://pennypath.vercel.app/og-image.jpg" />
+
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Pennypath" />
   </head>
   <body class="bg-paper text-ink font-inter antialiased min-h-screen selection:bg-sand selection:text-ink">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Static first paint: React replaces this the moment the app mounts. It
+           gives an instant, font-independent FCP/LCP on slow mobile networks. -->
+      <div
+        style="min-height: 100vh; background: #EFE8DF; color: #0F414A; font-family: Inter, system-ui, -apple-system, sans-serif; padding: 24px; display: flex; align-items: center; justify-content: center;"
+      >
+        <div style="max-width: 42rem; width: 100%;">
+          <p style="margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">
+            Personal Finance for Indian Realities
+          </p>
+          <h1 style="margin: 0; font-size: clamp(2rem, 9vw, 3.5rem); line-height: 1.08; letter-spacing: -0.02em;">
+            Pennypath
+          </h1>
+          <p style="margin: 16px 0 0; font-size: 1.05rem; line-height: 1.5; color: #153e46;">
+            Goal-first budgeting for students, households and first-job earners — with your
+            financial data kept on your own device.
+          </p>
+          <p style="margin: 12px 0 0; font-size: 0.85rem; color: #153e46;">Loading…</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

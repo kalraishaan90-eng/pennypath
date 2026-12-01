@@ -396,14 +396,14 @@ export const BENCHMARK_MARKET_SNAPSHOTS: MarketRateSnapshot[] = [
   },
 ];
 
-export const DEMO_PERSONAS: Record<'rohan' | 'meena' | 'aarav', DemoPersona> = {
-  rohan: {
-    id: 'rohan',
-    name: 'Rohan Sharma',
-    roleTitleKey: 'demo.rohan.role',
+export const DEMO_PERSONAS: Record<'arjun' | 'meena' | 'aarav', DemoPersona> = {
+  arjun: {
+    id: 'arjun',
+    name: 'Arjun Sharma',
+    roleTitleKey: 'demo.arjun.role',
     mode: 'earner',
     age: 24,
-    bioKey: 'demo.rohan.bio',
+    bioKey: 'demo.arjun.bio',
     monthlyIncome: 38000,
     savingsGoal: {
       titleKey: 'goals.items.emergency_corpus',
@@ -561,13 +561,35 @@ export const DEMO_PERSONAS: Record<'rohan' | 'meena' | 'aarav', DemoPersona> = {
   },
 };
 
+export function getMonthPrefixes(baseDate: Date = new Date('2026-10-20T10:30:00+05:30')) {
+  const currentYear = baseDate.getFullYear();
+  const currentMonth = baseDate.getMonth(); // 0-indexed
+
+  const prevMonthDate = new Date(currentYear, currentMonth - 1, 1);
+  const prevYear = prevMonthDate.getFullYear();
+  const prevMonth = String(prevMonthDate.getMonth() + 1).padStart(2, '0');
+  const prevPrefix = `${prevYear}-${prevMonth}`;
+
+  const currYear = currentYear;
+  const currMonth = String(currentMonth + 1).padStart(2, '0');
+  const currPrefix = `${currYear}-${currMonth}`;
+
+  return { prevPrefix, currPrefix };
+}
+
 /**
- * Generates ~60 days of realistic transactions (Aug 21 - Oct 20, 2026) for the chosen persona.
+ * Generates ~60 days of realistic transactions spanning the previous month and current month.
  * Reflects authentic Indian merchant names, UPI apps, salaries, and realistic mid-month spending.
  */
-export function generate60DaysTransactions(personaId: 'rohan' | 'meena' | 'aarav'): Transaction[] {
+export function generate60DaysTransactions(
+  personaId: 'arjun' | 'meena' | 'aarav',
+  refDate: Date = new Date('2026-10-20T10:30:00+05:30')
+): Transaction[] {
+  const { prevPrefix, currPrefix } = getMonthPrefixes(refDate);
   const transactions: Transaction[] = [];
   let txIndex = 1;
+
+  const resolvedPersona = personaId;
 
   const createTx = (
     dateStr: string,
@@ -577,7 +599,7 @@ export function generate60DaysTransactions(personaId: 'rohan' | 'meena' | 'aarav
     description: string,
     isObligation = false
   ): Transaction => ({
-    id: `tx-${personaId}-${txIndex++}`,
+    id: `tx-${resolvedPersona}-${txIndex++}`,
     date: dateStr,
     amount,
     type,
@@ -586,149 +608,149 @@ export function generate60DaysTransactions(personaId: 'rohan' | 'meena' | 'aarav
     isObligation,
   });
 
-  if (personaId === 'rohan') {
-    // --- Month 1: September 2026 ---
+  if (resolvedPersona === 'arjun') {
+    // --- Month 1: Previous Month ---
     // Salary credit
-    transactions.push(createTx('2026-09-01', 38000, 'income', 'budget.cat.income', 'Salary Credit - TechCorp Solutions'));
+    transactions.push(createTx(`${prevPrefix}-01`, 38000, 'income', 'budget.cat.income', 'Salary Credit - TechCorp Solutions'));
     // Fixed obligations
-    transactions.push(createTx('2026-09-01', 1500, 'expense', 'budget.cat.weekend_hangouts', 'Gym Membership Renewal - Cult.Fit', true));
-    transactions.push(createTx('2026-09-05', 12000, 'expense', 'budget.cat.pg_rent', 'PG Rent & Maintenance - UPI Owner', true));
-    transactions.push(createTx('2026-09-10', 3200, 'expense', 'budget.cat.commute', 'Bajaj Auto Finance Bike EMI (Auto-debit)', true));
-    transactions.push(createTx('2026-09-15', 999, 'expense', 'budget.cat.commute', 'Airtel Xstream Fiber Broadband', true));
-    transactions.push(createTx('2026-09-20', 499, 'expense', 'budget.cat.weekend_hangouts', 'Netflix India Auto-pay', true));
-    transactions.push(createTx('2026-09-05', 5000, 'expense', 'budget.cat.emergency_sip', 'Goa & Emergency Fund Transfer'));
+    transactions.push(createTx(`${prevPrefix}-01`, 1500, 'expense', 'budget.cat.weekend_hangouts', 'Gym Membership Renewal - Cult.Fit', true));
+    transactions.push(createTx(`${prevPrefix}-05`, 12000, 'expense', 'budget.cat.pg_rent', 'PG Rent & Maintenance - UPI Owner', true));
+    transactions.push(createTx(`${prevPrefix}-10`, 3200, 'expense', 'budget.cat.commute', 'Bajaj Auto Finance Bike EMI (Auto-debit)', true));
+    transactions.push(createTx(`${prevPrefix}-15`, 999, 'expense', 'budget.cat.commute', 'Airtel Xstream Fiber Broadband', true));
+    transactions.push(createTx(`${prevPrefix}-20`, 499, 'expense', 'budget.cat.weekend_hangouts', 'Netflix India Auto-pay', true));
+    transactions.push(createTx(`${prevPrefix}-05`, 5000, 'expense', 'budget.cat.emergency_sip', 'Goa & Emergency Fund Transfer'));
 
-    // Daily & weekly expenses for September
-    transactions.push(createTx('2026-09-02', 340, 'expense', 'budget.cat.food_groceries', 'Swiggy Biryani Delivery'));
-    transactions.push(createTx('2026-09-03', 40, 'expense', 'budget.cat.food_groceries', 'Chai & bun maska - Tapri UPI'));
-    transactions.push(createTx('2026-09-04', 500, 'expense', 'budget.cat.commute', 'Namma Metro Card Recharge'));
-    transactions.push(createTx('2026-09-06', 720, 'expense', 'budget.cat.food_groceries', 'Blinkit Instant Groceries'));
-    transactions.push(createTx('2026-09-08', 650, 'expense', 'budget.cat.commute', 'HPCL Petrol Pump Bike Fuel'));
-    transactions.push(createTx('2026-09-09', 180, 'expense', 'budget.cat.food_groceries', 'Subway Veg Sub Lunch'));
-    transactions.push(createTx('2026-09-11', 45, 'expense', 'budget.cat.food_groceries', 'Evening Chai with colleagues'));
-    transactions.push(createTx('2026-09-12', 1450, 'expense', 'budget.cat.weekend_hangouts', 'Weekend Dinner - Social Koramangala'));
-    transactions.push(createTx('2026-09-14', 380, 'expense', 'budget.cat.food_groceries', 'Zepto Dairy & Snacks'));
-    transactions.push(createTx('2026-09-16', 350, 'expense', 'budget.cat.weekend_hangouts', 'Movie Ticket - PVR Cinemas'));
-    transactions.push(createTx('2026-09-17', 220, 'expense', 'budget.cat.food_groceries', 'McDonalds Burger & Fries'));
-    transactions.push(createTx('2026-09-18', 700, 'expense', 'budget.cat.commute', 'IndianOil Petrol Fill-up'));
-    transactions.push(createTx('2026-09-19', 850, 'expense', 'budget.cat.gadgets_shopping', 'Fastrack USB-C Braided Cable & Adapter'));
-    transactions.push(createTx('2026-09-22', 290, 'expense', 'budget.cat.food_groceries', 'Zomato Lunch Bowl'));
-    transactions.push(createTx('2026-09-24', 50, 'expense', 'budget.cat.food_groceries', 'Chai & samosa break'));
-    transactions.push(createTx('2026-09-25', 500, 'expense', 'budget.cat.commute', 'Metro SmartCard Top-up'));
-    transactions.push(createTx('2026-09-26', 1600, 'expense', 'budget.cat.weekend_hangouts', 'Team Dinner Splitwise UPI'));
-    transactions.push(createTx('2026-09-28', 420, 'expense', 'budget.cat.food_groceries', 'BigBasket Staples Order'));
-    transactions.push(createTx('2026-09-29', 240, 'expense', 'budget.cat.food_groceries', 'Apollo Pharmacy multivitamin'));
+    // Daily & weekly expenses for previous month
+    transactions.push(createTx(`${prevPrefix}-02`, 340, 'expense', 'budget.cat.food_groceries', 'Swiggy Biryani Delivery'));
+    transactions.push(createTx(`${prevPrefix}-03`, 40, 'expense', 'budget.cat.food_groceries', 'Chai & bun maska - Tapri UPI'));
+    transactions.push(createTx(`${prevPrefix}-04`, 500, 'expense', 'budget.cat.commute', 'Namma Metro Card Recharge'));
+    transactions.push(createTx(`${prevPrefix}-06`, 720, 'expense', 'budget.cat.food_groceries', 'Blinkit Instant Groceries'));
+    transactions.push(createTx(`${prevPrefix}-08`, 650, 'expense', 'budget.cat.commute', 'HPCL Petrol Pump Bike Fuel'));
+    transactions.push(createTx(`${prevPrefix}-09`, 180, 'expense', 'budget.cat.food_groceries', 'Subway Veg Sub Lunch'));
+    transactions.push(createTx(`${prevPrefix}-11`, 45, 'expense', 'budget.cat.food_groceries', 'Evening Chai with colleagues'));
+    transactions.push(createTx(`${prevPrefix}-12`, 1450, 'expense', 'budget.cat.weekend_hangouts', 'Weekend Dinner - Social Koramangala'));
+    transactions.push(createTx(`${prevPrefix}-14`, 380, 'expense', 'budget.cat.food_groceries', 'Zepto Dairy & Snacks'));
+    transactions.push(createTx(`${prevPrefix}-16`, 350, 'expense', 'budget.cat.weekend_hangouts', 'Movie Ticket - PVR Cinemas'));
+    transactions.push(createTx(`${prevPrefix}-17`, 220, 'expense', 'budget.cat.food_groceries', 'McDonalds Burger & Fries'));
+    transactions.push(createTx(`${prevPrefix}-18`, 700, 'expense', 'budget.cat.commute', 'IndianOil Petrol Fill-up'));
+    transactions.push(createTx(`${prevPrefix}-19`, 850, 'expense', 'budget.cat.gadgets_shopping', 'Fastrack USB-C Braided Cable & Adapter'));
+    transactions.push(createTx(`${prevPrefix}-22`, 290, 'expense', 'budget.cat.food_groceries', 'Zomato Lunch Bowl'));
+    transactions.push(createTx(`${prevPrefix}-24`, 50, 'expense', 'budget.cat.food_groceries', 'Chai & samosa break'));
+    transactions.push(createTx(`${prevPrefix}-25`, 500, 'expense', 'budget.cat.commute', 'Metro SmartCard Top-up'));
+    transactions.push(createTx(`${prevPrefix}-26`, 1600, 'expense', 'budget.cat.weekend_hangouts', 'Team Dinner Splitwise UPI'));
+    transactions.push(createTx(`${prevPrefix}-28`, 420, 'expense', 'budget.cat.food_groceries', 'BigBasket Staples Order'));
+    transactions.push(createTx(`${prevPrefix}-29`, 240, 'expense', 'budget.cat.food_groceries', 'Apollo Pharmacy multivitamin'));
 
-    // --- Month 2: October 2026 (Mid-Month state: up to Oct 20) ---
+    // --- Month 2: Current Month (Mid-Month state: up to 20th) ---
     // Salary credit
-    transactions.push(createTx('2026-10-01', 38000, 'income', 'budget.cat.income', 'Salary Credit - TechCorp Solutions'));
+    transactions.push(createTx(`${currPrefix}-01`, 38000, 'income', 'budget.cat.income', 'Salary Credit - TechCorp Solutions'));
     // Fixed obligations
-    transactions.push(createTx('2026-10-01', 1500, 'expense', 'budget.cat.weekend_hangouts', 'Gym Membership Renewal - Cult.Fit', true));
-    transactions.push(createTx('2026-10-05', 12000, 'expense', 'budget.cat.pg_rent', 'PG Rent & Maintenance - UPI Owner', true));
-    transactions.push(createTx('2026-10-10', 3200, 'expense', 'budget.cat.commute', 'Bajaj Auto Finance Bike EMI (Auto-debit)', true));
-    transactions.push(createTx('2026-10-15', 999, 'expense', 'budget.cat.commute', 'Airtel Xstream Fiber Broadband', true));
-    transactions.push(createTx('2026-10-05', 5000, 'expense', 'budget.cat.emergency_sip', 'Goa & Emergency Fund Transfer'));
+    transactions.push(createTx(`${currPrefix}-01`, 1500, 'expense', 'budget.cat.weekend_hangouts', 'Gym Membership Renewal - Cult.Fit', true));
+    transactions.push(createTx(`${currPrefix}-05`, 12000, 'expense', 'budget.cat.pg_rent', 'PG Rent & Maintenance - UPI Owner', true));
+    transactions.push(createTx(`${currPrefix}-10`, 3200, 'expense', 'budget.cat.commute', 'Bajaj Auto Finance Bike EMI (Auto-debit)', true));
+    transactions.push(createTx(`${currPrefix}-15`, 999, 'expense', 'budget.cat.commute', 'Airtel Xstream Fiber Broadband', true));
+    transactions.push(createTx(`${currPrefix}-05`, 5000, 'expense', 'budget.cat.emergency_sip', 'Goa & Emergency Fund Transfer'));
 
-    // Mid-month October daily expenses
-    transactions.push(createTx('2026-10-02', 450, 'expense', 'budget.cat.food_groceries', 'Swiggy Weekend treat'));
-    transactions.push(createTx('2026-10-03', 45, 'expense', 'budget.cat.food_groceries', 'Tea & biscuits at corner shop'));
-    transactions.push(createTx('2026-10-04', 500, 'expense', 'budget.cat.commute', 'Metro Card Recharge via PhonePe'));
-    transactions.push(createTx('2026-10-06', 680, 'expense', 'budget.cat.food_groceries', 'Zepto Quick Grocery'));
-    transactions.push(createTx('2026-10-08', 750, 'expense', 'budget.cat.commute', 'BPCL Petrol Bike Refill'));
-    transactions.push(createTx('2026-10-11', 1250, 'expense', 'budget.cat.weekend_hangouts', 'Friend Birthday Dinner Share'));
-    transactions.push(createTx('2026-10-13', 290, 'expense', 'budget.cat.food_groceries', 'EatFit Healthy Lunch'));
-    transactions.push(createTx('2026-10-14', 60, 'expense', 'budget.cat.food_groceries', 'Chai & evening puff'));
-    transactions.push(createTx('2026-10-16', 890, 'expense', 'budget.cat.food_groceries', 'Blinkit Weekend provisions'));
-    transactions.push(createTx('2026-10-17', 1200, 'expense', 'budget.cat.gadgets_shopping', 'Boat Bluetooth Earphones'));
-    transactions.push(createTx('2026-10-18', 420, 'expense', 'budget.cat.food_groceries', 'Pizza Slice & Beverage'));
-    transactions.push(createTx('2026-10-19', 700, 'expense', 'budget.cat.commute', 'Bike Petrol Top-up'));
-    transactions.push(createTx('2026-10-20', 40, 'expense', 'budget.cat.food_groceries', 'Morning Ginger Chai Tapri'));
-  } else if (personaId === 'meena') {
-    // --- Month 1: September 2026 ---
-    transactions.push(createTx('2026-09-01', 55000, 'income', 'budget.cat.income', 'Monthly Household Fund Transfer'));
-    transactions.push(createTx('2026-09-03', 14000, 'expense', 'budget.cat.groceries_ration', 'Monthly Kirana & Whole Grains - Laxmi Provision', true));
-    transactions.push(createTx('2026-09-05', 5000, 'expense', 'budget.cat.diwali_gold_fund', 'Diwali Gold Savings Deposit'));
-    transactions.push(createTx('2026-09-10', 8000, 'expense', 'budget.cat.kids_education', 'School Quarter Fee & Van - D.A.V Public', true));
-    transactions.push(createTx('2026-09-12', 4500, 'expense', 'budget.cat.utilities_bills', 'Electricity Board & Adani Piped Gas', true));
-    transactions.push(createTx('2026-09-15', 5000, 'expense', 'budget.cat.household_buffer', 'Mahila Chit Fund Monthly Kitty', true));
-    transactions.push(createTx('2026-09-25', 3500, 'expense', 'budget.cat.household_buffer', 'Star Health Family Floater Premium', true));
+    // Mid-month current daily expenses
+    transactions.push(createTx(`${currPrefix}-02`, 450, 'expense', 'budget.cat.food_groceries', 'Swiggy Weekend treat'));
+    transactions.push(createTx(`${currPrefix}-03`, 45, 'expense', 'budget.cat.food_groceries', 'Tea & biscuits at corner shop'));
+    transactions.push(createTx(`${currPrefix}-04`, 500, 'expense', 'budget.cat.commute', 'Metro Card Recharge via PhonePe'));
+    transactions.push(createTx(`${currPrefix}-06`, 680, 'expense', 'budget.cat.food_groceries', 'Zepto Quick Grocery'));
+    transactions.push(createTx(`${currPrefix}-08`, 750, 'expense', 'budget.cat.commute', 'BPCL Petrol Bike Refill'));
+    transactions.push(createTx(`${currPrefix}-11`, 1250, 'expense', 'budget.cat.weekend_hangouts', 'Friend Birthday Dinner Share'));
+    transactions.push(createTx(`${currPrefix}-13`, 290, 'expense', 'budget.cat.food_groceries', 'EatFit Healthy Lunch'));
+    transactions.push(createTx(`${currPrefix}-14`, 60, 'expense', 'budget.cat.food_groceries', 'Chai & evening puff'));
+    transactions.push(createTx(`${currPrefix}-16`, 890, 'expense', 'budget.cat.food_groceries', 'Blinkit Weekend provisions'));
+    transactions.push(createTx(`${currPrefix}-17`, 1200, 'expense', 'budget.cat.gadgets_shopping', 'Boat Bluetooth Earphones'));
+    transactions.push(createTx(`${currPrefix}-18`, 420, 'expense', 'budget.cat.food_groceries', 'Pizza Slice & Beverage'));
+    transactions.push(createTx(`${currPrefix}-19`, 700, 'expense', 'budget.cat.commute', 'Bike Petrol Top-up'));
+    transactions.push(createTx(`${currPrefix}-20`, 40, 'expense', 'budget.cat.food_groceries', 'Morning Ginger Chai Tapri'));
+  } else if (resolvedPersona === 'meena') {
+    // --- Month 1: Previous Month ---
+    transactions.push(createTx(`${prevPrefix}-01`, 55000, 'income', 'budget.cat.income', 'Monthly Household Fund Transfer'));
+    transactions.push(createTx(`${prevPrefix}-03`, 14000, 'expense', 'budget.cat.groceries_ration', 'Monthly Kirana & Whole Grains - Laxmi Provision', true));
+    transactions.push(createTx(`${prevPrefix}-05`, 5000, 'expense', 'budget.cat.diwali_gold_fund', 'Diwali Gold Savings Deposit'));
+    transactions.push(createTx(`${prevPrefix}-10`, 8000, 'expense', 'budget.cat.kids_education', 'School Quarter Fee & Van - D.A.V Public', true));
+    transactions.push(createTx(`${prevPrefix}-12`, 4500, 'expense', 'budget.cat.utilities_bills', 'Electricity Board & Adani Piped Gas', true));
+    transactions.push(createTx(`${prevPrefix}-15`, 5000, 'expense', 'budget.cat.household_buffer', 'Mahila Chit Fund Monthly Kitty', true));
+    transactions.push(createTx(`${prevPrefix}-25`, 3500, 'expense', 'budget.cat.household_buffer', 'Star Health Family Floater Premium', true));
 
-    // Daily & weekly September
-    transactions.push(createTx('2026-09-02', 320, 'expense', 'budget.cat.groceries_ration', 'Subzi Mandi Fresh Veggies'));
-    transactions.push(createTx('2026-09-04', 1400, 'expense', 'budget.cat.groceries_ration', 'Amul Milk 30-day coupon sheet'));
-    transactions.push(createTx('2026-09-07', 450, 'expense', 'budget.cat.kids_education', 'Navneet Notebooks & Camlin Geometry box'));
-    transactions.push(createTx('2026-09-09', 280, 'expense', 'budget.cat.groceries_ration', 'Local Dairy Paneer & Curd'));
-    transactions.push(createTx('2026-09-11', 650, 'expense', 'budget.cat.household_buffer', 'Plumber Tap Leakage Repair'));
-    transactions.push(createTx('2026-09-13', 1850, 'expense', 'budget.cat.family_dining', 'Family Sunday Thali Dinner'));
-    transactions.push(createTx('2026-09-16', 310, 'expense', 'budget.cat.groceries_ration', 'Fruit vendor apples & bananas'));
-    transactions.push(createTx('2026-09-18', 420, 'expense', 'budget.cat.household_buffer', 'Chemist BP & Calcium tablets'));
-    transactions.push(createTx('2026-09-21', 950, 'expense', 'budget.cat.utilities_bills', 'Indane Gas Cylinder Delivery'));
-    transactions.push(createTx('2026-09-23', 380, 'expense', 'budget.cat.groceries_ration', 'Weekly Vegetable Market'));
-    transactions.push(createTx('2026-09-26', 800, 'expense', 'budget.cat.family_dining', 'Snacks & Sweets for visiting guests'));
-    transactions.push(createTx('2026-09-28', 550, 'expense', 'budget.cat.household_buffer', 'Kids Project Craft Materials'));
+    // Daily & weekly previous month
+    transactions.push(createTx(`${prevPrefix}-02`, 320, 'expense', 'budget.cat.groceries_ration', 'Subzi Mandi Fresh Veggies'));
+    transactions.push(createTx(`${prevPrefix}-04`, 1400, 'expense', 'budget.cat.groceries_ration', 'Amul Milk 30-day coupon sheet'));
+    transactions.push(createTx(`${prevPrefix}-07`, 450, 'expense', 'budget.cat.kids_education', 'Navneet Notebooks & Camlin Geometry box'));
+    transactions.push(createTx(`${prevPrefix}-09`, 280, 'expense', 'budget.cat.groceries_ration', 'Local Dairy Paneer & Curd'));
+    transactions.push(createTx(`${prevPrefix}-11`, 650, 'expense', 'budget.cat.household_buffer', 'Plumber Tap Leakage Repair'));
+    transactions.push(createTx(`${prevPrefix}-13`, 1850, 'expense', 'budget.cat.family_dining', 'Family Sunday Thali Dinner'));
+    transactions.push(createTx(`${prevPrefix}-16`, 310, 'expense', 'budget.cat.groceries_ration', 'Fruit vendor apples & bananas'));
+    transactions.push(createTx(`${prevPrefix}-18`, 420, 'expense', 'budget.cat.household_buffer', 'Chemist BP & Calcium tablets'));
+    transactions.push(createTx(`${prevPrefix}-21`, 950, 'expense', 'budget.cat.utilities_bills', 'Indane Gas Cylinder Delivery'));
+    transactions.push(createTx(`${prevPrefix}-23`, 380, 'expense', 'budget.cat.groceries_ration', 'Weekly Vegetable Market'));
+    transactions.push(createTx(`${prevPrefix}-26`, 800, 'expense', 'budget.cat.family_dining', 'Snacks & Sweets for visiting guests'));
+    transactions.push(createTx(`${prevPrefix}-28`, 550, 'expense', 'budget.cat.household_buffer', 'Kids Project Craft Materials'));
 
-    // --- Month 2: October 2026 (Mid-Month state: up to Oct 20) ---
-    transactions.push(createTx('2026-10-01', 55000, 'income', 'budget.cat.income', 'Monthly Household Fund Transfer'));
-    transactions.push(createTx('2026-10-03', 14000, 'expense', 'budget.cat.groceries_ration', 'Monthly Kirana & Ration - Laxmi Provision', true));
-    transactions.push(createTx('2026-10-05', 5000, 'expense', 'budget.cat.diwali_gold_fund', 'Diwali Gold Savings Deposit'));
-    transactions.push(createTx('2026-10-10', 8000, 'expense', 'budget.cat.kids_education', 'School Term Fee - D.A.V Public', true));
-    transactions.push(createTx('2026-10-12', 4500, 'expense', 'budget.cat.utilities_bills', 'State Electricity Board Online Payment', true));
-    transactions.push(createTx('2026-10-15', 5000, 'expense', 'budget.cat.household_buffer', 'Mahila Chit Fund Monthly Kitty', true));
+    // --- Month 2: Current Month (Mid-Month state: up to 20th) ---
+    transactions.push(createTx(`${currPrefix}-01`, 55000, 'income', 'budget.cat.income', 'Monthly Household Fund Transfer'));
+    transactions.push(createTx(`${currPrefix}-03`, 14000, 'expense', 'budget.cat.groceries_ration', 'Monthly Kirana & Ration - Laxmi Provision', true));
+    transactions.push(createTx(`${currPrefix}-05`, 5000, 'expense', 'budget.cat.diwali_gold_fund', 'Diwali Gold Savings Deposit'));
+    transactions.push(createTx(`${currPrefix}-10`, 8000, 'expense', 'budget.cat.kids_education', 'School Term Fee - D.A.V Public', true));
+    transactions.push(createTx(`${currPrefix}-12`, 4500, 'expense', 'budget.cat.utilities_bills', 'State Electricity Board Online Payment', true));
+    transactions.push(createTx(`${currPrefix}-15`, 5000, 'expense', 'budget.cat.household_buffer', 'Mahila Chit Fund Monthly Kitty', true));
 
-    // Mid-month October daily
-    transactions.push(createTx('2026-10-02', 340, 'expense', 'budget.cat.groceries_ration', 'Fresh Spinach, Coriander & Veggies'));
-    transactions.push(createTx('2026-10-04', 1450, 'expense', 'budget.cat.groceries_ration', 'Mother Dairy Monthly Token'));
-    transactions.push(createTx('2026-10-07', 480, 'expense', 'budget.cat.kids_education', 'School Drawing Books & Color sets'));
-    transactions.push(createTx('2026-10-09', 260, 'expense', 'budget.cat.groceries_ration', 'Farm fresh tomatoes & potatoes'));
-    transactions.push(createTx('2026-10-13', 2100, 'expense', 'budget.cat.family_dining', 'Family Weekend Dinner'));
-    transactions.push(createTx('2026-10-16', 1200, 'expense', 'budget.cat.household_buffer', 'Diwali Diyas & Festive Decoration prep'));
-    transactions.push(createTx('2026-10-17', 450, 'expense', 'budget.cat.groceries_ration', 'Dry Fruits for Diwali Sweets'));
-    transactions.push(createTx('2026-10-18', 350, 'expense', 'budget.cat.household_buffer', 'Household disinfectant & cleaners'));
-    transactions.push(createTx('2026-10-20', 220, 'expense', 'budget.cat.groceries_ration', 'Morning Fresh Milk & Bread'));
+    // Mid-month current daily
+    transactions.push(createTx(`${currPrefix}-02`, 340, 'expense', 'budget.cat.groceries_ration', 'Fresh Spinach, Coriander & Veggies'));
+    transactions.push(createTx(`${currPrefix}-04`, 1450, 'expense', 'budget.cat.groceries_ration', 'Mother Dairy Monthly Token'));
+    transactions.push(createTx(`${currPrefix}-07`, 480, 'expense', 'budget.cat.kids_education', 'School Drawing Books & Color sets'));
+    transactions.push(createTx(`${currPrefix}-09`, 260, 'expense', 'budget.cat.groceries_ration', 'Farm fresh tomatoes & potatoes'));
+    transactions.push(createTx(`${currPrefix}-13`, 2100, 'expense', 'budget.cat.family_dining', 'Family Weekend Dinner'));
+    transactions.push(createTx(`${currPrefix}-16`, 1200, 'expense', 'budget.cat.household_buffer', 'Diwali Diyas & Festive Decoration prep'));
+    transactions.push(createTx(`${currPrefix}-17`, 450, 'expense', 'budget.cat.groceries_ration', 'Dry Fruits for Diwali Sweets'));
+    transactions.push(createTx(`${currPrefix}-18`, 350, 'expense', 'budget.cat.household_buffer', 'Household disinfectant & cleaners'));
+    transactions.push(createTx(`${currPrefix}-20`, 220, 'expense', 'budget.cat.groceries_ration', 'Morning Fresh Milk & Bread'));
   } else {
     // --- Aarav (Student) ---
-    // --- Month 1: September 2026 ---
-    transactions.push(createTx('2026-09-01', 12000, 'income', 'budget.cat.income', 'Monthly Allowance from Parents UPI'));
-    transactions.push(createTx('2026-09-01', 1200, 'expense', 'budget.cat.transport', 'Metro SmartCard 30-Day Pass', true));
-    transactions.push(createTx('2026-09-05', 3500, 'expense', 'budget.cat.food_mess', 'Hostel Mess Monthly Fees', true));
-    transactions.push(createTx('2026-09-05', 2400, 'expense', 'budget.cat.laptop_goal', 'Coding Laptop Target Savings'));
-    transactions.push(createTx('2026-09-08', 499, 'expense', 'budget.cat.tuition_books', 'LeetCode Premium Monthly Subscription', true));
-    transactions.push(createTx('2026-09-12', 399, 'expense', 'budget.cat.transport', 'Jio 5G Unlimited 84 Days Recharge', true));
+    // --- Month 1: Previous Month ---
+    transactions.push(createTx(`${prevPrefix}-01`, 12000, 'income', 'budget.cat.income', 'Monthly Allowance from Parents UPI'));
+    transactions.push(createTx(`${prevPrefix}-01`, 1200, 'expense', 'budget.cat.transport', 'Metro SmartCard 30-Day Pass', true));
+    transactions.push(createTx(`${prevPrefix}-05`, 3500, 'expense', 'budget.cat.food_mess', 'Hostel Mess Monthly Fees', true));
+    transactions.push(createTx(`${prevPrefix}-05`, 2400, 'expense', 'budget.cat.laptop_goal', 'Coding Laptop Target Savings'));
+    transactions.push(createTx(`${prevPrefix}-08`, 499, 'expense', 'budget.cat.tuition_books', 'LeetCode Premium Monthly Subscription', true));
+    transactions.push(createTx(`${prevPrefix}-12`, 399, 'expense', 'budget.cat.transport', 'Jio 5G Unlimited 84 Days Recharge', true));
 
-    // Daily & weekly September
-    transactions.push(createTx('2026-09-02', 50, 'expense', 'budget.cat.canteen_fun', 'Campus Canteen Chai & Samosa'));
-    transactions.push(createTx('2026-09-03', 120, 'expense', 'budget.cat.tuition_books', 'Engineering Lab Manual Printouts'));
-    transactions.push(createTx('2026-09-06', 75, 'expense', 'budget.cat.canteen_fun', 'Hostel Maggi & Nescafe at Night'));
-    transactions.push(createTx('2026-09-07', 350, 'expense', 'budget.cat.tuition_books', 'Second-hand DSA Algorithm Textbook'));
-    transactions.push(createTx('2026-09-09', 40, 'expense', 'budget.cat.canteen_fun', 'Lemon tea with study group'));
-    transactions.push(createTx('2026-09-11', 180, 'expense', 'budget.cat.canteen_fun', 'Shawarma roll with roommates'));
-    transactions.push(createTx('2026-09-14', 250, 'expense', 'budget.cat.canteen_fun', 'Weekend Student Movie Discount Ticket'));
-    transactions.push(createTx('2026-09-16', 60, 'expense', 'budget.cat.canteen_fun', 'Patties & Cold Drink at Canteen'));
-    transactions.push(createTx('2026-09-18', 150, 'expense', 'budget.cat.tuition_books', 'Spiral Notebooks Pack of 3'));
-    transactions.push(createTx('2026-09-20', 95, 'expense', 'budget.cat.canteen_fun', 'Splitwise auto-settle coffee'));
-    transactions.push(createTx('2026-09-22', 45, 'expense', 'budget.cat.canteen_fun', 'Evening Bun Maska'));
-    transactions.push(createTx('2026-09-24', 200, 'expense', 'budget.cat.transport', 'Shared Auto Fare across city'));
-    transactions.push(createTx('2026-09-27', 80, 'expense', 'budget.cat.canteen_fun', 'Dosa at hostel canteen'));
-    transactions.push(createTx('2026-09-29', 110, 'expense', 'budget.cat.tuition_books', 'Exam blue pens & clipboard'));
+    // Daily & weekly previous month
+    transactions.push(createTx(`${prevPrefix}-02`, 50, 'expense', 'budget.cat.canteen_fun', 'Campus Canteen Chai & Samosa'));
+    transactions.push(createTx(`${prevPrefix}-03`, 120, 'expense', 'budget.cat.tuition_books', 'Engineering Lab Manual Printouts'));
+    transactions.push(createTx(`${prevPrefix}-06`, 75, 'expense', 'budget.cat.canteen_fun', 'Hostel Maggi & Nescafe at Night'));
+    transactions.push(createTx(`${prevPrefix}-07`, 350, 'expense', 'budget.cat.tuition_books', 'Second-hand DSA Algorithm Textbook'));
+    transactions.push(createTx(`${prevPrefix}-09`, 40, 'expense', 'budget.cat.canteen_fun', 'Lemon tea with study group'));
+    transactions.push(createTx(`${prevPrefix}-11`, 180, 'expense', 'budget.cat.canteen_fun', 'Shawarma roll with roommates'));
+    transactions.push(createTx(`${prevPrefix}-14`, 250, 'expense', 'budget.cat.canteen_fun', 'Weekend Student Movie Discount Ticket'));
+    transactions.push(createTx(`${prevPrefix}-16`, 60, 'expense', 'budget.cat.canteen_fun', 'Patties & Cold Drink at Canteen'));
+    transactions.push(createTx(`${prevPrefix}-18`, 150, 'expense', 'budget.cat.tuition_books', 'Spiral Notebooks Pack of 3'));
+    transactions.push(createTx(`${prevPrefix}-20`, 95, 'expense', 'budget.cat.canteen_fun', 'Splitwise auto-settle coffee'));
+    transactions.push(createTx(`${prevPrefix}-22`, 45, 'expense', 'budget.cat.canteen_fun', 'Evening Bun Maska'));
+    transactions.push(createTx(`${prevPrefix}-24`, 200, 'expense', 'budget.cat.transport', 'Shared Auto Fare across city'));
+    transactions.push(createTx(`${prevPrefix}-27`, 80, 'expense', 'budget.cat.canteen_fun', 'Dosa at hostel canteen'));
+    transactions.push(createTx(`${prevPrefix}-29`, 110, 'expense', 'budget.cat.tuition_books', 'Exam blue pens & clipboard'));
 
-    // --- Month 2: October 2026 (Mid-Month state: up to Oct 20) ---
-    transactions.push(createTx('2026-10-01', 12000, 'income', 'budget.cat.income', 'Monthly Allowance from Parents UPI'));
-    transactions.push(createTx('2026-10-01', 1200, 'expense', 'budget.cat.transport', 'Metro Pass Monthly Top-up', true));
-    transactions.push(createTx('2026-10-05', 3500, 'expense', 'budget.cat.food_mess', 'Hostel Mess Monthly Fees', true));
-    transactions.push(createTx('2026-10-05', 2400, 'expense', 'budget.cat.laptop_goal', 'Coding Laptop Target Savings'));
-    transactions.push(createTx('2026-10-08', 499, 'expense', 'budget.cat.tuition_books', 'LeetCode Premium Monthly Subscription', true));
-    transactions.push(createTx('2026-10-12', 399, 'expense', 'budget.cat.transport', 'Jio Recharge Payment', true));
+    // --- Month 2: Current Month (Mid-Month state: up to 20th) ---
+    transactions.push(createTx(`${currPrefix}-01`, 12000, 'income', 'budget.cat.income', 'Monthly Allowance from Parents UPI'));
+    transactions.push(createTx(`${currPrefix}-01`, 1200, 'expense', 'budget.cat.transport', 'Metro Pass Monthly Top-up', true));
+    transactions.push(createTx(`${currPrefix}-05`, 3500, 'expense', 'budget.cat.food_mess', 'Hostel Mess Monthly Fees', true));
+    transactions.push(createTx(`${currPrefix}-05`, 2400, 'expense', 'budget.cat.laptop_goal', 'Coding Laptop Target Savings'));
+    transactions.push(createTx(`${currPrefix}-08`, 499, 'expense', 'budget.cat.tuition_books', 'LeetCode Premium Monthly Subscription', true));
+    transactions.push(createTx(`${currPrefix}-12`, 399, 'expense', 'budget.cat.transport', 'Jio Recharge Payment', true));
 
-    // Mid-month October daily
-    transactions.push(createTx('2026-10-02', 65, 'expense', 'budget.cat.canteen_fun', 'Canteen Tea & Vada Pav'));
-    transactions.push(createTx('2026-10-04', 160, 'expense', 'budget.cat.tuition_books', 'Final Project Report Binding'));
-    transactions.push(createTx('2026-10-06', 45, 'expense', 'budget.cat.canteen_fun', 'Hostel late night chai'));
-    transactions.push(createTx('2026-10-09', 220, 'expense', 'budget.cat.canteen_fun', 'Biryani with college friends'));
-    transactions.push(createTx('2026-10-13', 80, 'expense', 'budget.cat.canteen_fun', 'Samosas & Cold Drink'));
-    transactions.push(createTx('2026-10-15', 150, 'expense', 'budget.cat.transport', 'Metro SmartCard Quick Add'));
-    transactions.push(createTx('2026-10-17', 280, 'expense', 'budget.cat.canteen_fun', 'Weekend Pizza Slice & Drink'));
-    transactions.push(createTx('2026-10-19', 70, 'expense', 'budget.cat.canteen_fun', 'Hostel Maggi & Chai break'));
-    transactions.push(createTx('2026-10-20', 35, 'expense', 'budget.cat.canteen_fun', 'Morning Canteen Chai'));
+    // Mid-month current daily
+    transactions.push(createTx(`${currPrefix}-02`, 65, 'expense', 'budget.cat.canteen_fun', 'Canteen Tea & Vada Pav'));
+    transactions.push(createTx(`${currPrefix}-04`, 160, 'expense', 'budget.cat.tuition_books', 'Final Project Report Binding'));
+    transactions.push(createTx(`${currPrefix}-06`, 45, 'expense', 'budget.cat.canteen_fun', 'Hostel late night chai'));
+    transactions.push(createTx(`${currPrefix}-09`, 220, 'expense', 'budget.cat.canteen_fun', 'Biryani with college friends'));
+    transactions.push(createTx(`${currPrefix}-13`, 80, 'expense', 'budget.cat.canteen_fun', 'Samosas & Cold Drink'));
+    transactions.push(createTx(`${currPrefix}-15`, 150, 'expense', 'budget.cat.transport', 'Metro SmartCard Quick Add'));
+    transactions.push(createTx(`${currPrefix}-17`, 280, 'expense', 'budget.cat.canteen_fun', 'Weekend Pizza Slice & Drink'));
+    transactions.push(createTx(`${currPrefix}-19`, 70, 'expense', 'budget.cat.canteen_fun', 'Hostel Maggi & Chai break'));
+    transactions.push(createTx(`${currPrefix}-20`, 35, 'expense', 'budget.cat.canteen_fun', 'Morning Canteen Chai'));
   }
 
   return transactions;

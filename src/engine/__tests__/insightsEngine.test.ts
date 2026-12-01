@@ -15,15 +15,15 @@ import { INITIAL_ENVELOPES, INITIAL_REMINDERS } from '../../repository/seedData'
 import { Transaction } from '../../types';
 
 describe('Insights Financial Engine Suite', () => {
-  const rohanTransactions = generate60DaysTransactions('rohan');
-  const rohanEnvelopes = INITIAL_ENVELOPES.earner;
-  const rohanReminders = INITIAL_REMINDERS.earner;
+  const arjunTransactions = generate60DaysTransactions('arjun');
+  const arjunEnvelopes = INITIAL_ENVELOPES.earner;
+  const arjunReminders = INITIAL_REMINDERS.earner;
 
   describe('1. Category Breakdown (Donut + Ranked List)', () => {
     it('aggregates expenses strictly matching raw transactions sum (Dev-only Invariant Assertion)', () => {
-      const breakdown = computeCategoryBreakdown(rohanTransactions, '2026-10', rohanEnvelopes);
+      const breakdown = computeCategoryBreakdown(arjunTransactions, '2026-10', arjunEnvelopes);
 
-      const rawExpenseSum = rohanTransactions
+      const rawExpenseSum = arjunTransactions
         .filter((t) => t.type === 'expense' && t.date.startsWith('2026-10'))
         .reduce((sum, t) => sum + t.amount, 0);
 
@@ -34,24 +34,24 @@ describe('Insights Financial Engine Suite', () => {
 
       // Verify the invariant assert function doesn't throw on match
       expect(() => {
-        assertCategoryTotalsMatchTransactions(breakdown.items, rohanTransactions, '2026-10');
+        assertCategoryTotalsMatchTransactions(breakdown.items, arjunTransactions, '2026-10');
       }).not.toThrow();
     });
 
     it('dev assertion throws an error if any discrepancy is detected', () => {
-      const breakdown = computeCategoryBreakdown(rohanTransactions, '2026-10', rohanEnvelopes);
+      const breakdown = computeCategoryBreakdown(arjunTransactions, '2026-10', arjunEnvelopes);
       // Alter an item to induce a discrepancy
       const tamperedItems = breakdown.items.map((it, idx) =>
         idx === 0 ? { ...it, totalSpent: it.totalSpent + 500 } : it
       );
 
       expect(() => {
-        assertCategoryTotalsMatchTransactions(tamperedItems, rohanTransactions, '2026-10');
+        assertCategoryTotalsMatchTransactions(tamperedItems, arjunTransactions, '2026-10');
       }).toThrow(/Category totals sum/);
     });
 
     it('uses only palette-derived tints and assigns colorblind accessibility patterns', () => {
-      const breakdown = computeCategoryBreakdown(rohanTransactions, '2026-10', rohanEnvelopes);
+      const breakdown = computeCategoryBreakdown(arjunTransactions, '2026-10', arjunEnvelopes);
 
       expect(breakdown.items.length).toBeGreaterThan(0);
       breakdown.items.forEach((item) => {
@@ -72,7 +72,7 @@ describe('Insights Financial Engine Suite', () => {
     });
 
     it('handles empty transactions without crashing', () => {
-      const emptyBreakdown = computeCategoryBreakdown([], '2026-10', rohanEnvelopes);
+      const emptyBreakdown = computeCategoryBreakdown([], '2026-10', arjunEnvelopes);
       expect(emptyBreakdown.totalExpenses).toBe(0);
       expect(emptyBreakdown.items).toEqual([]);
       expect(emptyBreakdown.topCategory).toBeNull();
@@ -83,7 +83,7 @@ describe('Insights Financial Engine Suite', () => {
 
   describe('2. Month-over-Month Bars (Spend vs Income vs Saved)', () => {
     it('compares distinct months accurately', () => {
-      const mom = computeMonthOverMonth(rohanTransactions, 38000);
+      const mom = computeMonthOverMonth(arjunTransactions, 38000);
 
       expect(mom.months.length).toBeGreaterThanOrEqual(2);
       const sep = mom.months.find((m) => m.monthKey === '2026-09');
@@ -108,7 +108,7 @@ describe('Insights Financial Engine Suite', () => {
 
   describe('3. "Where you can save" Cards (SIP Future Value)', () => {
     it('derives want savings cards using sipFutureValue formula', () => {
-      const savings = computeWhereYouCanSave(rohanTransactions, '2026-10', rohanEnvelopes, 12, 5);
+      const savings = computeWhereYouCanSave(arjunTransactions, '2026-10', arjunEnvelopes, 12, 5);
 
       expect(savings.opportunities.length).toBeGreaterThan(0);
 
@@ -137,7 +137,7 @@ describe('Insights Financial Engine Suite', () => {
         },
       ];
       // Only need envelope
-      const needEnvelopes = rohanEnvelopes.filter((e) => e.type === 'need');
+      const needEnvelopes = arjunEnvelopes.filter((e) => e.type === 'need');
       const result = computeWhereYouCanSave(onlyNeedsTransactions, '2026-10', needEnvelopes);
 
       expect(result.totalWantsSpend).toBe(0);
@@ -147,7 +147,7 @@ describe('Insights Financial Engine Suite', () => {
 
   describe('4. Spending Pace Line vs Ideal Pace', () => {
     it('computes linear ideal pace curve and cumulative actual spend up to current day', () => {
-      const pace = computeSpendingPace(rohanTransactions, '2026-10', 38000);
+      const pace = computeSpendingPace(arjunTransactions, '2026-10', 38000);
 
       expect(pace.daysInMonth).toBe(31);
       expect(pace.currentDay).toBe(20);
@@ -179,7 +179,7 @@ describe('Insights Financial Engine Suite', () => {
 
   describe('5. Health Score Detail & "How to add 10 points"', () => {
     it('breaks down into 4 sub-scores with explanations and ranks suggestions by impact', () => {
-      const detail = computeHealthScoreDetail(38000, rohanEnvelopes, rohanReminders);
+      const detail = computeHealthScoreDetail(38000, arjunEnvelopes, arjunReminders);
 
       expect(detail.subScores.length).toBe(4);
       const [savings, discipline, cushion, dues] = detail.subScores;
@@ -187,11 +187,11 @@ describe('Insights Financial Engine Suite', () => {
       expect(savings.id).toBe('savings');
       expect(savings.weightPercent).toBe(30);
       expect(discipline.id).toBe('discipline');
-      expect(discipline.weightPercent).toBe(20);
+      expect(discipline.weightPercent).toBe(25);
       expect(cushion.id).toBe('cushion');
       expect(cushion.weightPercent).toBe(25);
       expect(dues.id).toBe('dues');
-      expect(dues.weightPercent).toBe(25);
+      expect(dues.weightPercent).toBe(20);
 
       // Sub-scores have benchmark and explanation
       detail.subScores.forEach((p) => {
@@ -212,7 +212,7 @@ describe('Insights Financial Engine Suite', () => {
 
   describe('6. Weekly Summary Card', () => {
     it('computes current 7-day spending, prior week comparison, peak day, and largest expense', () => {
-      const summary = computeWeeklySummary(rohanTransactions);
+      const summary = computeWeeklySummary(arjunTransactions);
 
       expect(summary.currentWeekSpent).toBeGreaterThan(0);
       expect(summary.currentWeekRange).toContain('Oct');

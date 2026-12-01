@@ -2,6 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, Globe, Sparkles, RefreshCcw, Eye } from 'lucide-react';
 import { UserProfile } from '../../types';
+import { repository } from '../../repository';
+import { monthLabel, recentMonthKeys } from '../../utils/clock';
 
 interface GreetingHeaderProps {
   profile: UserProfile | null;
@@ -21,10 +23,17 @@ export const GreetingHeader: React.FC<GreetingHeaderProps> = ({
   onResetDemo,
 }) => {
   const { t, i18n } = useTranslation();
+  const isDemo = repository.isDemoMode();
+  const lang = i18n.language.startsWith('hi') ? 'hi' : 'en';
 
   const toggleLanguage = () => {
     const nextLang = i18n.language.startsWith('hi') ? 'en' : 'hi';
     i18n.changeLanguage(nextLang);
+    try {
+      localStorage.setItem('pennypath_lang', nextLang);
+    } catch {
+      // storage blocked - choice remains active for this session
+    }
   };
 
   // Determine time of day for greeting
@@ -36,7 +45,8 @@ export const GreetingHeader: React.FC<GreetingHeaderProps> = ({
     return 'greeting.night';
   };
 
-  const name = profile?.name || 'Rohan';
+  const name = profile?.name || t('greeting.friend', 'there');
+  const monthOptions = recentMonthKeys(3, 2);
 
   return (
     <header className="w-full bg-paper border-b border-ink/10 pb-4 pt-2">
@@ -44,13 +54,17 @@ export const GreetingHeader: React.FC<GreetingHeaderProps> = ({
         {/* Left: Greeting & Persona */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sand/30 text-ink border border-sand/40">
-              <Sparkles className="w-3 h-3 text-ink" />
-              {t('greeting.persona')}
-            </span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase bg-ink/10 text-ink">
-              {t('common.demo_badge')}
-            </span>
+            {isDemo ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sand/30 text-ink border border-sand/40">
+                <Sparkles className="w-3 h-3 text-accent" />
+                {t('demo.chip_label')}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sand/30 text-ink border border-sand/40">
+                <Sparkles className="w-3 h-3 text-ink" />
+                {t('greeting.persona')}
+              </span>
+            )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-fraunces font-bold text-ink mt-1 truncate">
             {t(getGreetingKey(), { name })}
@@ -71,9 +85,11 @@ export const GreetingHeader: React.FC<GreetingHeaderProps> = ({
               onChange={(e) => onMonthChange(e.target.value)}
               className="touch-target pl-8 pr-4 py-1.5 text-xs sm:text-sm font-semibold bg-paper text-ink border border-ink/20 rounded-btn hover:border-ink/50 focus:outline-none focus:ring-2 focus:ring-ink transition-all appearance-none cursor-pointer"
             >
-              <option value="2026-10">{t('month.october_2026')}</option>
-              <option value="2026-11">{t('month.november_2026')}</option>
-              <option value="2026-12">{t('month.december_2026')}</option>
+              {monthOptions.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m, lang)}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -104,16 +120,18 @@ export const GreetingHeader: React.FC<GreetingHeaderProps> = ({
             <span className="text-[10px] font-bold uppercase">{reducedMotion ? 'ON' : 'OFF'}</span>
           </button>
 
-          {/* Reset Demo Data Button */}
-          <button
-            onClick={onResetDemo}
-            className="touch-target inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-ink/60 hover:text-ink border border-ink/15 hover:border-ink/40 rounded-btn transition-colors"
-            title="Reset Rohan Demo Data"
-            aria-label="Reset Rohan Demo Data"
-          >
-            <RefreshCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset</span>
-          </button>
+          {/* Reset is only meaningful in the isolated demo space */}
+          {isDemo && (
+            <button
+              onClick={onResetDemo}
+              className="touch-target inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-ink/60 hover:text-ink border border-ink/15 hover:border-ink/40 rounded-btn transition-colors"
+              title="Reset demo sample data"
+              aria-label="Reset demo sample data"
+            >
+              <RefreshCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Reset demo</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

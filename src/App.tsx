@@ -4,56 +4,81 @@ import { useAuth } from './auth/AuthContext';
 import { useApp } from './context/AppContext';
 import { usePitch } from './context/PitchContext';
 import { LandingPage } from './components/LandingPage';
-import { DemoChip } from './components/DemoChip';
-import { AppShell } from './layouts/AppShell';
-import { HomePage } from './pages/Home';
 import { ScreenLoadingSkeleton } from './components/common/ScreenLoadingSkeleton';
 import { PWAInstallBanner } from './components/common/PWAInstallBanner';
-import { AboutPage } from './pages/About';
-import { HealthPage } from './pages/HealthPage';
-// Lazy-load secondary feature modals, screens, and charts
-const AuthModal = React.lazy(() =>
+import { ensureFullEnLocale } from './i18n';
+
+const lazyWithEn = <T extends React.ComponentType<any>>(
+  loader: () => Promise<{ default: T }>
+) => React.lazy(() => Promise.all([loader(), ensureFullEnLocale()]).then(([m]) => m));
+
+// Lazy-load shell, authenticated screens, secondary routes, and modals
+const AppShell = lazyWithEn(() =>
+  import('./layouts/AppShell').then((m) => ({ default: m.AppShell }))
+);
+const HomePage = lazyWithEn(() =>
+  import('./pages/Home').then((m) => ({ default: m.HomePage }))
+);
+const DemoChip = lazyWithEn(() =>
+  import('./components/DemoChip').then((m) => ({ default: m.DemoChip }))
+);
+const AboutPage = lazyWithEn(() =>
+  import('./pages/About').then((m) => ({ default: m.AboutPage }))
+);
+const HealthPage = lazyWithEn(() =>
+  import('./pages/HealthPage').then((m) => ({ default: m.HealthPage }))
+);
+const AuthModal = lazyWithEn(() =>
   import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
 );
-const DemoPickerModal = React.lazy(() =>
+const DemoPickerModal = lazyWithEn(() =>
   import('./components/DemoPickerModal').then((m) => ({ default: m.DemoPickerModal }))
 );
-const OnboardingWizard = React.lazy(() =>
+const OnboardingWizard = lazyWithEn(() =>
   import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard }))
 );
-const AddPage = React.lazy(() =>
+const AddPage = lazyWithEn(() =>
   import('./pages/Stubs').then((m) => ({ default: m.AddPage }))
 );
-const DemoGuidePanel = React.lazy(() =>
+const DemoGuidePanel = lazyWithEn(() =>
   import('./components/pitch/DemoGuidePanel').then((m) => ({ default: m.DemoGuidePanel }))
 );
-const BudgetScreen = React.lazy(() =>
+const BudgetScreen = lazyWithEn(() =>
   import('./components/BudgetScreen').then((m) => ({ default: m.BudgetScreen }))
 );
-const GoalsScreen = React.lazy(() =>
+const GoalsScreen = lazyWithEn(() =>
   import('./components/GoalsScreen').then((m) => ({ default: m.GoalsScreen }))
 );
-const CalculatorsScreen = React.lazy(() =>
+const CalculatorsScreen = lazyWithEn(() =>
   import('./components/CalculatorsScreen').then((m) => ({ default: m.CalculatorsScreen }))
 );
-const InvestLabScreen = React.lazy(() =>
+const InvestLabScreen = lazyWithEn(() =>
   import('./components/InvestLabScreen').then((m) => ({ default: m.InvestLabScreen }))
 );
-const MicroLessonsScreen = React.lazy(() =>
+const MicroLessonsScreen = lazyWithEn(() =>
   import('./components/MicroLessonsScreen').then((m) => ({ default: m.MicroLessonsScreen }))
 );
-const RemindersScreen = React.lazy(() =>
+const RemindersScreen = lazyWithEn(() =>
   import('./components/RemindersScreen').then((m) => ({ default: m.RemindersScreen }))
 );
-const InsightsScreen = React.lazy(() =>
+const InsightsScreen = lazyWithEn(() =>
   import('./components/insights/InsightsScreen').then((m) => ({ default: m.InsightsScreen }))
 );
-const UpiPaymentPage = React.lazy(() =>
+const UpiPaymentPage = lazyWithEn(() =>
   import('./pages/UpiPaymentPage').then((m) => ({ default: m.UpiPaymentPage }))
+);
+const ConnectedAccountsPage = lazyWithEn(() =>
+  import('./pages/ConnectedAccountsPage').then((m) => ({ default: m.ConnectedAccountsPage }))
+);
+const PrivacyCenterPage = lazyWithEn(() =>
+  import('./pages/PrivacyCenterPage').then((m) => ({ default: m.PrivacyCenterPage }))
+);
+const TermsPage = lazyWithEn(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage }))
 );
 export const AppContent: React.FC = () => {
   const location = useLocation();
-  const { isAuthenticated, isOnboarded, isDemo, startDemo } = useAuth();
+  const { isAuthenticated, isOnboarded, isDemo, startDemo, isHydrated } = useAuth();
   const { refreshData } = useApp();
   const { isPitchMode, setIsPitchMode } = usePitch();
 
@@ -66,7 +91,7 @@ export const AppContent: React.FC = () => {
     if (location.pathname === '/pitch') {
       setIsPitchMode(true);
       if (!isDemo) {
-        startDemo('rohan').then(() => refreshData());
+        startDemo('arjun').then(() => refreshData());
       }
     }
   }, [location.pathname, isDemo, setIsPitchMode, startDemo, refreshData]);
@@ -89,11 +114,41 @@ export const AppContent: React.FC = () => {
     );
   }
 
+  // Route /privacy is always accessible
+  if (location.pathname === '/privacy') {
+    return (
+      <React.Suspense fallback={<ScreenLoadingSkeleton />}>
+        <div className="min-h-screen bg-paper text-ink p-4 sm:p-6 max-w-6xl mx-auto">
+          <PrivacyCenterPage />
+        </div>
+      </React.Suspense>
+    );
+  }
+
+  // Route /terms is always accessible
+  if (location.pathname === '/terms') {
+    return (
+      <React.Suspense fallback={<ScreenLoadingSkeleton />}>
+        <div className="min-h-screen bg-paper text-ink p-4 sm:p-6 max-w-6xl mx-auto">
+          <TermsPage />
+        </div>
+      </React.Suspense>
+    );
+  }
+
+  // Wait for the on-device session to hydrate before choosing a screen, so a
+  // signed-in user never sees the landing page flash on reload.
+  if (!isHydrated) {
+    return <ScreenLoadingSkeleton />;
+  }
+
   // If in onboarding wizard flow (and not in pitch mode)
   if (
     !isPitchMode &&
     location.pathname !== '/pitch' &&
     location.pathname !== '/about' &&
+    location.pathname !== '/privacy' &&
+    location.pathname !== '/terms' &&
     (showOnboarding || (isAuthenticated && !isOnboarded && !isDemo))
   ) {
     return (
@@ -121,7 +176,8 @@ export const AppContent: React.FC = () => {
     !isOnboarded &&
     !isPitchMode &&
     location.pathname !== '/pitch' &&
-    location.pathname !== '/about'
+    location.pathname !== '/about' &&
+    location.pathname !== '/privacy'
   ) {
     return (
       <>
@@ -130,29 +186,35 @@ export const AppContent: React.FC = () => {
           onTryDemo={() => setShowDemoPicker(true)}
         />
 
-        <React.Suspense fallback={null}>
-          <AuthModal
-            isOpen={showAuthModal}
-            onClose={() => setShowAuthModal(false)}
-            onAuthSuccess={() => {
-              setShowAuthModal(false);
-              setShowOnboarding(true);
-            }}
-            onOpenDemo={() => {
-              setShowAuthModal(false);
-              setShowDemoPicker(true);
-            }}
-          />
+        {(showAuthModal || showDemoPicker) && (
+          <React.Suspense fallback={null}>
+            {showAuthModal && (
+              <AuthModal
+                isOpen={showAuthModal}
+                onClose={() => setShowAuthModal(false)}
+                onAuthSuccess={() => {
+                  setShowAuthModal(false);
+                  setShowOnboarding(true);
+                }}
+                onOpenDemo={() => {
+                  setShowAuthModal(false);
+                  setShowDemoPicker(true);
+                }}
+              />
+            )}
 
-          <DemoPickerModal
-            isOpen={showDemoPicker}
-            onClose={() => setShowDemoPicker(false)}
-            onSelectSuccess={async () => {
-              setShowDemoPicker(false);
-              await refreshData();
-            }}
-          />
-        </React.Suspense>
+            {showDemoPicker && (
+              <DemoPickerModal
+                isOpen={showDemoPicker}
+                onClose={() => setShowDemoPicker(false)}
+                onSelectSuccess={async () => {
+                  setShowDemoPicker(false);
+                  await refreshData();
+                }}
+              />
+            )}
+          </React.Suspense>
+        )}
 
         <PWAInstallBanner />
       </>
@@ -186,9 +248,15 @@ export const AppContent: React.FC = () => {
             <Route path="plan" element={<BudgetScreen />} />
             <Route path="reminders" element={<RemindersScreen />} />
             <Route path="insights" element={<InsightsScreen />} />
+            <Route path="insights/health" element={<InsightsScreen defaultTab="health" />} />
+            <Route path="reports" element={<InsightsScreen defaultTab="reports" />} />
             <Route path="add" element={<AddPage />} />
             <Route path="invest" element={<InvestLabScreen />} />
             <Route path="pay" element={<UpiPaymentPage />} />
+            <Route path="connected-accounts" element={<ConnectedAccountsPage />} />
+            <Route path="accounts" element={<ConnectedAccountsPage />} />
+            <Route path="privacy" element={<PrivacyCenterPage />} />
+            <Route path="terms" element={<TermsPage />} />
             <Route path="more" element={<GoalsScreen />} />
             <Route path="calculators" element={<CalculatorsScreen />} />
             <Route path="lessons" element={<MicroLessonsScreen />} />
@@ -201,26 +269,26 @@ export const AppContent: React.FC = () => {
         </Routes>
       </React.Suspense>
 
-      {/* Floating Demo Guide Panel for 5-Minute Pitch Mode */}
+      {/* Floating Demo Guide Panel for 5-Minute Pitch Mode & Demo Chip */}
       <React.Suspense fallback={null}>
         <DemoGuidePanel />
+        <DemoChip />
       </React.Suspense>
-
-      {/* Persistent Demo Mode Chip (hidden automatically in Big-Screen mode) */}
-      <DemoChip />
 
       {/* PWA Install Banner (only appears after first successful user action) */}
       <PWAInstallBanner />
 
       {/* Modals accessible from inside the app if needed */}
-      <DemoPickerModal
-        isOpen={showDemoPicker}
-        onClose={() => setShowDemoPicker(false)}
-        onSelectSuccess={async () => {
-          setShowDemoPicker(false);
-          await refreshData();
-        }}
-      />
+      <React.Suspense fallback={null}>
+        <DemoPickerModal
+          isOpen={showDemoPicker}
+          onClose={() => setShowDemoPicker(false)}
+          onSelectSuccess={async () => {
+            setShowDemoPicker(false);
+            await refreshData();
+          }}
+        />
+      </React.Suspense>
     </div>
   );
 };

@@ -12,6 +12,7 @@ import { HomeDashboard } from '../components/home/HomeDashboard';
 import { TransactionsPage } from '../pages/TransactionsPage';
 import { AddExpenseSheet } from '../components/home/AddExpenseSheet';
 import { repository } from '../repository';
+import { storage } from '../storage';
 import { parseUPISMS, SAMPLE_UPI_SMS } from '../utils/smsParser';
 import '../i18n';
 import i18n from '../i18n';
@@ -21,6 +22,8 @@ describe('Fast Expense Entry & Transactions List Acceptance Suite', { timeout: 2
   beforeEach(async () => {
     localStorage.clear();
     await repository.resetSeedData('earner');
+    // Default app state is empty; this suite exercises the seeded demo persona.
+    await repository.seedPersona('arjun');
     await i18n.changeLanguage('en');
 
     HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue({
@@ -221,7 +224,7 @@ describe('Fast Expense Entry & Transactions List Acceptance Suite', { timeout: 2
 
   // 5. TRANSACTIONS LIST: GROUPED BY DAY, SEARCH, FILTER, EDIT/DELETE
   it('groups transactions by day, supports note search, filters, and edit/delete', async () => {
-    await repository.seedPersona('rohan');
+    await repository.seedPersona('arjun');
     localStorage.setItem('pennypath_mode', 'earner');
 
     render(
@@ -232,8 +235,8 @@ describe('Fast Expense Entry & Transactions List Acceptance Suite', { timeout: 2
 
     await waitFor(() => {
       expect(screen.getByText(/Transactions & Fast Entry/i)).toBeInTheDocument();
-      // Verify day group headers exist (Today, Yesterday, or dates)
-      expect(screen.getByText(/Today, 20 Oct 2026/i)).toBeInTheDocument();
+      // Day group headers are generated relative to today.
+      expect(screen.getAllByText(/^Today$/).length).toBeGreaterThan(0);
     }, { timeout: 4000 });
 
     // Verify search by note
@@ -381,8 +384,11 @@ describe('Fast Expense Entry & Transactions List Acceptance Suite', { timeout: 2
       });
     }
 
-    localStorage.setItem('pennypath_transactions', JSON.stringify(bulkTxs));
-    localStorage.setItem('pennypath_earner_transactions', JSON.stringify(bulkTxs));
+    // Leave the isolated demo namespace and seed the real namespace for this
+    // bulk-data test.
+    await repository.exitDemo();
+    storage.setSync('pennypath_transactions', bulkTxs);
+    storage.setSync('pennypath_earner_transactions', bulkTxs);
 
     render(
       <AppProvider>

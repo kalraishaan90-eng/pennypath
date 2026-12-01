@@ -8,580 +8,520 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
-  AlertTriangle,
-  Calculator,
   Plus,
   Trash2,
   Sparkles,
-  ShieldAlert,
-  CreditCard,
-  Building,
   Coins,
   Shield,
-  Zap,
   HelpCircle,
+  Tag,
+  SkipForward,
 } from 'lucide-react';
-import { UserMode, buildPlan } from '../engine/budget';
-import { calculateEMI } from '../engine/calculators';
+import { UserMode, PERSONA_CONFIGS, BudgetEnvelope } from '../engine/budget';
 import { formatINR, parseINR } from '../engine/currency';
+import {
+  validateMoneyInput,
+  validateName,
+  paiseToRupees,
+  MAX_NAME_LENGTH,
+  MAX_MONEY_RUPEES,
+} from '../engine/finance';
 import { repository } from '../repository';
 import { useAuth } from '../auth/AuthContext';
 import { useApp } from '../context/AppContext';
-import { Obligation, ObligationType, BudgetPlan, UserProfile } from '../types';
-import { Badge } from '../ui/Badge';
+import { BudgetPlan, UserProfile } from '../types';
 import { Button } from '../ui/Button';
 import { usePWA } from '../context/PWAContext';
+import { currentMonthKey, isKeepDemoMode } from '../utils/clock';
 
 interface OnboardingWizardProps {
   onComplete: () => void;
   onCancel?: () => void;
 }
 
+interface EditableCategory {
+  id: string;
+  name: string;
+  categoryKey: string;
+  allocated: number;
+  type: 'need' | 'want' | 'goal' | 'buffer';
+  icon: string;
+}
+
+const DEFAULT_CATEGORIES: Record<UserMode, EditableCategory[]> = {
+  student: [
+    { id: 'cat-st-1', name: 'Tuition & Books', categoryKey: 'budget.cat.tuition_books', allocated: 3000, type: 'need', icon: 'GraduationCap' },
+    { id: 'cat-st-2', name: 'Food & Mess', categoryKey: 'budget.cat.food_mess', allocated: 3000, type: 'need', icon: 'Utensils' },
+    { id: 'cat-st-3', name: 'Transport & Commute', categoryKey: 'budget.cat.transport', allocated: 1500, type: 'need', icon: 'Bus' },
+    { id: 'cat-st-4', name: 'Canteen & Hangouts', categoryKey: 'budget.cat.canteen_fun', allocated: 1500, type: 'want', icon: 'Coffee' },
+    { id: 'cat-st-5', name: 'Study & Gadgets Goal', categoryKey: 'budget.cat.laptop_goal', allocated: 2000, type: 'goal', icon: 'Target' },
+  ],
+  household: [
+    { id: 'cat-hh-1', name: 'Groceries & Ration', categoryKey: 'budget.cat.groceries_ration', allocated: 15000, type: 'need', icon: 'ShoppingBag' },
+    { id: 'cat-hh-2', name: 'Utilities & Bills', categoryKey: 'budget.cat.utilities_bills', allocated: 6000, type: 'need', icon: 'Zap' },
+    { id: 'cat-hh-3', name: 'Children & Education', categoryKey: 'budget.cat.kids_education', allocated: 8000, type: 'need', icon: 'BookOpen' },
+    { id: 'cat-hh-4', name: 'Family Dining & Outing', categoryKey: 'budget.cat.family_dining', allocated: 4000, type: 'want', icon: 'UtensilsCrossed' },
+    { id: 'cat-hh-5', name: 'Household Buffer', categoryKey: 'budget.cat.household_buffer', allocated: 4000, type: 'buffer', icon: 'Shield' },
+    { id: 'cat-hh-6', name: 'Savings & Gold Fund', categoryKey: 'budget.cat.diwali_gold_fund', allocated: 5000, type: 'goal', icon: 'Sparkles' },
+  ],
+  earner: [
+    { id: 'cat-er-1', name: 'Rent / PG Housing', categoryKey: 'budget.cat.pg_rent', allocated: 12000, type: 'need', icon: 'Home' },
+    { id: 'cat-er-2', name: 'Food & Groceries', categoryKey: 'budget.cat.food_groceries', allocated: 7000, type: 'need', icon: 'Utensils' },
+    { id: 'cat-er-3', name: 'Commute & Fuel', categoryKey: 'budget.cat.commute', allocated: 3000, type: 'need', icon: 'Navigation' },
+    { id: 'cat-er-4', name: 'Weekend Hangouts', categoryKey: 'budget.cat.weekend_hangouts', allocated: 4000, type: 'want', icon: 'PartyPopper' },
+    { id: 'cat-er-5', name: 'Shopping & Gadgets', categoryKey: 'budget.cat.gadgets_shopping', allocated: 3000, type: 'want', icon: 'Smartphone' },
+    { id: 'cat-er-6', name: 'Emergency SIP', categoryKey: 'budget.cat.emergency_sip', allocated: 5000, type: 'goal', icon: 'Coins' },
+  ],
+};
+
+const SUGGESTED_NUMBERS: Record<UserMode, { income: string; savings: string; variable: string }> = {
+  student: { income: '12000', savings: '2500', variable: '9500' },
+  household: { income: '50000', savings: '10000', variable: '40000' },
+  earner: { income: '35000', savings: '7000', variable: '28000' },
+};
+
 export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   onComplete,
   onCancel,
 }) => {
   const { t, i18n } = useTranslation();
-  const { completeOnboarding } = useAuth();
-  const { setMode: setAppMode, refreshData } = useApp();
+  const { completeOnboarding, startDemo } = useAuth();
+  const { setMode: setAppMode } = useApp();
   const { triggerFirstActionSuccess } = usePWA();
 
-  // Wizard State
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  // Wizard Step: 1 = Name & Mode, 2 = Income & Savings, 3 = Categories, 4 = Review
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Step 1: Language & Mode
-  const [selectedLang, setSelectedLang] = useState<'en' | 'hi'>(
-    i18n.language.startsWith('hi') ? 'hi' : 'en'
-  );
+  // Step 1: Name (Optional) & Mode
+  const [name, setName] = useState<string>('');
   const [selectedMode, setSelectedMode] = useState<UserMode>('earner');
 
-  // Step 2: Income
-  const [incomeStr, setIncomeStr] = useState<string>('38000');
-  const [incomeError, setIncomeError] = useState<string | null>(null);
+  // Step 2: Monthly Income, Savings Target & Variable Budget.
+  // Starts empty — suggestions appear as placeholders so a skipped setup never
+  // silently creates fake finances for a brand-new user.
+  const [incomeStr, setIncomeStr] = useState<string>('');
+  const [savingsStr, setSavingsStr] = useState<string>('');
+  const [variableBudgetStr, setVariableBudgetStr] = useState<string>('');
+  const [isManualVariable, setIsManualVariable] = useState<boolean>(false);
 
-  // Step 3: Savings Goal
-  const [savingsStr, setSavingsStr] = useState<string>('5000');
-  const [savingsError, setSavingsError] = useState<string | null>(null);
-
-  // Step 4: Fixed Payments
-  const [obligations, setObligations] = useState<Omit<Obligation, 'id'>[]>([
-    {
-      title: 'Rent / PG',
-      type: 'rent',
-      amount: 12000,
-      dueDay: 5,
-    },
-    {
-      title: 'Bike EMI',
-      type: 'emi',
-      amount: 3200,
-      dueDay: 10,
-      emiDetails: {
-        principal: 90000,
-        annualInterestRate: 11,
-        tenureMonths: 36,
-        remainingMonths: 22,
-        remainingPrincipal: 58500,
-      },
-    },
+  // Step 3: Editable Categories
+  const [categories, setCategories] = useState<EditableCategory[]>(() => [
+    ...DEFAULT_CATEGORIES['earner'],
   ]);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatCap, setNewCatCap] = useState('');
+  const [newCatType, setNewCatType] = useState<'need' | 'want' | 'goal' | 'buffer'>('need');
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [setupError, setSetupError] = useState<string | null>(null);
 
-  // Fixed Payment Form State
-  const [isAddingPayment, setIsAddingPayment] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newType, setNewType] = useState<ObligationType>('emi');
-  const [newAmountStr, setNewAmountStr] = useState('');
-  const [newDueDayStr, setNewDueDayStr] = useState('5');
-  const [formError, setFormError] = useState<string | null>(null);
-
-  // EMI Calculator Sub-form
-  const [showEmiCalc, setShowEmiCalc] = useState(false);
-  const [emiPrincipalStr, setEmiPrincipalStr] = useState('100000');
-  const [emiRateStr, setEmiRateStr] = useState('11');
-  const [emiTenureStr, setEmiTenureStr] = useState('36');
-
-  // Language change handler
-  const handleLanguageChange = (lang: 'en' | 'hi') => {
-    setSelectedLang(lang);
-    i18n.changeLanguage(lang);
+  // When mode changes, refresh the editable default categories. Numbers stay
+  // empty; the mode's suggestion is shown only as a placeholder.
+  const handleModeChange = (mode: UserMode) => {
+    setSelectedMode(mode);
+    setCategories([...DEFAULT_CATEGORIES[mode]]);
   };
 
-  // Numerical inputs
-  const incomeNumber = parseINR(incomeStr);
-  const savingsNumber = parseINR(savingsStr);
-  const fixedTotal = obligations.reduce((sum, o) => sum + o.amount, 0);
+  const suggestions = SUGGESTED_NUMBERS[selectedMode];
 
-  // Calculated EMI
-  const emiCalculation = useMemo(() => {
-    const p = parseINR(emiPrincipalStr);
-    const r = parseFloat(emiRateStr) || 0;
-    const n = parseInt(emiTenureStr, 10) || 0;
-    if (p > 0 && n > 0) {
-      return calculateEMI(p, r, n);
+  const income = parseINR(incomeStr);
+  const savings = parseINR(savingsStr);
+  const variableBudget = isManualVariable
+    ? parseINR(variableBudgetStr)
+    : Math.max(0, income - savings);
+
+  const totalAllocated = useMemo(() => {
+    return categories.reduce((sum, c) => sum + (c.allocated || 0), 0);
+  }, [categories]);
+
+  // Handlers for Categories
+  const handleUpdateCategoryCap = (id: string, cap: number) => {
+    setCategories((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, allocated: Math.max(0, cap) } : c))
+    );
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const handleAddCategory = () => {
+    const nameCheck = validateName(newCatName, true);
+    if (!nameCheck.isValid) {
+      setSetupError(nameCheck.error || 'Category name is required');
+      return;
     }
-    return null;
-  }, [emiPrincipalStr, emiRateStr, emiTenureStr]);
+    const capCheck = validateMoneyInput(newCatCap, { fieldName: 'Monthly cap', allowZero: true });
+    if (!capCheck.isValid) {
+      setSetupError(capCheck.error || 'Enter a valid monthly cap');
+      return;
+    }
+    setSetupError(null);
+    const newCat: EditableCategory = {
+      id: `cat-${Date.now()}`,
+      name: nameCheck.value!,
+      categoryKey: `budget.cat.custom_${Date.now()}`,
+      allocated: capCheck.value! > 0 ? capCheck.value! / 100 : 1000,
+      type: newCatType,
+      icon: 'Tag',
+    };
+    setCategories((prev) => [...prev, newCat]);
+    setNewCatName('');
+    setNewCatCap('');
+    setIsAddingCategory(false);
+  };
 
-  // Live Plan Calculation from Engine
-  const livePlan = useMemo(() => {
-    return buildPlan({
-      income: incomeNumber,
-      fixedTotal,
-      savingsTarget: savingsNumber,
+  // Skip Setup: a genuinely empty account (no income, no plan, no envelopes).
+  // The user can add everything later from Plan.
+  const handleSkipSetup = async () => {
+    setAppMode(selectedMode);
+    const cleanProfile: UserProfile = {
+      id: `usr-${Date.now()}`,
+      name: name.trim() || '',
       mode: selectedMode,
-      daysInMonth: 30,
-    });
-  }, [incomeNumber, fixedTotal, savingsNumber, selectedMode]);
-
-  // Step 2 Quick Preset Chips
-  const incomePresets = {
-    student: [6000, 10000, 15000],
-    household: [35000, 50000, 75000],
-    earner: [25000, 38000, 60000],
-  }[selectedMode];
-
-  // Step 3 Quick Savings % Chips
-  const applySavingsPercentage = (percent: number) => {
-    const amount = Math.round((incomeNumber * percent) / 100);
-    setSavingsStr(amount.toString());
-    setSavingsError(null);
-  };
-
-  // Step 4 Validation & Add
-  const handleAddPayment = () => {
-    setFormError(null);
-    if (!newTitle.trim()) {
-      setFormError(t('validation.required'));
-      return;
-    }
-    const amt = parseINR(newAmountStr);
-    if (amt <= 0) {
-      setFormError(t('validation.positive_only'));
-      return;
-    }
-    const dueDay = parseInt(newDueDayStr, 10);
-    if (isNaN(dueDay) || dueDay < 1 || dueDay > 31) {
-      setFormError(t('validation.due_day_range'));
-      return;
-    }
-
-    const newPayment: Omit<Obligation, 'id'> = {
-      title: newTitle.trim(),
-      type: newType,
-      amount: amt,
-      dueDay,
+      monthlyIncome: 0,
+      language: (i18n.language.startsWith('hi') ? 'hi' : 'en') as 'en' | 'hi',
+      onboarded: true,
     };
 
-    if (newType === 'emi' && emiCalculation && showEmiCalc) {
-      newPayment.emiDetails = {
-        principal: parseINR(emiPrincipalStr),
-        annualInterestRate: parseFloat(emiRateStr) || 0,
-        tenureMonths: parseInt(emiTenureStr, 10) || 12,
-        remainingMonths: parseInt(emiTenureStr, 10) || 12,
-        remainingPrincipal: parseINR(emiPrincipalStr),
-      };
-    }
-
-    setObligations((prev) => [...prev, newPayment]);
-    setNewTitle('');
-    setNewAmountStr('');
-    setNewDueDayStr('5');
-    setIsAddingPayment(false);
-    setShowEmiCalc(false);
+    await completeOnboarding(cleanProfile);
+    triggerFirstActionSuccess?.();
+    onComplete();
   };
 
-  const handleRemovePayment = (index: number) => {
-    setObligations((prev) => prev.filter((_, i) => i !== index));
+  // Clearly separate opt-in demo with sample data (uses pp_demo_* storage only)
+  const handleTryDemo = async () => {
+    await startDemo('arjun');
+    onComplete();
   };
 
-  // Navigation handlers
-  const handleNextFromStep1 = () => {
-    setAppMode(selectedMode);
-    // Initialize defaults based on mode if not already customized
-    if (selectedMode === 'student') {
-      setIncomeStr('12000');
-      setSavingsStr('2400');
-      setObligations([
-        { title: 'Hostel Mess Bill', type: 'other', amount: 3500, dueDay: 5 },
-        { title: '5G Data Pack', type: 'utilities', amount: 399, dueDay: 12 },
-      ]);
-    } else if (selectedMode === 'household') {
-      setIncomeStr('55000');
-      setSavingsStr('5000');
-      setObligations([
-        { title: 'Kirana & Ration', type: 'other', amount: 14000, dueDay: 3 },
-        { title: 'School Tuition Fee', type: 'other', amount: 8000, dueDay: 10 },
-        { title: 'Mahila Chit Fund', type: 'chit', amount: 5000, dueDay: 15 },
-        { title: 'Electricity & Gas', type: 'utilities', amount: 4500, dueDay: 12 },
-      ]);
-    } else {
-      setIncomeStr('38000');
-      setSavingsStr('5000');
-      setObligations([
-        { title: 'PG Rent', type: 'rent', amount: 12000, dueDay: 5 },
-        { title: 'Bike EMI', type: 'emi', amount: 3200, dueDay: 10 },
-        { title: 'Wifi Broadband', type: 'utilities', amount: 999, dueDay: 15 },
-      ]);
-    }
-    setStep(2);
-  };
-
-  const handleNextFromStep2 = () => {
-    if (incomeNumber <= 0) {
-      setIncomeError(t('validation.income_min'));
+  // Save & Complete Onboarding
+  const handleFinishSetup = async () => {
+    const incomeCheck = validateMoneyInput(incomeStr, { fieldName: 'Monthly income', allowZero: true });
+    if (!incomeCheck.isValid) {
+      setSetupError(incomeCheck.error || 'Enter a valid monthly income');
+      setStep(2);
       return;
     }
-    setIncomeError(null);
-    setStep(3);
-  };
-
-  const handleNextFromStep3 = () => {
-    if (savingsNumber < 0) {
-      setSavingsError(t('validation.positive_only'));
+    const savingsCheck = validateMoneyInput(savingsStr, { fieldName: 'Savings target', allowZero: true });
+    if (!savingsCheck.isValid) {
+      setSetupError(savingsCheck.error || 'Enter a valid savings target');
+      setStep(2);
       return;
     }
-    setSavingsError(null);
-    setStep(4);
-  };
-
-  const handleNextFromStep4 = () => {
-    setStep(5);
-  };
-
-  // Final confirmation
-  const handleConfirmPlan = async () => {
-    try {
-      // 1. Profile
-      const profile: UserProfile = {
-        id: `usr-${Date.now()}`,
-        name: selectedMode === 'student' ? 'Aarav' : selectedMode === 'household' ? 'Meena' : 'Rohan',
-        mode: selectedMode,
-        monthlyIncome: incomeNumber,
-        language: selectedLang,
-      };
-
-      // 2. Save Profile
-      await completeOnboarding(profile);
-
-      // 3. Save Obligations
-      const finalObligations: Obligation[] = obligations.map((ob, idx) => ({
-        ...ob,
-        id: `ob-usr-${Date.now()}-${idx + 1}`,
-      }));
-      await repository.saveObligations(finalObligations);
-
-      // 4. Default categories / envelopes scaled from engine plan
-      await repository.saveEnvelopes(selectedMode, livePlan.envelopes);
-
-      // 5. Save initial budget plan
-      const budgetPlan: BudgetPlan = {
-        id: `bp-${Date.now()}`,
-        month: new Date().toISOString().substring(0, 7),
-        income: incomeNumber,
-        fixedTotal,
-        savingsTarget: savingsNumber,
-        discretionaryTotal: livePlan.discretionaryTotal,
-        dailyDiscretionary: livePlan.dailyDiscretionary,
-        shortfall: livePlan.shortfall,
-        hasShortfall: livePlan.hasShortfall,
-        createdAt: new Date().toISOString(),
-        status: 'active',
-      };
-      await repository.saveBudgetPlan(budgetPlan);
-
-      // Confetti celebration
-      try {
-        confetti({
-          particleCount: 90,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#0F414A', '#7F0303', '#D8BA98', '#96C0CE'],
-        });
-      } catch {
-        // ignore in headless test environment
+    let safeVariable = Math.max(0, paiseToRupees(incomeCheck.value!) - paiseToRupees(savingsCheck.value!));
+    if (isManualVariable) {
+      const variableCheck = validateMoneyInput(variableBudgetStr, { fieldName: 'Variable budget', allowZero: true });
+      if (!variableCheck.isValid) {
+        setSetupError(variableCheck.error || 'Enter a valid variable budget');
+        setStep(2);
+        return;
       }
-
-      // Prompt PWA install after successful onboarding plan creation
-      triggerFirstActionSuccess('onboarding_confirmed');
-
-      await refreshData();
-      onComplete();
-    } catch (err: unknown) {
-      console.error('Failed to confirm onboarding plan:', err);
+      safeVariable = paiseToRupees(variableCheck.value!);
     }
-  };
-
-  // Apply engine's fix directly
-  const handleApplyFix = (suggestedValue?: number) => {
-    if (suggestedValue !== undefined) {
-      setSavingsStr(suggestedValue.toString());
+    const badCap = categories.find(
+      (c) => !validateMoneyInput(c.allocated, { fieldName: `Cap for ${c.name}`, allowZero: true }).isValid
+    );
+    if (badCap) {
+      setSetupError(`Enter a valid monthly cap for ${badCap.name}`);
+      setStep(3);
+      return;
     }
-  };
 
-  // Progress percentage
-  const progressPercent = (step / 5) * 100;
+    setSetupError(null);
+    setAppMode(selectedMode);
+
+    const userProfile: UserProfile = {
+      id: `usr-${Date.now()}`,
+      name: name.trim() || '',
+      mode: selectedMode,
+      monthlyIncome: paiseToRupees(incomeCheck.value!),
+      language: (i18n.language.startsWith('hi') ? 'hi' : 'en') as 'en' | 'hi',
+      onboarded: true,
+    };
+
+    await completeOnboarding(userProfile);
+
+    // Save customized envelopes with zero spent
+    const configuredEnvelopes: BudgetEnvelope[] = categories.map((c, idx) => ({
+      id: `env-${selectedMode}-${idx + 1}`,
+      categoryKey: c.categoryKey,
+      allocated: c.allocated,
+      spent: 0,
+      icon: c.icon,
+      type: c.type,
+    }));
+    await repository.saveEnvelopes(selectedMode, configuredEnvelopes);
+
+    // Save active budget plan
+    const budgetPlan: BudgetPlan = {
+      id: `bp-${Date.now()}`,
+      month: currentMonthKey(),
+      income: paiseToRupees(incomeCheck.value!),
+      fixedTotal: 0,
+      savingsTarget: paiseToRupees(savingsCheck.value!),
+      discretionaryTotal: safeVariable,
+      dailyDiscretionary: Math.floor(safeVariable / 30),
+      shortfall: 0,
+      hasShortfall: false,
+      createdAt: new Date().toISOString(),
+      status: 'active',
+    };
+    await repository.saveBudgetPlan(budgetPlan);
+
+    try {
+      confetti({
+        particleCount: 80,
+        spread: 60,
+        origin: { y: 0.6 },
+        colors: ['#0F414A', '#7F0303', '#D8BA98', '#96C0CE'],
+      });
+    } catch {
+      // ignore
+    }
+
+    triggerFirstActionSuccess?.();
+    onComplete();
+  };
 
   return (
-    <div className="w-full max-w-3xl mx-auto py-4 px-2 sm:px-4">
-      {/* Top Header & Step Progress Bar with Signature Awning Stripe Edge */}
-      <div className="mb-6 bg-paper rounded-card border border-ink/15 p-4 sm:p-6 shadow-sm">
-        <div className="flex items-center justify-between gap-4 mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-ink text-paper font-fraunces text-base font-bold flex items-center justify-center">
-              ₹
-            </div>
-            <div>
-              <span className="font-fraunces text-lg font-bold text-ink leading-tight block">
-                {t('app.name')}
-              </span>
-              <span className="text-[10px] tracking-wider uppercase font-semibold text-accent block">
-                {t('onboarding.step_indicator', { current: step, total: 5 })}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Language switch */}
-            <div className="inline-flex rounded-lg border border-ink/20 p-0.5 bg-paper/50">
-              <button
-                type="button"
-                onClick={() => handleLanguageChange('en')}
-                className={`px-2 py-1 rounded text-xs font-bold transition-colors ${
-                  selectedLang === 'en'
-                    ? 'bg-ink text-paper shadow-xs'
-                    : 'text-ink/60 hover:text-ink'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLanguageChange('hi')}
-                className={`px-2 py-1 rounded text-xs font-bold transition-colors ${
-                  selectedLang === 'hi'
-                    ? 'bg-ink text-paper shadow-xs'
-                    : 'text-ink/60 hover:text-ink'
-                }`}
-              >
-                हिन्दी
-              </button>
-            </div>
-
-            {onCancel && (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="text-xs text-ink/60 hover:text-ink px-2 py-1"
-              >
-                Exit
-              </button>
-            )}
-          </div>
+    <div className="max-w-2xl mx-auto w-full bg-paper border border-ink/15 rounded-card shadow-lg p-5 sm:p-8 animate-in fade-in duration-200">
+      {/* Top Header: Progress Indicator & Skip */}
+      <div className="flex items-center justify-between pb-4 border-b border-ink/10 mb-6">
+        <div>
+          <span className="text-xs font-bold tracking-wider uppercase text-accent">
+            Step {step} of 4
+          </span>
+          <h2 className="font-fraunces text-2xl font-bold text-ink">
+            {step === 1 && 'Welcome to PennyPath'}
+            {step === 2 && 'Income & Savings Target'}
+            {step === 3 && 'Customize Your Budget Envelopes'}
+            {step === 4 && 'Ready to Take Control'}
+          </h2>
         </div>
 
-        {/* Progress Bar with Signature Awning Stripe Edge */}
-        <div className="relative w-full h-3 rounded-full bg-sand/30 overflow-hidden border border-ink/15">
-          <div
-            className="h-full bg-ink transition-all duration-300 relative"
-            style={{ width: `${progressPercent}%` }}
+        <div className="flex items-center gap-2">
+          {isKeepDemoMode() && (
+            <button
+              type="button"
+              onClick={handleTryDemo}
+              className="touch-target text-xs font-semibold text-ink bg-sand/40 hover:bg-sand/70 px-3 py-1.5 rounded-full transition-colors border border-ink/15 flex items-center gap-1"
+              title="Explore with sample data in an isolated demo space"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-accent" />
+              <span>Try demo with sample data</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSkipSetup}
+            className="touch-target text-xs font-semibold text-ink/60 hover:text-ink flex items-center gap-1 px-3 py-1.5 rounded-full hover:bg-sand/30 transition-colors border border-transparent hover:border-ink/20"
+            title="Skip setup and start empty"
           >
-            {/* Awning diagonal stripe edge on the right tip */}
-            <div
-              className="absolute right-0 top-0 bottom-0 w-6"
-              style={{
-                background:
-                  'repeating-linear-gradient(-45deg, #7F0303, #7F0303 6px, #EFE8DF 6px, #EFE8DF 12px)',
-              }}
-            />
-          </div>
+            <span>Skip setup</span>
+            <SkipForward className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* STEP 1: Language & Mode */}
+      {setupError && (
+        <p role="alert" className="mb-4 text-xs font-semibold text-accent bg-accent/10 border border-accent/30 rounded-btn p-2.5">
+          {setupError}
+        </p>
+      )}
+
+      {/* STEP 1: Name (Optional) & Mode */}
       {step === 1 && (
-        <div className="bg-paper rounded-card border-2 border-ink/15 p-6 sm:p-8 shadow-sm space-y-6 animate-in fade-in duration-200">
+        <div className="space-y-6">
           <div>
-            <h2 className="font-fraunces text-2xl sm:text-3xl font-bold text-ink">
-              {t('onboarding.step1.title')}
-            </h2>
-            <p className="text-sm text-ink/75 mt-1 leading-relaxed">
-              {t('onboarding.step1.subtitle')}
-            </p>
+            <label htmlFor="user-name-input" className="block text-xs font-bold uppercase tracking-wider text-ink/75 mb-1.5">
+              What should we call you? <span className="text-ink/40 font-normal">(Optional)</span>
+            </label>
+            <input
+              id="user-name-input"
+              type="text"
+              maxLength={MAX_NAME_LENGTH}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Rahul, Priya, or leave empty"
+              className="w-full px-4 py-2.5 rounded-btn border border-ink/20 bg-paper focus:outline-none focus:ring-2 focus:ring-ink text-sm font-medium"
+            />
           </div>
 
           <div>
-            <label id="mode-selection-label" className="block text-xs uppercase font-bold text-ink/60 tracking-wider mb-2">
-              {t('onboarding.step1.mode_heading')}
+            <label className="block text-xs font-bold uppercase tracking-wider text-ink/75 mb-2">
+              Select Your Living Mode
             </label>
-            <div
-              role="radiogroup"
-              aria-labelledby="mode-selection-label"
-              className="grid grid-cols-1 sm:grid-cols-3 gap-4"
-            >
-              {[
-                {
-                  id: 'student' as const,
-                  icon: GraduationCap,
-                  titleKey: 'onboarding.step1.modes.student.title',
-                  descKey: 'onboarding.step1.modes.student.desc',
-                },
-                {
-                  id: 'household' as const,
-                  icon: Home,
-                  titleKey: 'onboarding.step1.modes.household.title',
-                  descKey: 'onboarding.step1.modes.household.desc',
-                },
-                {
-                  id: 'earner' as const,
-                  icon: Briefcase,
-                  titleKey: 'onboarding.step1.modes.earner.title',
-                  descKey: 'onboarding.step1.modes.earner.desc',
-                },
-              ].map((modeItem) => {
-                const Icon = modeItem.icon;
-                const isSelected = selectedMode === modeItem.id;
-                return (
-                  <button
-                    key={modeItem.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    onClick={() => setSelectedMode(modeItem.id)}
-                    className={`text-left p-4 rounded-xl border-2 transition-all flex flex-col justify-between ${
-                      isSelected
-                        ? 'border-ink bg-ink/5 shadow-sm ring-1 ring-ink'
-                        : 'border-ink/20 hover:border-ink/40 bg-paper'
-                    }`}
-                  >
-                    <div>
-                      <div
-                        className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${
-                          isSelected ? 'bg-ink text-paper' : 'bg-sand/30 text-ink'
-                        }`}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <h3 className="font-fraunces text-base font-bold text-ink">
-                        {t(modeItem.titleKey)}
-                      </h3>
-                      <p className="text-xs text-ink/75 mt-1 leading-relaxed">
-                        {t(modeItem.descKey)}
-                      </p>
-                    </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => handleModeChange('student')}
+                className={`p-4 rounded-card border-2 text-left transition-all flex flex-col justify-between ${
+                  selectedMode === 'student'
+                    ? 'border-accent bg-accent/10 shadow-xs ring-1 ring-accent/30'
+                    : 'border-ink/15 hover:border-ink/40 bg-paper'
+                }`}
+              >
+                <div>
+                  <GraduationCap className={`w-6 h-6 mb-2 ${selectedMode === 'student' ? 'text-accent' : 'text-ink/70'}`} />
+                  <div className="font-bold text-sm text-ink">Student</div>
+                  <p className="text-[11px] text-ink/65 mt-1">Pocket money, mess fees, campus hangouts</p>
+                </div>
+                {selectedMode === 'student' && <Check className="w-4 h-4 text-accent mt-3 self-end" />}
+              </button>
 
-                    <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-accent">
-                      {isSelected ? (
-                        <>
-                          <Check className="w-4 h-4 text-ink" />
-                          <span className="text-ink">Selected</span>
-                        </>
-                      ) : (
-                        <span className="text-ink/40">Select</span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() => handleModeChange('household')}
+                className={`p-4 rounded-card border-2 text-left transition-all flex flex-col justify-between ${
+                  selectedMode === 'household'
+                    ? 'border-accent bg-accent/10 shadow-xs ring-1 ring-accent/30'
+                    : 'border-ink/15 hover:border-ink/40 bg-paper'
+                }`}
+              >
+                <div>
+                  <Home className={`w-6 h-6 mb-2 ${selectedMode === 'household' ? 'text-accent' : 'text-ink/70'}`} />
+                  <div className="font-bold text-sm text-ink">Homemaker</div>
+                  <p className="text-[11px] text-ink/65 mt-1">Kirana, bills, school fees, family security</p>
+                </div>
+                {selectedMode === 'household' && <Check className="w-4 h-4 text-accent mt-3 self-end" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleModeChange('earner')}
+                className={`p-4 rounded-card border-2 text-left transition-all flex flex-col justify-between ${
+                  selectedMode === 'earner'
+                    ? 'border-accent bg-accent/10 shadow-xs ring-1 ring-accent/30'
+                    : 'border-ink/15 hover:border-ink/40 bg-paper'
+                }`}
+              >
+                <div>
+                  <Briefcase className={`w-6 h-6 mb-2 ${selectedMode === 'earner' ? 'text-accent' : 'text-ink/70'}`} />
+                  <div className="font-bold text-sm text-ink">First-Job Earner</div>
+                  <p className="text-[11px] text-ink/65 mt-1">Salary, PG rent, EMI, savings discipline</p>
+                </div>
+                {selectedMode === 'earner' && <Check className="w-4 h-4 text-accent mt-3 self-end" />}
+              </button>
             </div>
           </div>
 
-          <div className="pt-4 flex justify-end">
+          <p className="text-xs text-ink/60 italic">
+            You can edit your name, mode, and preferences anytime in Settings.
+          </p>
+
+          <div className="flex justify-end pt-4 border-t border-ink/10">
             <Button
               type="button"
               variant="primary"
-              size="lg"
-              onClick={handleNextFromStep1}
+              size="md"
+              onClick={() => setStep(2)}
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              {t('onboarding.next')}
+              Continue to Income
             </Button>
           </div>
         </div>
       )}
 
-      {/* STEP 2: Monthly Income */}
+      {/* STEP 2: Income, Savings Target & Variable Budget */}
       {step === 2 && (
-        <div className="bg-paper rounded-card border-2 border-ink/15 p-6 sm:p-8 shadow-sm space-y-6 animate-in fade-in duration-200">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="income-input" className="block text-xs font-bold uppercase tracking-wider text-ink/75 mb-1.5">
+                Monthly Income (₹)
+              </label>
+              <input
+                id="income-input"
+                type="number"
+                min={0}
+                max={MAX_MONEY_RUPEES}
+                step="0.01"
+                inputMode="decimal"
+                value={incomeStr}
+                placeholder={`e.g. ${suggestions.income}`}
+                onChange={(e) => {
+                  setIncomeStr(e.target.value);
+                  if (!isManualVariable) {
+                    const inc = parseINR(e.target.value);
+                    const sav = parseINR(savingsStr);
+                    setVariableBudgetStr(String(Math.max(0, inc - sav)));
+                  }
+                }}
+                className="w-full px-4 py-2.5 rounded-btn border border-ink/20 bg-paper font-fraunces text-lg font-bold text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="savings-target-input" className="block text-xs font-bold uppercase tracking-wider text-ink/75 mb-1.5">
+                Monthly Savings Target (₹)
+              </label>
+              <input
+                id="savings-target-input"
+                type="number"
+                min={0}
+                max={MAX_MONEY_RUPEES}
+                step="0.01"
+                inputMode="decimal"
+                value={savingsStr}
+                placeholder={`e.g. ${suggestions.savings}`}
+                onChange={(e) => {
+                  setSavingsStr(e.target.value);
+                  if (!isManualVariable) {
+                    const inc = parseINR(incomeStr);
+                    const sav = parseINR(e.target.value);
+                    setVariableBudgetStr(String(Math.max(0, inc - sav)));
+                  }
+                }}
+                className="w-full px-4 py-2.5 rounded-btn border border-ink/20 bg-paper font-fraunces text-lg font-bold text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+              />
+            </div>
+          </div>
+
           <div>
-            <h2 className="font-fraunces text-2xl sm:text-3xl font-bold text-ink">
-              {t('onboarding.step2.title')}
-            </h2>
-            <p className="text-sm text-ink/75 mt-1 leading-relaxed">
-              {t('onboarding.step2.subtitle')}
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="variable-budget-input" className="block text-xs font-bold uppercase tracking-wider text-ink/75">
+                Calculated Variable Budget (₹)
+              </label>
+              <button
+                type="button"
+                onClick={() => setIsManualVariable(!isManualVariable)}
+                className="text-[11px] font-semibold text-accent hover:underline"
+              >
+                {isManualVariable ? 'Auto-calculate from Income - Savings' : 'Adjust Manually'}
+              </button>
+            </div>
+            <input
+              id="variable-budget-input"
+              type="number"
+              min={0}
+              max={MAX_MONEY_RUPEES}
+              step="0.01"
+              inputMode="decimal"
+              value={variableBudgetStr}
+              placeholder={`e.g. ${suggestions.variable}`}
+              readOnly={!isManualVariable}
+              onChange={(e) => {
+                setVariableBudgetStr(e.target.value);
+                setIsManualVariable(true);
+              }}
+              className={`w-full px-4 py-2.5 rounded-btn border font-fraunces text-lg font-bold text-ink focus:outline-none focus:ring-2 focus:ring-ink ${
+                isManualVariable ? 'bg-paper border-accent/40' : 'bg-sand/15 border-ink/20 cursor-default'
+              }`}
+            />
+            <p className="text-[11px] text-ink/65 mt-1">
+              Variable Budget = Income ({formatINR(income)}) - Savings Target ({formatINR(savings)}) = {formatINR(variableBudget)}.
             </p>
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="wizard-income-input" className="block text-sm font-bold text-ink mb-1">
-                {t(`onboarding.step2.labels.${selectedMode}`)}
-              </label>
-
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-fraunces text-xl font-bold text-ink/60">
-                  ₹
-                </span>
-                <input
-                  id="wizard-income-input"
-                  type="text"
-                  inputMode="numeric"
-                  value={incomeStr}
-                  onChange={(e) => {
-                    const sanitized = e.target.value.replace(/[^0-9]/g, '');
-                    setIncomeStr(sanitized);
-                    setIncomeError(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleNextFromStep2();
-                    }
-                  }}
-                  placeholder={t('onboarding.step2.placeholder')}
-                  className="w-full pl-10 pr-4 py-3 rounded-btn bg-paper border-2 border-ink/30 focus:border-ink focus:ring-1 focus:ring-ink text-xl font-bold text-ink transition-colors tabular-nums"
-                />
-              </div>
-
-              {incomeError && (
-                <p className="text-xs font-semibold text-accent mt-1.5 flex items-center gap-1">
-                  <ShieldAlert className="w-3.5 h-3.5" />
-                  {incomeError}
-                </p>
-              )}
-
-              <p className="text-xs text-ink/60 mt-1 tabular-nums">
-                {formatINR(incomeNumber)} / month
-              </p>
-            </div>
-
-            {/* Quick chips */}
-            <div>
-              <span className="text-xs font-semibold text-ink/70 block mb-2">
-                {t('onboarding.step2.quick_chips')}
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {incomePresets.map((amount) => (
-                  <button
-                    key={amount}
-                    type="button"
-                    onClick={() => {
-                      setIncomeStr(amount.toString());
-                      setIncomeError(null);
-                    }}
-                    className={`px-3 py-1.5 rounded-btn text-xs font-bold border transition-colors ${
-                      incomeNumber === amount
-                        ? 'bg-ink text-paper border-ink'
-                        : 'bg-sand/20 hover:bg-sand/40 border-sand-dark text-ink'
-                    }`}
-                  >
-                    {formatINR(amount)}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <div className="p-4 rounded-card bg-sand/20 border border-sand-dark/30 text-xs text-ink/80 flex items-center justify-between">
+            <span>Daily Safe-To-Spend starting benchmark:</span>
+            <span className="font-fraunces text-base font-bold text-ink font-mono">
+              ~{formatINR(Math.floor(variableBudget / 30))} / day
+            </span>
           </div>
 
-          <div className="pt-4 flex items-center justify-between">
+          <div className="flex items-center justify-between pt-4 border-t border-ink/10">
             <Button
               type="button"
               variant="outline"
@@ -589,130 +529,138 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               onClick={() => setStep(1)}
               leftIcon={<ArrowLeft className="w-4 h-4" />}
             >
-              {t('onboarding.back')}
+              Back
             </Button>
             <Button
               type="button"
               variant="primary"
-              size="lg"
-              onClick={handleNextFromStep2}
+              size="md"
+              onClick={() => setStep(3)}
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              {t('onboarding.next')}
+              Review Envelopes
             </Button>
           </div>
         </div>
       )}
 
-      {/* STEP 3: Savings Goal with Live Feasibility Hint */}
+      {/* STEP 3: Categories (Editable Defaults) */}
       {step === 3 && (
-        <div className="bg-paper rounded-card border-2 border-ink/15 p-6 sm:p-8 shadow-sm space-y-6 animate-in fade-in duration-200">
-          <div>
-            <h2 className="font-fraunces text-2xl sm:text-3xl font-bold text-ink">
-              {t('onboarding.step3.title')}
-            </h2>
-            <p className="text-base font-semibold text-ink mt-1">
-              {t('onboarding.step3.question')}
-            </p>
-            <p className="text-xs sm:text-sm text-ink/75 mt-0.5 leading-relaxed">
-              {t('onboarding.step3.subtitle')}
-            </p>
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs text-ink/75">
+                Every rupee is given a purpose. Adjust caps to match your monthly routine:
+              </p>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-sand/40 border border-ink/20">
+              Total: {formatINR(totalAllocated)} / {formatINR(variableBudget)}
+            </span>
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-fraunces text-xl font-bold text-ink/60">
-                  ₹
-                </span>
-                <input
-                  id="wizard-savings-input"
-                  type="text"
-                  inputMode="numeric"
-                  value={savingsStr}
-                  onChange={(e) => {
-                    const sanitized = e.target.value.replace(/[^0-9]/g, '');
-                    setSavingsStr(sanitized);
-                    setSavingsError(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleNextFromStep3();
+          <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+            {categories.map((cat) => (
+              <div
+                key={cat.id}
+                className="flex items-center justify-between gap-3 p-3 rounded-btn border border-ink/15 bg-paper hover:border-ink/30 transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-7 h-7 rounded-full bg-sand/30 flex items-center justify-center shrink-0">
+                    <Tag className="w-3.5 h-3.5 text-ink" />
+                  </div>
+                  <div className="truncate">
+                    <span className="font-semibold text-xs text-ink block truncate">{cat.name}</span>
+                    <span className="text-[10px] text-ink/60 uppercase">{cat.type}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs text-ink/60 font-mono">₹</span>
+                  <input
+                    type="number"
+                    aria-label={`${cat.name} monthly cap in rupees`}
+                    min={0}
+                    max={MAX_MONEY_RUPEES}
+                    value={cat.allocated}
+                    onChange={(e) =>
+                      handleUpdateCategoryCap(cat.id, Math.min(MAX_MONEY_RUPEES, parseInt(e.target.value, 10) || 0))
                     }
-                  }}
-                  placeholder={t('onboarding.step3.placeholder')}
-                  className="w-full pl-10 pr-4 py-3 rounded-btn bg-paper border-2 border-ink/30 focus:border-ink focus:ring-1 focus:ring-ink text-xl font-bold text-ink transition-colors tabular-nums"
-                />
-              </div>
-
-              {savingsError && (
-                <p className="text-xs font-semibold text-accent mt-1.5 flex items-center gap-1">
-                  <ShieldAlert className="w-3.5 h-3.5" />
-                  {savingsError}
-                </p>
-              )}
-            </div>
-
-            {/* Quick Percentage Presets */}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => applySavingsPercentage(10)}
-                className="px-3 py-1.5 rounded-btn text-xs font-bold border border-ink/20 bg-paper hover:bg-sand/20 text-ink"
-              >
-                {t('onboarding.step3.presets.ten')} ({formatINR((incomeNumber * 0.1))})
-              </button>
-              <button
-                type="button"
-                onClick={() => applySavingsPercentage(20)}
-                className="px-3 py-1.5 rounded-btn text-xs font-bold border border-ink bg-ink/10 hover:bg-ink/20 text-ink"
-              >
-                {t('onboarding.step3.presets.twenty')} ({formatINR((incomeNumber * 0.2))})
-              </button>
-              <button
-                type="button"
-                onClick={() => applySavingsPercentage(30)}
-                className="px-3 py-1.5 rounded-btn text-xs font-bold border border-ink/20 bg-paper hover:bg-sand/20 text-ink"
-              >
-                {t('onboarding.step3.presets.thirty')} ({formatINR((incomeNumber * 0.3))})
-              </button>
-            </div>
-
-            {/* Live Feasibility Hint from engine.buildPlan */}
-            <div
-              className={`p-4 rounded-xl border-2 transition-all ${
-                livePlan.hasShortfall
-                  ? 'bg-accent/10 border-accent text-accent'
-                  : livePlan.feasibility === 'tight'
-                  ? 'bg-sand/30 border-sand-dark text-ink-dark'
-                  : 'bg-sky/20 border-sky-dark text-ink-dark'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                {livePlan.hasShortfall ? (
-                  <AlertTriangle className="w-5 h-5 shrink-0 text-accent mt-0.5" />
-                ) : (
-                  <Sparkles className="w-5 h-5 shrink-0 text-ink mt-0.5" />
-                )}
-                <div>
-                  <h4 className="text-xs uppercase tracking-wider font-bold">
-                    {t('onboarding.step3.live_hint_title')} • {livePlan.savingsRate}% of income
-                  </h4>
-                  <p className="text-sm font-semibold mt-0.5">
-                    {t(livePlan.feasibilityMessageKey)}
-                  </p>
-                  <p className="text-xs opacity-80 mt-1">
-                    {livePlan.hasShortfall
-                      ? `Projected shortfall of ${formatINR(livePlan.shortfall)} when combined with fixed payments.`
-                      : `Leaves ${formatINR(livePlan.discretionaryTotal)} / month (${formatINR(livePlan.dailyDiscretionary)}/day) for everyday expenses.`}
-                  </p>
+                    className="w-24 min-h-[44px] px-2 py-1 text-xs font-bold font-fraunces text-ink border border-ink/20 rounded-btn text-right bg-paper focus:outline-none focus:ring-1 focus:ring-ink"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCategory(cat.id)}
+                    className="touch-target p-1.5 text-ink/60 hover:text-accent transition-colors"
+                    title="Remove envelope"
+                    aria-label={`Remove ${cat.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-            </div>
+            ))}
           </div>
 
-          <div className="pt-4 flex items-center justify-between">
+          {/* Add custom category toggle */}
+          {isAddingCategory ? (
+            <div className="p-3.5 rounded-card border-2 border-dashed border-ink/30 bg-sand/10 space-y-3">
+              <div className="text-xs font-bold text-ink">Add Custom Envelope</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  aria-label="Custom envelope category name"
+                  placeholder="Category Name"
+                  value={newCatName}
+                  maxLength={MAX_NAME_LENGTH}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  className="min-h-[44px] px-3 py-1.5 text-xs rounded-btn border border-ink/20 bg-paper"
+                />
+                <input
+                  type="number"
+                  aria-label="Custom envelope monthly cap in rupees"
+                  min={0}
+                  max={MAX_MONEY_RUPEES}
+                  step="0.01"
+                  placeholder="Monthly Cap (₹)"
+                  value={newCatCap}
+                  onChange={(e) => setNewCatCap(e.target.value)}
+                  className="min-h-[44px] px-3 py-1.5 text-xs rounded-btn border border-ink/20 bg-paper"
+                />
+                <select
+                  aria-label="Custom envelope type"
+                  value={newCatType}
+                  onChange={(e) => setNewCatType(e.target.value as any)}
+                  className="min-h-[44px] px-3 py-1.5 text-xs rounded-btn border border-ink/20 bg-paper"
+                >
+                  <option value="need">Need (Essential)</option>
+                  <option value="want">Want (Lifestyle)</option>
+                  <option value="goal">Goal (Savings/SIP)</option>
+                  <option value="buffer">Buffer (Safety)</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="outline" onClick={() => setIsAddingCategory(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" variant="primary" onClick={handleAddCategory}>
+                  Add Envelope
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAddingCategory(true)}
+              leftIcon={<Plus className="w-3.5 h-3.5" />}
+              className="w-full"
+            >
+              Add Another Envelope
+            </Button>
+          )}
+
+          <div className="flex items-center justify-between pt-4 border-t border-ink/10">
             <Button
               type="button"
               variant="outline"
@@ -720,306 +668,55 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               onClick={() => setStep(2)}
               leftIcon={<ArrowLeft className="w-4 h-4" />}
             >
-              {t('onboarding.back')}
+              Back
             </Button>
             <Button
               type="button"
               variant="primary"
-              size="lg"
-              onClick={handleNextFromStep3}
+              size="md"
+              onClick={() => setStep(4)}
               rightIcon={<ArrowRight className="w-4 h-4" />}
             >
-              {t('onboarding.next')}
+              Review Plan
             </Button>
           </div>
         </div>
       )}
 
-      {/* STEP 4: Fixed Payments & EMI Calculator */}
+      {/* STEP 4: Summary & Confirm */}
       {step === 4 && (
-        <div className="bg-paper rounded-card border-2 border-ink/15 p-6 sm:p-8 shadow-sm space-y-6 animate-in fade-in duration-200">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-ink/10">
-            <div>
-              <h2 className="font-fraunces text-2xl sm:text-3xl font-bold text-ink">
-                {t('onboarding.step4.title')}
-              </h2>
-              <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
-                {t('onboarding.step4.subtitle')}
-              </p>
+        <div className="space-y-6">
+          <div className="p-4 rounded-card bg-sand/20 border border-sand-dark/40 space-y-3">
+            <div className="flex items-center justify-between border-b border-ink/10 pb-2">
+              <span className="text-xs text-ink/75 font-medium">Profile</span>
+              <span className="text-xs font-bold text-ink">
+                {name.trim() || 'Friend'} ({PERSONA_CONFIGS[selectedMode].name})
+              </span>
             </div>
-            {!isAddingPayment && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setIsAddingPayment(true)}
-                leftIcon={<Plus className="w-4 h-4" />}
-              >
-                {t('onboarding.step4.add_btn')}
-              </Button>
-            )}
-          </div>
-
-          {/* Form to add a commitment */}
-          {isAddingPayment && (
-            <div className="p-4 sm:p-5 rounded-xl border-2 border-ink/30 bg-paper/90 space-y-4 shadow-sm animate-in fade-in duration-150">
-              <div className="flex items-center justify-between">
-                <h3 className="font-fraunces text-base font-bold text-ink">
-                  {t('onboarding.step4.add_btn')}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setIsAddingPayment(false)}
-                  className="text-xs text-ink/60 hover:text-ink font-semibold"
-                >
-                  Cancel
-                </button>
-              </div>
-
-              {formError && (
-                <div className="p-2.5 rounded bg-accent/10 border border-accent text-accent text-xs flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5" />
-                  <span>{formError}</span>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-ink mb-1">
-                    {t('onboarding.step4.name_label')}
-                  </label>
-                  <input
-                    type="text"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder={t('onboarding.step4.name_placeholder')}
-                    className="w-full px-3 py-2 rounded-btn bg-paper border border-ink/30 text-sm font-medium text-ink"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-ink mb-1">
-                    {t('onboarding.step4.type_label')}
-                  </label>
-                  <select
-                    value={newType}
-                    onChange={(e) => {
-                      const tVal = e.target.value as ObligationType;
-                      setNewType(tVal);
-                      if (tVal === 'emi') setShowEmiCalc(true);
-                    }}
-                    className="w-full px-3 py-2 rounded-btn bg-paper border border-ink/30 text-sm font-medium text-ink"
-                  >
-                    <option value="emi">{t('onboarding.step4.types.emi')}</option>
-                    <option value="rent">{t('onboarding.step4.types.rent')}</option>
-                    <option value="subscription">{t('onboarding.step4.types.subscription')}</option>
-                    <option value="chit">{t('onboarding.step4.types.chit')}</option>
-                    <option value="insurance">{t('onboarding.step4.types.insurance')}</option>
-                    <option value="utilities">{t('onboarding.step4.types.utilities')}</option>
-                    <option value="other">{t('onboarding.step4.types.other')}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-ink mb-1">
-                    {t('onboarding.step4.amount_label')}
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/60 font-bold">
-                      ₹
-                    </span>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={newAmountStr}
-                      onChange={(e) => setNewAmountStr(e.target.value.replace(/[^0-9]/g, ''))}
-                      placeholder="e.g. 3,200"
-                      className="w-full pl-8 pr-3 py-2 rounded-btn bg-paper border border-ink/30 text-sm font-bold text-ink"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-ink mb-1">
-                    {t('onboarding.step4.due_day_label')}
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    value={newDueDayStr}
-                    onChange={(e) => setNewDueDayStr(e.target.value)}
-                    className="w-full px-3 py-2 rounded-btn bg-paper border border-ink/30 text-sm font-medium text-ink"
-                  />
-                </div>
-              </div>
-
-              {/* Optional Loan EMI Calculator */}
-              {newType === 'emi' && (
-                <div className="mt-3 p-3 rounded-lg border border-ink/20 bg-sand/10 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => setShowEmiCalc(!showEmiCalc)}
-                      className="text-xs font-bold text-ink inline-flex items-center gap-1.5 hover:underline"
-                    >
-                      <Calculator className="w-3.5 h-3.5 text-accent" />
-                      <span>{t('onboarding.step4.emi_calculator.toggle')}</span>
-                    </button>
-                    {showEmiCalc && emiCalculation && (
-                      <span className="text-xs font-bold text-accent">
-                        Computed: {formatINR(emiCalculation.monthlyEMI)}/mo
-                      </span>
-                    )}
-                  </div>
-
-                  {showEmiCalc && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-ink/10">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-ink/70">
-                          {t('onboarding.step4.emi_calculator.principal')}
-                        </label>
-                        <input
-                          type="text"
-                          value={emiPrincipalStr}
-                          onChange={(e) => setEmiPrincipalStr(e.target.value.replace(/[^0-9]/g, ''))}
-                          className="w-full px-2 py-1.5 rounded bg-paper border border-ink/20 text-xs font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-ink/70">
-                          {t('onboarding.step4.emi_calculator.rate')}
-                        </label>
-                        <input
-                          type="text"
-                          value={emiRateStr}
-                          onChange={(e) => setEmiRateStr(e.target.value)}
-                          className="w-full px-2 py-1.5 rounded bg-paper border border-ink/20 text-xs font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-ink/70">
-                          {t('onboarding.step4.emi_calculator.tenure')}
-                        </label>
-                        <input
-                          type="number"
-                          value={emiTenureStr}
-                          onChange={(e) => setEmiTenureStr(e.target.value)}
-                          className="w-full px-2 py-1.5 rounded bg-paper border border-ink/20 text-xs font-bold"
-                        />
-                      </div>
-
-                      {emiCalculation && (
-                        <div className="sm:col-span-3 flex items-center justify-between pt-1">
-                          <span className="text-xs text-ink/75">
-                            Total Interest: {formatINR(emiCalculation.totalInterest)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setNewAmountStr(emiCalculation.monthlyEMI.toString())}
-                            className="px-2.5 py-1 rounded bg-ink text-paper text-xs font-bold hover:bg-ink-light"
-                          >
-                            {t('onboarding.step4.emi_calculator.apply_emi')}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsAddingPayment(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={handleAddPayment}
-                >
-                  {t('onboarding.step4.save_payment')}
-                </Button>
-              </div>
+            <div className="flex items-center justify-between border-b border-ink/10 pb-2">
+              <span className="text-xs text-ink/75 font-medium">Monthly Income</span>
+              <span className="text-xs font-bold text-ink font-mono">{formatINR(income)}</span>
             </div>
-          )}
-
-          {/* Obligations List */}
-          <div className="space-y-2">
-            {obligations.length === 0 ? (
-              <p className="text-xs sm:text-sm text-ink/60 py-4 text-center">
-                {t('onboarding.step4.empty_commitments')}
-              </p>
-            ) : (
-              obligations.map((item, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-3 sm:p-3.5 rounded-xl border border-ink/15 bg-paper/60 hover:bg-paper transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-sand/30 flex items-center justify-center text-ink shrink-0">
-                      {item.type === 'emi' ? (
-                        <CreditCard className="w-4 h-4" />
-                      ) : item.type === 'rent' ? (
-                        <Building className="w-4 h-4" />
-                      ) : item.type === 'chit' ? (
-                        <Coins className="w-4 h-4" />
-                      ) : item.type === 'insurance' ? (
-                        <Shield className="w-4 h-4" />
-                      ) : item.type === 'utilities' ? (
-                        <Zap className="w-4 h-4" />
-                      ) : (
-                        <HelpCircle className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-ink leading-tight">
-                        {item.title}
-                      </h4>
-                      <div className="flex items-center gap-2 mt-0.5 text-xs text-ink/60">
-                        <Badge variant="sand" size="sm">
-                          {t(`onboarding.step4.types.${item.type}`)}
-                        </Badge>
-                        <span>Due Day: {item.dueDay}th</span>
-                        {item.emiDetails && (
-                          <span className="text-[11px] font-semibold text-accent">
-                            ({item.emiDetails.remainingMonths} mos left)
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm sm:text-base font-bold text-ink">
-                      {formatINR(item.amount)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePayment(index)}
-                      className="text-ink/40 hover:text-accent p-1 transition-colors"
-                      title="Remove"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
+            <div className="flex items-center justify-between border-b border-ink/10 pb-2">
+              <span className="text-xs text-ink/75 font-medium">Savings Target</span>
+              <span className="text-xs font-bold text-accent font-mono">{formatINR(savings)}</span>
+            </div>
+            <div className="flex items-center justify-between border-b border-ink/10 pb-2">
+              <span className="text-xs text-ink/75 font-medium">Variable Spending Budget</span>
+              <span className="text-xs font-bold text-ink font-mono">{formatINR(variableBudget)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-ink/75 font-medium">Active Envelopes</span>
+              <span className="text-xs font-bold text-ink">{categories.length} categories</span>
+            </div>
           </div>
 
-          {/* Fixed Commitments Total */}
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-sand/20 border border-sand/50 font-bold text-sm text-ink">
-            <span>{t('onboarding.step4.total_fixed')}</span>
-            <span className="text-base text-accent">{formatINR(fixedTotal)}</span>
+          <div className="p-3.5 rounded-btn bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+            <Shield className="w-4 h-4 shrink-0 text-emerald-600" />
+            <span>Everything you configured can be edited or changed anytime in Plan or Settings.</span>
           </div>
 
-          <div className="pt-4 flex items-center justify-between">
+          <div className="flex items-center justify-between pt-4 border-t border-ink/10">
             <Button
               type="button"
               variant="outline"
@@ -1027,166 +724,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               onClick={() => setStep(3)}
               leftIcon={<ArrowLeft className="w-4 h-4" />}
             >
-              {t('onboarding.back')}
+              Back
             </Button>
             <Button
               type="button"
               variant="primary"
               size="lg"
-              onClick={handleNextFromStep4}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={handleFinishSetup}
+              rightIcon={<Check className="w-4 h-4" />}
             >
-              {t('onboarding.next')}
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 5: Review Screen with Big Number D and Engine's Fixes */}
-      {step === 5 && (
-        <div className="bg-paper rounded-card border-2 border-ink/15 p-6 sm:p-8 shadow-sm space-y-6 animate-in fade-in duration-200">
-          <div>
-            <h2 className="font-fraunces text-2xl sm:text-3xl font-bold text-ink">
-              {t('onboarding.step5.title')}
-            </h2>
-            <p className="text-xs sm:text-sm text-ink/75 mt-1 leading-relaxed">
-              {t('onboarding.step5.subtitle')}
-            </p>
-          </div>
-
-          {/* Big Number D Presentation */}
-          <div
-            className={`p-6 rounded-card border-2 text-center transition-all ${
-              livePlan.hasShortfall
-                ? 'bg-accent/10 border-accent text-accent'
-                : 'bg-ink text-paper border-ink'
-            }`}
-          >
-            <span className="text-xs uppercase tracking-wider font-bold block mb-1 opacity-80">
-              {t('onboarding.step5.discretionary_label')}
-            </span>
-            <div className="font-fraunces text-4xl sm:text-5xl font-bold tracking-tight">
-              {livePlan.hasShortfall ? '-' : ''}
-              {formatINR(Math.abs(livePlan.discretionaryTotal))}
-            </div>
-            <p className="text-xs sm:text-sm mt-2 opacity-90 font-medium">
-              {t('onboarding.step5.daily_label')}{' '}
-              <strong className="underline text-sm sm:text-base">
-                {livePlan.hasShortfall ? '-' : ''}
-                {formatINR(Math.abs(livePlan.dailyDiscretionary))} / day
-              </strong>
-            </p>
-          </div>
-
-          {/* Breakdown Cards */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
-            <div className="p-3 rounded-xl border border-ink/15 bg-paper">
-              <span className="text-[11px] font-semibold text-ink/60 block">
-                {t('onboarding.step5.breakdown.income')}
-              </span>
-              <span className="font-fraunces text-sm sm:text-base font-bold text-ink block mt-0.5">
-                {formatINR(incomeNumber)}
-              </span>
-            </div>
-            <div className="p-3 rounded-xl border border-ink/15 bg-paper">
-              <span className="text-[11px] font-semibold text-ink/60 block">
-                {t('onboarding.step5.breakdown.fixed')}
-              </span>
-              <span className="font-fraunces text-sm sm:text-base font-bold text-ink block mt-0.5">
-                {formatINR(fixedTotal)}
-              </span>
-            </div>
-            <div className="p-3 rounded-xl border border-ink/15 bg-paper">
-              <span className="text-[11px] font-semibold text-ink/60 block">
-                {t('onboarding.step5.breakdown.savings')}
-              </span>
-              <span className="font-fraunces text-sm sm:text-base font-bold text-ink block mt-0.5">
-                {formatINR(savingsNumber)}
-              </span>
-            </div>
-          </div>
-
-          {/* Shortfall State Display in Maroon with Engine's Fixes */}
-          {livePlan.hasShortfall ? (
-            <div className="space-y-4">
-              <div className="p-4 rounded-xl border-2 border-accent bg-accent/10 text-accent space-y-2">
-                <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 shrink-0" />
-                  <h3 className="font-fraunces text-base font-bold">
-                    {t('onboarding.step5.shortfall_alert.title', {
-                      shortfall: formatINR(livePlan.shortfall),
-                    })}
-                  </h3>
-                </div>
-                <p className="text-xs sm:text-sm text-ink/85 leading-relaxed">
-                  {t('onboarding.step5.shortfall_alert.desc')}
-                </p>
-              </div>
-
-              {/* Engine's Recommended Fixes */}
-              <div className="space-y-2.5">
-                <h4 className="text-xs uppercase tracking-wider font-bold text-ink">
-                  {t('onboarding.step5.fixes_heading')}
-                </h4>
-                {livePlan.fixes.map((fix) => (
-                  <div
-                    key={fix.id}
-                    className="p-3.5 rounded-xl border border-accent/30 bg-paper/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
-                  >
-                    <div>
-                      <h5 className="text-sm font-bold text-accent">
-                        {t(fix.titleKey)}
-                      </h5>
-                      <p className="text-xs text-ink/75 mt-0.5">
-                        {t(fix.descriptionKey, {
-                          value: fix.suggestedValue ? formatINR(fix.suggestedValue) : '',
-                          freed: fix.freedAmount ? formatINR(fix.freedAmount) : '',
-                        })}
-                      </p>
-                    </div>
-
-                    {fix.suggestedValue !== undefined && fix.type === 'reduce_savings' && (
-                      <button
-                        type="button"
-                        onClick={() => handleApplyFix(fix.suggestedValue)}
-                        className="touch-target px-3 py-1.5 rounded-btn bg-accent hover:bg-accent-light active:bg-accent-dark text-paper text-xs font-bold transition-all shrink-0 shadow-xs"
-                      >
-                        {t('onboarding.step5.apply_fix')}
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="p-4 rounded-xl border border-sky-dark/40 bg-sky/15 text-ink flex items-center gap-3">
-              <Sparkles className="w-5 h-5 text-ink shrink-0" />
-              <p className="text-xs sm:text-sm leading-relaxed">
-                {t('onboarding.step5.healthy_notice')}
-              </p>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="pt-4 flex items-center justify-between">
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={() => setStep(4)}
-              leftIcon={<ArrowLeft className="w-4 h-4" />}
-            >
-              {t('onboarding.back')}
-            </Button>
-
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              onClick={handleConfirmPlan}
-              className="px-6 font-bold shadow-md"
-            >
-              {t('onboarding.step5.confirm_btn')}
+              Launch My Budget
             </Button>
           </div>
         </div>

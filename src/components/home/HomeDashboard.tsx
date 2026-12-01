@@ -5,6 +5,8 @@ import { UserMode, BudgetEnvelope } from '../../engine/budget';
 import { DueReminder, UserProfile, PaymentMode, Transaction } from '../../types';
 import { computeHomeDashboard, HomeDashboardData } from '../../engine/homeEngine';
 import { formatINR } from '../../engine/currency';
+import { useApp } from '../../context/AppContext';
+import { currentMonthKey, referenceDateForMonth, todayISO, isKeepDemoMode } from '../../utils/clock';
 import { GreetingHeader } from './GreetingHeader';
 import { HeroSafeToSpendCard } from './HeroSafeToSpendCard';
 import { SavingsTrackerCard } from './SavingsTrackerCard';
@@ -16,19 +18,54 @@ import { QuickAddFAB } from './QuickAddFAB';
 import { AddExpenseSheet } from './AddExpenseSheet';
 import { PlanScreenModal } from './PlanScreenModal';
 import { DemoTransactionSimulator } from './DemoTransactionSimulator';
-import { UpiPaymentModal } from '../payment/UpiPaymentModal';
 import { RotateCcw, X, CheckCircle2, QrCode, Sparkles } from 'lucide-react';
+
+const UpiPaymentModal = React.lazy(() =>
+  import('../payment/UpiPaymentModal').then((m) => ({ default: m.UpiPaymentModal }))
+);
 
 export const HomeDashboard: React.FC = () => {
   const { t } = useTranslation();
-  const currentMode: UserMode = 'earner'; // Rohan is First-Job Earner
+  const { mode, refreshData } = useApp();
+  const isDemo = repository.isDemoMode();
+  const demoPersona = repository.getDemoPersona();
+  const currentMode: UserMode = mode;
 
   // Component states
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [envelopes, setEnvelopes] = useState<BudgetEnvelope[]>([]);
   const [reminders, setReminders] = useState<DueReminder[]>([]);
-  const [selectedMonth, setSelectedMonth] = useState<string>('2026-10');
-  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => currentMonthKey());
+  // Default to the OS preference; an explicit in-app toggle wins and persists.
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
+    try {
+      const stored = localStorage.getItem('pennypath_reduced_motion');
+      if (stored === 'on') return true;
+      if (stored === 'off') return false;
+    } catch {
+      // storage blocked - fall through to the OS preference
+    }
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false;
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('reduce-motion', reducedMotion);
+  }, [reducedMotion]);
+
+  const toggleReducedMotion = () => {
+    setReducedMotion((previous) => {
+      const next = !previous;
+      try {
+        localStorage.setItem('pennypath_reduced_motion', next ? 'on' : 'off');
+      } catch {
+        // storage blocked - the choice still applies for this session
+      }
+      return next;
+    });
+  };
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,10 +120,11 @@ export const HomeDashboard: React.FC = () => {
   // Compute all dashboard metrics strictly in engine with NO MATH in UI
   const dashboardData: HomeDashboardData | null = useMemo(() => {
     if (!profile || envelopes.length === 0) return null;
-    // Anchor current date for consistent demonstration: 20 Oct 2026
-    const simDate = new Date('2026-10-20T10:30:00+05:30');
-    return computeHomeDashboard(profile, envelopes, reminders, simDate);
-  }, [profile, envelopes, reminders]);
+    // The reference date follows the selected month; for the current month it
+    // is simply today, so "days left", dues and overdue status stay coherent.
+    const refDate = referenceDateForMonth(selectedMonth);
+    return computeHomeDashboard(profile, envelopes, reminders, refDate, selectedMonth);
+  }, [profile, envelopes, reminders, selectedMonth]);
 
   // Handlers
   const handleAddExpense = async (
@@ -101,7 +139,7 @@ export const HomeDashboard: React.FC = () => {
     
     // 1. Add transaction to repository (this also automatically updates envelope spent)
     const newTx = await repository.addTransaction({
-      date: date || '2026-10-20',
+      date: date || todayISO(),
       categoryKey: targetEnv ? targetEnv.categoryKey : 'budget.cat.food_groceries',
       description: note || catName,
       amount,
@@ -131,7 +169,7 @@ export const HomeDashboard: React.FC = () => {
     date?: string
   ) => {
     const newTx = await repository.addTransaction({
-      date: date || '2026-10-20',
+      date: date || todayISO(),
       categoryKey: 'budget.cat.income',
       description: description || 'Bonus / Gift',
       amount,
@@ -177,21 +215,26 @@ export const HomeDashboard: React.FC = () => {
   };
 
   const handleResetDemo = async () => {
-    await repository.resetSeedData(currentMode);
+    if (isDemo && demoPersona) {
+      await repository.seedPersona(demoPersona);
+      await refreshData();
+    } else {
+      await repository.resetSeedData(currentMode);
+    }
     await loadData();
   };
 
   return (
-    <div className="min-h-screen bg-paper text-ink pb-24 selection:bg-sand selection:text-ink">
+    <div className="bg-paper text-ink pb-4 selection:bg-sand selection:text-ink">
       {/* Container with strict 360px minimum width safety and fluid padding */}
-      <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-4">
+      <div className="w-full max-w-6xl mx-auto px-1 sm:px-4 py-2">
         {/* 1. Greeting + Month Selector */}
         <GreetingHeader
           profile={profile}
           selectedMonth={selectedMonth}
           onMonthChange={setSelectedMonth}
           reducedMotion={reducedMotion}
-          onToggleReducedMotion={() => setReducedMotion((v) => !v)}
+          onToggleReducedMotion={toggleReducedMotion}
           onResetDemo={handleResetDemo}
         />
 
@@ -202,16 +245,16 @@ export const HomeDashboard: React.FC = () => {
               <QrCode className="w-5 h-5 text-sky" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm font-bold text-ink">
-                  UPI Payments & Auto-Expense
+                  {t('home.upi_banner_title', 'UPI Payments & Auto-Expense')}
                 </h3>
                 <span className="text-[10px] font-bold text-accent bg-accent/15 px-2 py-0.2 rounded-full">
-                  Auto-Tracking
+                  {t('home.upi_banner_badge', 'Auto-Tracking')}
                 </span>
               </div>
               <p className="text-xs text-ink/75 mt-0.5">
-                Scan QR or enter bank details. PennyPath automatically asks what item you bought and calculates your envelope expenses.
+                {t('home.upi_banner_desc', 'Scan QR or enter bank details. PennyPath automatically asks what item you bought and calculates your envelope expenses.')}
               </p>
             </div>
           </div>
@@ -222,20 +265,55 @@ export const HomeDashboard: React.FC = () => {
             className="touch-target px-4 py-2 bg-ink hover:bg-ink-light active:bg-ink-dark text-paper font-bold text-xs sm:text-sm rounded-btn shadow-sm flex items-center justify-center gap-2 transition-all shrink-0 self-start sm:self-auto"
           >
             <QrCode className="w-4 h-4 text-sky" />
-            <span>Scan & Pay (UPI)</span>
+            <span>{t('home.upi_banner_cta', 'Scan & Pay (UPI)')}</span>
           </button>
         </section>
 
-        {/* Demo verification strip for instant math test */}
-        {envelopes.length > 0 && (
-          <DemoTransactionSimulator
-            envelopes={envelopes}
-            onSimulateChange={handleSimulateChange}
-          />
+        {/* First-run empty state: no plan yet */}
+        {!loading && (!profile || envelopes.length === 0) && (
+          <section className="mt-4 p-4 sm:p-5 rounded-card bg-sand/20 border border-sand-dark/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-fraunces text-lg font-bold text-ink">
+                {t('home.empty_title', 'Your money story starts here')}
+              </h2>
+              <p className="text-xs text-ink/75 mt-1 max-w-md">
+                {t('home.empty_desc', 'Set your income, savings target and category caps to see your daily safe-to-spend and health score.')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsPlanOpen(true)}
+                className="touch-target px-4 py-2 rounded-btn bg-ink text-paper text-xs font-semibold"
+              >
+                {t('health.empty_cta', 'Set Up Budget Plan')}
+              </button>
+              {isKeepDemoMode() && !isDemo && (
+                <button
+                  type="button"
+                  onClick={async () => { await repository.seedPersona('arjun'); await refreshData(); await loadData(); }}
+                  className="touch-target px-3 py-2 rounded-btn bg-sand/40 border border-ink/15 text-[11px] font-semibold text-ink"
+                  title="Load sample data in an isolated demo space"
+                >
+                  {t('demo.try_button', 'Try demo with sample data')}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Demo verification strip, demo space only */}
+        {isDemo && envelopes.length > 0 && (
+          <React.Suspense fallback={null}>
+            <DemoTransactionSimulator
+              envelopes={envelopes}
+              onSimulateChange={handleSimulateChange}
+            />
+          </React.Suspense>
         )}
 
         {/* Dashboard Cards Grid (Mobile first single-col, Desktop 2-col) */}
-        <main className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           {/* Col 1 on Desktop */}
           <div className="flex flex-col gap-4 sm:gap-6">
             {/* 2. HERO CARD: Safe to spend today */}
@@ -291,32 +369,40 @@ export const HomeDashboard: React.FC = () => {
               onRetry={loadData}
             />
           </div>
-        </main>
+        </div>
       </div>
 
-      {/* 7. Quick-Add Floating Action Button */}
+      {/* 7. Quick-Add Floating Action Button (Desktop only; mobile uses bottom nav + CTA) */}
       <QuickAddFAB onClick={() => setIsAddExpenseOpen(true)} />
 
       {/* Add Expense Bottom Sheet / Modal */}
-      <AddExpenseSheet
-        isOpen={isAddExpenseOpen}
-        onClose={() => setIsAddExpenseOpen(false)}
-        envelopes={envelopes}
-        onAddExpense={handleAddExpense}
-        onAddIncome={handleQuickAddIncome}
-      />
+      {isAddExpenseOpen && (
+        <React.Suspense fallback={null}>
+          <AddExpenseSheet
+            isOpen={isAddExpenseOpen}
+            onClose={() => setIsAddExpenseOpen(false)}
+            envelopes={envelopes}
+            onAddExpense={handleAddExpense}
+            onAddIncome={handleQuickAddIncome}
+          />
+        </React.Suspense>
+      )}
 
       {/* UPI Payment Modal */}
-      <UpiPaymentModal
-        isOpen={isUpiPaymentOpen}
-        onClose={() => {
-          setIsUpiPaymentOpen(false);
-          loadData();
-        }}
-        onPaymentSuccess={() => {
-          loadData();
-        }}
-      />
+      {isUpiPaymentOpen && (
+        <React.Suspense fallback={null}>
+          <UpiPaymentModal
+            isOpen={isUpiPaymentOpen}
+            onClose={() => {
+              setIsUpiPaymentOpen(false);
+              loadData();
+            }}
+            onPaymentSuccess={() => {
+              loadData();
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* Undo Toast Notification */}
       {undoTx && (
@@ -352,7 +438,7 @@ export const HomeDashboard: React.FC = () => {
             </button>
             <button
               onClick={() => setUndoTx(null)}
-              className="touch-target p-1 text-paper/60 hover:text-paper rounded-full transition-colors"
+              className="touch-target p-1 text-paper/85 hover:text-paper rounded-full transition-colors"
               aria-label={t('common.close', { defaultValue: 'Close' })}
             >
               <X className="w-4 h-4" />
@@ -362,12 +448,16 @@ export const HomeDashboard: React.FC = () => {
       )}
 
       {/* One-Tap Plan Screen Destination */}
-      <PlanScreenModal
-        isOpen={isPlanOpen}
-        onClose={() => setIsPlanOpen(false)}
-        envelopes={envelopes}
-        monthlyIncome={profile?.monthlyIncome || 38000}
-      />
+      {isPlanOpen && (
+        <React.Suspense fallback={null}>
+          <PlanScreenModal
+            isOpen={isPlanOpen}
+            onClose={() => setIsPlanOpen(false)}
+            envelopes={envelopes}
+            monthlyIncome={profile?.monthlyIncome || 0}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

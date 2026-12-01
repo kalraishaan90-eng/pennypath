@@ -348,23 +348,23 @@ export const InvestLabScreen: React.FC = () => {
 
   // --------------------------------------------------------------------------
   // MANDATORY FOOTER DISCLAIMER
-  // Educational only. Not investment advice. Returns are not guaranteed. Consult a SEBI-registered adviser.
+  // Educational information only. Not investment advice. PennyPath is not a SEBI-registered investment adviser. Past returns don't guarantee future returns. Consult a registered adviser.
   // --------------------------------------------------------------------------
   const FooterDisclaimer = () => (
     <footer
       role="contentinfo"
       aria-label="SEBI Regulatory Disclaimer"
-      className="mt-8 p-4 rounded-card bg-sand/40 border border-ink/15 text-center space-y-1 text-ink/80"
+      className="mt-8 p-4 rounded-card bg-sand/40 border border-ink/15 text-center space-y-1.5 text-ink/80"
     >
       <div className="flex items-center justify-center gap-1.5 font-bold text-xs uppercase tracking-wider text-ink">
         <ShieldAlert className="w-4 h-4 text-accent shrink-0" />
         <span>Mandatory Investor Education Disclosure</span>
       </div>
-      <p className="text-xs font-semibold text-ink">
-        Educational only. Not investment advice. Returns are not guaranteed. Consult a SEBI-registered adviser.
+      <p className="text-xs font-semibold text-ink max-w-2xl mx-auto">
+        Educational information only. Not investment advice. PennyPath is not a SEBI-registered investment adviser. Past returns don't guarantee future returns. Consult a registered adviser.
       </p>
       <p className="text-[11px] text-ink/65 max-w-2xl mx-auto">
-        PennyPath is a personal finance education simulator. We do not distribute financial products, execute trades, handle money, or promise investment returns. Mutual fund investments are subject to market risks. Read all scheme related documents carefully before investing.
+        PennyPath is a personal finance education simulator. Educational only. Not investment advice. Returns are not guaranteed. Consult a SEBI-registered adviser. We do not distribute financial products, execute trades, handle money, or promise investment returns. Mutual fund investments are subject to market risks. Read all scheme related documents carefully before investing.
       </p>
     </footer>
   );
@@ -389,6 +389,24 @@ export const InvestLabScreen: React.FC = () => {
           )}
         </p>
       </div>
+
+      {/* Prominent On-Screen Regulatory Disclaimer Banner */}
+      <aside
+        aria-label="SEBI Regulatory Disclaimer On Screen"
+        className="p-4 rounded-card bg-amber-50/80 border-2 border-amber-300 shadow-xs flex items-start gap-3"
+      >
+        <div className="w-8 h-8 rounded-full bg-amber-200 text-amber-900 flex items-center justify-center shrink-0 mt-0.5">
+          <ShieldAlert className="w-4 h-4" />
+        </div>
+        <div className="space-y-0.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-950">
+            Mandatory Investor Notice
+          </div>
+          <p className="text-xs font-semibold text-ink leading-relaxed">
+            Educational information only. Not investment advice. PennyPath is not a SEBI-registered investment adviser. Past returns don't guarantee future returns. Consult a registered adviser.
+          </p>
+        </div>
+      </aside>
 
       {/* -------------------------------------------------------------------- */}
       {/* 1. GATE SCREEN / SAFETY NET CONTROLLER */}
@@ -457,21 +475,21 @@ export const InvestLabScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEmergencySavings(0)}
-                className="underline hover:text-ink cursor-pointer"
+                className="touch-target underline hover:text-ink cursor-pointer"
               >
                 Set ₹0 (Test Gate)
               </button>
               <button
                 type="button"
                 onClick={() => setEmergencySavings(monthlyEssentials)}
-                className="underline hover:text-ink cursor-pointer"
+                className="touch-target underline hover:text-ink cursor-pointer"
               >
                 1 Month ({formatINR(monthlyEssentials)})
               </button>
               <button
                 type="button"
                 onClick={() => setEmergencySavings(monthlyEssentials * 3)}
-                className="underline hover:text-ink cursor-pointer"
+                className="touch-target underline hover:text-ink cursor-pointer"
               >
                 3 Months
               </button>
@@ -564,14 +582,14 @@ export const InvestLabScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setEmergencySavings(monthlyEssentials)}
-              className="px-3 py-1 rounded-btn bg-amber-800 text-paper text-xs font-bold shrink-0 hover:bg-amber-900 cursor-pointer"
+              className="touch-target px-3 py-1 rounded-btn bg-amber-800 text-paper text-xs font-bold shrink-0 hover:bg-amber-900 cursor-pointer"
             >
               Unlock Preview
             </button>
           </div>
         )}
 
-        <div className={`space-y-8 transition-opacity ${isGated ? 'opacity-70 pointer-events-none' : 'opacity-100'}`}>
+        <div className={`space-y-8 transition-opacity ${isGated ? 'pointer-events-none' : 'opacity-100'}`}>
           {/* ---------------------------------------------------------------- */}
           {/* 2. RISK QUIZ (6 Questions, One question per screen, Progress bar) */}
           {/* ---------------------------------------------------------------- */}
@@ -599,7 +617,7 @@ export const InvestLabScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleRetakeQuiz}
-                  className="px-3 py-1.5 rounded-btn bg-sand/30 hover:bg-sand/60 text-ink border border-ink/15 text-xs font-semibold cursor-pointer"
+                  className="touch-target px-3 py-1.5 rounded-btn bg-sand/30 hover:bg-sand/60 text-ink border border-ink/15 text-xs font-semibold cursor-pointer"
                 >
                   Retake Quiz
                 </button>
@@ -684,7 +702,7 @@ export const InvestLabScreen: React.FC = () => {
                     type="button"
                     onClick={handlePrevQuestion}
                     disabled={currentQuestionIndex === 0}
-                    className="px-4 py-2 rounded-btn border border-ink/15 text-xs font-semibold text-ink disabled:opacity-40 disabled:cursor-not-allowed hover:bg-sand/20 cursor-pointer flex items-center gap-1.5"
+                    className="touch-target px-4 py-2 rounded-btn border border-ink/15 text-xs font-semibold text-ink disabled:opacity-40 disabled:cursor-not-allowed hover:bg-sand/20 cursor-pointer flex items-center gap-1.5"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" /> Previous
                   </button>
@@ -692,7 +710,7 @@ export const InvestLabScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleNextQuestion}
-                    className="px-5 py-2 rounded-btn bg-ink text-paper text-xs font-bold hover:bg-ink/90 cursor-pointer flex items-center gap-1.5 shadow-xs"
+                    className="touch-target px-5 py-2 rounded-btn bg-ink text-paper text-xs font-bold hover:bg-ink/90 cursor-pointer flex items-center gap-1.5 shadow-xs"
                   >
                     {currentQuestionIndex === RISK_QUIZ_QUESTIONS.length - 1 ? (
                       <>Complete & View Band <Sparkles className="w-3.5 h-3.5" /></>
@@ -724,7 +742,7 @@ export const InvestLabScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleRetakeQuiz}
-                    className="px-4 py-1.5 rounded-btn bg-paper border border-ink/20 text-ink text-xs font-bold hover:bg-sand/30 cursor-pointer self-start sm:self-auto"
+                    className="touch-target px-4 py-2 rounded-btn bg-paper border border-ink/20 text-ink text-xs font-bold hover:bg-sand/30 cursor-pointer self-start sm:self-auto"
                   >
                     {hasCompletedQuiz ? 'Retake 6-Question Quiz' : 'Take 6-Question Quiz'}
                   </button>
@@ -770,6 +788,14 @@ export const InvestLabScreen: React.FC = () => {
                   Calculated by <code className="font-mono text-[11px]">engine.allocationFor</code> based on your risk band and time horizon.
                 </p>
               </div>
+            </div>
+
+            {/* SEBI Compliance On-Screen Callout */}
+            <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-ink/85 flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+              <span>
+                Educational information only. Not investment advice. PennyPath is not a SEBI-registered investment adviser. Past returns don't guarantee future returns. Consult a registered adviser.
+              </span>
             </div>
 
             {/* Allocation Controls */}
@@ -836,8 +862,9 @@ export const InvestLabScreen: React.FC = () => {
                 </div>
                 <div className="h-48 w-full" aria-hidden="true">
                   <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
+                    <PieChart accessibilityLayer={false}>
                       <Pie
+                        rootTabIndex={-1}
                         data={donutData}
                         cx="50%"
                         cy="50%"
@@ -860,7 +887,12 @@ export const InvestLabScreen: React.FC = () => {
               </div>
 
               {/* Table of Asset Classes */}
-              <div className="lg:col-span-8 overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Asset allocation breakdown table"
+                className="lg:col-span-8 overflow-x-auto"
+              >
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-ink/15 text-[11px] font-bold uppercase tracking-wider text-ink/70">
@@ -954,6 +986,14 @@ export const InvestLabScreen: React.FC = () => {
             <p className="text-xs text-ink/70 bg-sand/20 p-2.5 rounded-btn border border-ink/10">
               <strong>Historical Context (AMFI Data):</strong> Broad Indian equity indices have historically compounded between 10%–13% over 10+ year horizons, while debt funds typically range 6%–7%. Your chosen rate is an <strong>educational assumption, not a promise or guarantee</strong>.
             </p>
+
+            {/* SEBI Compliance On-Screen Callout */}
+            <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-ink/85 flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+              <span>
+                Educational information only. Not investment advice. PennyPath is not a SEBI-registered investment adviser. Past returns don't guarantee future returns. Consult a registered adviser.
+              </span>
+            </div>
 
             {/* Sliders Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-1">
@@ -1049,7 +1089,7 @@ export const InvestLabScreen: React.FC = () => {
 
               <div className="p-3 rounded-btn bg-sand/20 border border-ink/10">
                 <span className="text-[11px] font-semibold text-ink/70 block uppercase tracking-wider">
-                  Projected Value
+                  Projected Value (estimate)
                 </span>
                 <div className="font-fraunces font-bold text-lg text-emerald-800 mt-0.5">
                   {formatINR(finalYearData.projected)}
@@ -1078,7 +1118,7 @@ export const InvestLabScreen: React.FC = () => {
                 <div className="font-fraunces font-bold text-lg text-amber-900 mt-0.5">
                   -{formatINR(delayOpportunityCost)}
                 </div>
-                <span className="text-[10px] text-amber-800/80">
+                <span className="text-[10px] text-amber-900 font-medium">
                   Starting 5 years later
                 </span>
               </div>
@@ -1095,7 +1135,7 @@ export const InvestLabScreen: React.FC = () => {
               </div>
               <div className="h-64 w-full" aria-hidden="true">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={growthChartData} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
+                  <LineChart accessibilityLayer={false} data={growthChartData} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e0dcd3" />
                     <XAxis dataKey="label" stroke="#333" fontSize={11} />
                     <YAxis
@@ -1191,8 +1231,9 @@ export const InvestLabScreen: React.FC = () => {
                   type="button"
                   onClick={loadMarketData}
                   disabled={isRefreshingMarket}
-                  className="p-1.5 rounded-btn bg-sand/30 hover:bg-sand/60 text-ink border border-ink/15 text-xs cursor-pointer disabled:opacity-50"
+                  className="touch-target p-2 rounded-btn bg-sand/30 hover:bg-sand/60 text-ink border border-ink/15 text-xs cursor-pointer disabled:opacity-50"
                   title="Refresh live NAVs"
+                  aria-label="Refresh live NAVs"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingMarket ? 'animate-spin' : ''}`} />
                 </button>
@@ -1251,10 +1292,10 @@ export const InvestLabScreen: React.FC = () => {
                         <span
                           className={`font-bold ${
                             fund.trailingReturn1Y === null
-                              ? 'text-ink/50'
+                              ? 'text-ink/70'
                               : fund.trailingReturn1Y >= 0
-                              ? 'text-emerald-700'
-                              : 'text-rose-700'
+                              ? 'text-emerald-800'
+                              : 'text-rose-800'
                           }`}
                         >
                           {fund.trailingReturn1Y !== null
@@ -1267,10 +1308,10 @@ export const InvestLabScreen: React.FC = () => {
                         <span
                           className={`font-bold ${
                             fund.trailingReturn3Y === null
-                              ? 'text-ink/50'
+                              ? 'text-ink/70'
                               : fund.trailingReturn3Y >= 0
-                              ? 'text-emerald-700'
-                              : 'text-rose-700'
+                              ? 'text-emerald-800'
+                              : 'text-rose-800'
                           }`}
                         >
                           {fund.trailingReturn3Y !== null
@@ -1298,7 +1339,7 @@ export const InvestLabScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={loadMarketData}
-                  className="px-4 py-1.5 rounded-btn bg-ink text-paper text-xs font-bold hover:bg-ink/90 cursor-pointer"
+                  className="touch-target px-4 py-2 rounded-btn bg-ink text-paper text-xs font-bold hover:bg-ink/90 cursor-pointer"
                 >
                   Retry Connection
                 </button>

@@ -74,8 +74,48 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
     return <CardErrorState onRetry={onRetry} message={error} />;
   }
 
-  if (!data) {
-    return <CardEmptyState message={t('common.empty')} />;
+  if (!data || data.isEmpty) {
+    return (
+      <article
+        className="bg-paper border border-ink/15 rounded-card p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+        aria-label={t('health.title')}
+      >
+        <div>
+          {/* Header */}
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ink/70 uppercase">
+              <Activity className="w-4 h-4 text-ink" />
+              <span>{t('health.title')}</span>
+            </div>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-sand/30 text-ink/60 border border-ink/10">
+              {t('health.not_started', 'Not Started')}
+            </span>
+          </div>
+
+          <div className="py-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-sand/30 border border-ink/15 flex items-center justify-center mx-auto mb-3 text-ink/70">
+              <Activity className="w-6 h-6" />
+            </div>
+            <h2 className="text-base font-bold font-fraunces text-ink mb-1">
+              {t('health.empty_title', 'Add a few entries to see your score')}
+            </h2>
+            <p className="text-xs text-ink/70 max-w-xs mx-auto leading-relaxed">
+              {t('health.empty_desc', 'Set up category caps and log your daily expenses to track your savings rate, envelope discipline, emergency cushion, and bill punctuality.')}
+            </p>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-ink/10">
+          <Link
+            to="/plan"
+            className="touch-target w-full py-2 px-3 rounded-btn bg-ink text-paper text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-ink/90 transition-colors shadow-2xs"
+          >
+            <span>{t('health.empty_cta', 'Set Up Budget Plan')}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </article>
+    );
   }
 
   // Ring geometry
@@ -83,11 +123,11 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (circumference * animatedScore) / 100;
 
-  // Color by health status
+  // Color by health status (high-contrast foregrounds >= 4.5:1 on #EFE8DF paper)
   const getScoreColor = (score: number) => {
-    if (score >= 75) return '#0F414A'; // ink
-    if (score >= 50) return '#C29D74'; // sand-dark / amber
-    return '#7F0303'; // accent maroon
+    if (score >= 75) return '#0F414A'; // ink (9.21:1)
+    if (score >= 50) return '#7C4D0E'; // deep amber-ochre (5.91:1)
+    return '#7F0303'; // accent maroon (9.01:1)
   };
 
   const getSubBarBg = (status: 'good' | 'warning' | 'alert') => {
@@ -109,6 +149,9 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
           <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ink/70 uppercase">
             <Activity className="w-4 h-4 text-ink" />
             <span>{t('health.title')}</span>
+            <span className="text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-sand/40 text-ink/70 border border-ink/10 lowercase">
+              (estimate)
+            </span>
           </div>
 
           <span
@@ -160,8 +203,8 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
               <span className="text-2xl font-bold font-fraunces text-ink leading-none">
                 {animatedScore}
               </span>
-              <span className="text-[10px] text-ink/60 font-semibold uppercase mt-0.5">
-                / 100
+              <span className="text-[9px] text-ink/60 font-semibold uppercase mt-0.5">
+                / 100 • estimate
               </span>
             </div>
           </div>
@@ -170,13 +213,13 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
           <div className="min-w-0 flex-1">
             <h2 className="text-base sm:text-lg font-bold font-fraunces text-ink">
               {data.score >= 75
-                ? 'Strong Financial Trajectory'
+                ? t('health.trajectory_strong', 'Strong Financial Trajectory')
                 : data.score >= 50
-                ? 'Moderate Financial Balance'
-                : 'Needs Rebalancing'}
+                ? t('health.trajectory_moderate', 'Moderate Financial Balance')
+                : t('health.trajectory_rebalance', 'Needs Rebalancing')}
             </h2>
             <p className="text-xs text-ink/75 mt-0.5">
-              Based on savings rate, envelope discipline, goal buffer, and upcoming dues.
+              {t('health.summary_caption', 'Based on savings rate, envelope discipline, goal buffer, and upcoming dues.')}
             </p>
           </div>
         </div>
@@ -184,9 +227,14 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
         {/* Four Sub-bars */}
         <div className="mt-3 space-y-2.5 pt-3 border-t border-ink/10">
           {data.subBars.map((bar) => (
-            <div key={bar.key} className="text-xs">
+            <div key={bar.key} className="text-xs" title={bar.tooltip}>
               <div className="flex items-center justify-between font-medium text-ink/80 mb-1">
-                <span>{t(bar.labelKey)}</span>
+                <span className="flex items-center gap-1">
+                  <span>{t(bar.labelKey)}</span>
+                  {bar.tooltip && (
+                    <span className="cursor-help text-ink/40 text-[10px]" title={bar.tooltip}>ⓘ</span>
+                  )}
+                </span>
                 <span className="font-semibold text-ink font-mono tabular-nums">{bar.displayValue}</span>
               </div>
               <div
@@ -204,6 +252,17 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
                   style={{ width: `${Math.min(100, Math.max(4, bar.score))}%` }}
                 />
               </div>
+              {bar.reason && (
+                <div className="flex items-center gap-1.5 text-[11px] text-accent font-medium mt-1">
+                  <span className="font-semibold">{bar.reason}</span>
+                  {bar.actionTip && (
+                    <>
+                      <span className="text-ink/30">•</span>
+                      <span className="text-ink/80">{bar.actionTip}</span>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -218,13 +277,13 @@ export const FinancialHealthScoreCard: React.FC<FinancialHealthScoreCardProps> =
           </p>
         </div>
 
-        <a
-          href="/insights/health"
+        <Link
+          to="/insights/health"
           className="touch-target w-full py-2 px-3 rounded-btn bg-paper border border-ink/20 hover:border-ink hover:bg-sand/30 text-xs font-semibold text-ink flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
         >
-          <span>View Health Score Breakdown & +10 Pts Guide</span>
+          <span>{t('health.view_breakdown', 'View Health Score Breakdown & +10 Pts Guide')}</span>
           <ArrowRight className="w-3.5 h-3.5 text-accent" />
-        </a>
+        </Link>
       </div>
     </article>
   );

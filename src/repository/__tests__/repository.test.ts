@@ -8,14 +8,14 @@ describe('LocalSeededRepository (Offline & Demo Mode)', () => {
     repo = new LocalSeededRepository();
   });
 
-  it('correctly seeds Rohan (Earner) demo data with 60 days transactions and mid-month state', async () => {
-    const profile = await repo.seedPersona('rohan');
-    expect(profile.name).toBe('Rohan Sharma');
+  it('correctly seeds Arjun (Earner) demo data with 60 days transactions and mid-month state', async () => {
+    const profile = await repo.seedPersona('arjun');
+    expect(profile.name).toBe('Arjun Sharma');
     expect(profile.mode).toBe('earner');
     expect(profile.monthlyIncome).toBe(38000);
 
     expect(repo.isDemoMode()).toBe(true);
-    expect(repo.getDemoPersona()).toBe('rohan');
+    expect(repo.getDemoPersona()).toBe('arjun');
 
     // Obligations
     const obligations = await repo.getObligations();
@@ -73,7 +73,7 @@ describe('LocalSeededRepository (Offline & Demo Mode)', () => {
   });
 
   it('exitDemo resets state completely and exits demo mode', async () => {
-    await repo.seedPersona('rohan');
+    await repo.seedPersona('arjun');
     expect(repo.isDemoMode()).toBe(true);
 
     await repo.exitDemo();

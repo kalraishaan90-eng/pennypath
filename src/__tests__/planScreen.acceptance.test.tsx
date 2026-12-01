@@ -17,13 +17,13 @@ describe('PLAN SCREEN ACCEPTANCE TEST SUITE ("Earn 50k, save 20k")', () => {
   beforeEach(async () => {
     localStorage.clear();
     await repository.resetSeedData('earner');
-    await repository.seedPersona('rohan');
+    await repository.seedPersona('arjun');
   });
 
   // --------------------------------------------------------------------------
-  // Criterion 1: Rohan scenario (50k / 20k / 18k) -> D=12k & caps sum == 12k
+  // Criterion 1: Arjun scenario (50k / 20k / 18k) -> D=12k & caps sum == 12k
   // --------------------------------------------------------------------------
-  it('Rohan scenario (50,000 / 20,000 / 18,000) yields D=12,000 and caps sum exactly 12,000', async () => {
+  it('Arjun scenario (50,000 / 20,000 / 18,000) yields D=12,000 and caps sum exactly 12,000', async () => {
     // 1. Direct engine verification
     const engineResult = financeBuildPlan({
       income: 50000,
@@ -220,7 +220,7 @@ describe('PLAN SCREEN ACCEPTANCE TEST SUITE ("Earn 50k, save 20k")', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /Obligations Manager/i })).toBeInTheDocument();
-      // Bike EMI from Rohan seed data
+      // Bike EMI from Arjun seed data
       expect(screen.getByText(/Bike/i)).toBeInTheDocument();
       expect(screen.getByText(/22 months left/i)).toBeInTheDocument();
     });

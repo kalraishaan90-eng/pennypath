@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PennyPath: Complete Platform Architecture, System Design & Technical Specification</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+
+  @page {
+    size: A4;
+    margin: 18mm 16mm 18mm 16mm;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: #1e293b;
+    background-color: #ffffff;
+    line-height: 1.6;
+    font-size: 9.5pt;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Cover Page */
+  .cover-page {
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 92vh;
+    padding: 24px 28px;
+    border: 3px solid #0F414A;
+    background: #FCFAF7;
+    position: relative;
+    box-shadow: inset 0 0 0 1px #D8BA98;
+  }
+
+  .cover-header {
+    border-bottom: 2px solid #7F0303;
+    padding-bottom: 16px;
+  }
+
+  .cover-badges {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 3px;
+  }
+
+  .badge-maroon {
+    background-color: #7F0303;
+    color: #ffffff;
+  }
+
+  .badge-teal {
+    background-color: #0F414A;
+    color: #ffffff;
+  }
+
+  .badge-sand {
+    background-color: #D8BA98;
+    color: #0F414A;
+  }
+
+  .cover-title {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 28pt;
+    font-weight: 700;
+    color: #0F414A;
+    line-height: 1.15;
+    margin: 12px 0 6px 0;
+  }
+
+  .cover-subtitle {
+    font-family: 'Inter', sans-serif;
+    font-size: 11pt;
+    color: #7F0303;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0 0 16px 0;
+  }
+
+  .cover-description {
+    font-size: 9.5pt;
+    color: #475569;
+    line-height: 1.6;
+    margin-top: 14px;
+    max-width: 90%;
+  }
+
+  .cover-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    background: #ffffff;
+    border: 1px solid #D8BA98;
+    border-radius: 6px;
+    padding: 16px 20px;
+    margin: 24px 0;
+  }
+
+  .meta-item {
+    font-size: 8.5pt;
+  }
+
+  .meta-label {
+    color: #64748b;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .meta-value {
+    color: #0F414A;
+    font-weight: 600;
+  }
+
+  .cover-footer {
+    border-top: 1px solid #D8BA98;
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8pt;
+    color: #64748b;
+  }
+
+  /* Typography & Section Styles */
+  h1, h2, h3, h4 {
+    font-family: 'Fraunces', Georgia, serif;
+    color: #0F414A;
+    margin-top: 1.6em;
+    margin-bottom: 0.5em;
+    line-height: 1.25;
+    page-break-after: avoid;
+  }
+
+  h1 {
+    font-size: 20pt;
+    font-weight: 700;
+    color: #0F414A;
+    border-bottom: 2.5px solid #0F414A;
+    padding-bottom: 6px;
+    margin-top: 0;
+  }
+
+  h2 {
+    font-size: 14pt;
+    font-weight: 600;
+    border-bottom: 1.5px solid #D8BA98;
+    padding-bottom: 4px;
+    margin-top: 1.8em;
+    color: #0F414A;
+  }
+
+  h3 {
+    font-size: 11.5pt;
+    font-weight: 600;
+    color: #7F0303;
+  }
+
+  h4 {
+    font-size: 10pt;
+    font-weight: 600;
+    color: #0F414A;
+  }
+
+  p, li {
+    font-size: 9pt;
+    color: #334155;
+    line-height: 1.6;
+  }
+
+  blockquote {
+    margin: 1.2em 0;
+    padding: 10px 16px;
+    background-color: #F8F5F0;
+    border-left: 4px solid #7F0303;
+    border-radius: 4px;
+    color: #0F414A;
+    page-break-inside: avoid;
+  }
+
+  blockquote p {
+    margin: 0.3em 0;
+    color: #0F414A;
+    font-size: 8.5pt;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2em 0;
+    font-size: 8pt;
+    page-break-inside: avoid;
+    background: #ffffff;
+  }
+
+  th, td {
+    padding: 7px 10px;
+    text-align: left;
+    border: 1px solid #cbd5e1;
+    vertical-align: top;
+  }
+
+  th {
+    background-color: #0F414A;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 8pt;
+    letter-spacing: 0.02em;
+  }
+
+  tr:nth-child(even) {
+    background-color: #FBF9F6;
+  }
+
+  pre {
+    background-color: #0F2027;
+    color: #f1f5f9;
+    padding: 12px 14px;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
+    font-size: 7.5pt;
+    line-height: 1.45;
+    border: 1px solid #1e3a47;
+    margin: 1em 0;
+    page-break-inside: avoid;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
+    font-size: 8pt;
+  }
+
+  p code, li code {
+    background-color: #F1ECE4;
+    color: #7F0303;
+    padding: 1.5px 4.5px;
+    border-radius: 3px;
+    font-size: 8pt;
+    font-weight: 500;
+  }
+
+  .math-card {
+    background-color: #F6F3EE;
+    border: 1px solid #D8BA98;
+    border-left: 4px solid #0F414A;
+    padding: 10px 14px;
+    margin: 1.1em 0;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5pt;
+    color: #0F414A;
+    page-break-inside: avoid;
+    word-break: break-word;
+  }
+
+  .inline-math {
+    background-color: #F1ECE4;
+    color: #0F414A;
+    font-weight: 600;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid #E2D9CD;
+    margin: 2em 0;
+  }
+
+  ul, ol {
+    padding-left: 20px;
+    margin: 0.6em 0;
+  }
+
+  li {
+    margin-bottom: 0.3em;
+  }
+
+  .awning-bar {
+    height: 6px;
+    background: repeating-linear-gradient(
+      -45deg,
+      #7F0303,
+      #7F0303 10px,
+      #EFE8DF 10px,
+      #EFE8DF 20px
+    );
+    margin-bottom: 16px;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Cover Page -->
+  <div class="cover-page">
+    <div class="cover-header">
+      <div class="awning-bar"></div>
+      <div class="cover-badges">
+        <span class="badge badge-maroon">Official Platform Dossier</span>
+        <span class="badge badge-teal">Production PWA 1.0.0</span>
+        <span class="badge badge-sand">Bharat Edition</span>
+      </div>
+      <div class="cover-title">PennyPath</div>
+      <div class="cover-subtitle">The Privacy-First, 100% Offline Personal Finance & Envelope Budgeting Platform Built for Bharat</div>
+      <div class="cover-description">
+        Comprehensive platform architecture, systems engineering design, mathematical algorithms, investor critique scorecard, and developer reference guide.
+      </div>
+    </div>
+
+    <div class="cover-meta-grid">
+      <div class="meta-item">
+        <div class="meta-label">Target Architecture</div>
+        <div class="meta-value">Offline-First PWA (React 19 + TypeScript 5.8)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Primary Geographic Focus</div>
+        <div class="meta-value">India (Bharat Tier-1/2/3 & Regional Earners)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Data Privacy Paradigm</div>
+        <div class="meta-value">100% Local Sandboxed Persistence (Zero Telemetry)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Localization</div>
+        <div class="meta-value">English & Hindi (हिंदी) with Devanagari Engine</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Test Automation</div>
+        <div class="meta-value">Vitest + React Testing Library + JSDOM (230+ Tests)</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Evaluation Status</div>
+        <div class="meta-value">Institutional FinTech Review Complete</div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <div>Repository: <code>d:\PennyPath</code></div>
+      <div>Confidential & Proprietary • Bharat FinTech Initiative</div>
+    </div>
+  </div>
+
+  <!-- Document Body -->
+  <div class="document-content">
+    <h1 id="pennypath-complete-platform-architecture-system-design-technical-specification">PennyPath: Complete Platform Architecture, System Design &amp; Technical Specification</h1>
+<blockquote>
+<p><strong>Tagline:</strong> The Privacy-First, 100% Offline Personal Finance &amp; Envelope Budgeting Platform Built for Bharat.<br />
+<strong>Edition:</strong> Bharat Edition (English &amp; हिंदी)<br />
+<strong>Repository:</strong> <code>d:\\PennyPath</code><br />
+<strong>Version:</strong> 1.0.0 (Production / Offline PWA)<br />
+<strong>Target Audiences:</strong> Students, First-Job Earners, and Multi-Member Indian Households  </p>
+</blockquote>
+<hr />
+<h2 id="table-of-contents">Table of Contents</h2>
+<ol>
+<li><a href="#1-executive-summary--strategic-vision">Executive Summary &amp; Strategic Vision</a></li>
+<li><a href="#2-the-problem-space-why-western-budgeting-fails-in-bharat">The Problem Space: Why Western Budgeting Fails in Bharat</a></li>
+<li><a href="#3-target-personas--real-world-case-studies">Target Personas &amp; Real-World Case Studies</a></li>
+<li><a href="#4-in-depth-feature-architecture--functional-deep-dive">In-Depth Feature Architecture &amp; Functional Deep Dive</a></li>
+<li>4.1 <a href="#41-the-safe-to-spend-today-daily-allowance-engine">The "Safe-to-Spend Today" Daily Allowance Engine</a></li>
+<li>4.2 <a href="#42-cultural-envelope-budgeting-system">Cultural Envelope Budgeting System</a></li>
+<li>4.3 <a href="#43-fixed-obligations--due-reminders-hub">Fixed Obligations &amp; Due Reminders Hub</a></li>
+<li>4.4 <a href="#44-financial-planning--what-if-simulation-sandbox">Financial Planning &amp; "What-If" Simulation Sandbox</a></li>
+<li>4.5 <a href="#45-calculators-suite">Calculators Suite</a></li>
+<li>4.6 <a href="#46-investment-lab--sebi-compliant-asset-allocator">Investment Lab &amp; SEBI-Compliant Asset Allocator</a></li>
+<li>4.7 <a href="#47-bite-sized-financial-literacy-micro-lessons">Bite-Sized Financial Literacy Micro-Lessons</a></li>
+<li>4.8 <a href="#48-offline-upi-payment--transaction-simulator">Offline UPI Payment &amp; Transaction Simulator</a></li>
+<li>4.9 <a href="#49-financial-health-scorecard">Financial Health Scorecard</a></li>
+<li>4.10 <a href="#410-pitch-mode--investor-walkthrough-suite">Pitch Mode &amp; Investor Walkthrough Suite</a></li>
+<li><a href="#5-technical-architecture--system-design">Technical Architecture &amp; System Design</a></li>
+<li>5.1 <a href="#51-architectural-overview--layering">Architectural Overview &amp; Layering</a></li>
+<li>5.2 <a href="#52-frontend-layer--ui-components">Frontend Layer &amp; UI Components</a></li>
+<li>5.3 <a href="#53-the-passbook-design-system--color-palette">The Passbook Design System &amp; Color Palette</a></li>
+<li>5.4 <a href="#54-state-management--context-controllers">State Management &amp; Context Controllers</a></li>
+<li>5.5 <a href="#55-pure-mathematical-engine-layer">Pure Mathematical Engine Layer</a></li>
+<li>5.6 <a href="#56-storage--persistence-architecture">Storage &amp; Persistence Architecture</a></li>
+<li>5.7 <a href="#57-progressive-web-app-pwa--offline-capabilities">Progressive Web App (PWA) &amp; Offline Capabilities</a></li>
+<li><a href="#6-complete-directory-structure--codebase-map">Complete Directory Structure &amp; Codebase Map</a></li>
+<li><a href="#7-mathematical-formulations--engineering-algorithms">Mathematical Formulations &amp; Engineering Algorithms</a></li>
+<li><a href="#8-quality-assurance-security--investor-due-diligence-audit">Quality Assurance, Security &amp; Investor Due Diligence Audit</a></li>
+<li>8.1 <a href="#81-investor-scorecard--evaluation-summary">Investor Scorecard &amp; Evaluation Summary</a></li>
+<li>8.2 <a href="#82-design-critique--visual-hierarchy">Design Critique &amp; Visual Hierarchy</a></li>
+<li>8.3 <a href="#83-wcag-21-aa-contrast-compliance-audit">WCAG 2.1 AA Contrast Compliance Audit</a></li>
+<li>8.4 <a href="#84-money-math-leakage-analysis">Money Math Leakage Analysis</a></li>
+<li>8.5 <a href="#85-internationalization--hindi-typography-audit">Internationalization &amp; Hindi Typography Audit</a></li>
+<li>8.6 <a href="#86-database-row-level-security-rls--multi-tenant-disconnect">Database Row Level Security (RLS) &amp; Multi-Tenant Disconnect</a></li>
+<li>8.7 <a href="#87-ranked-prioritized-engineering-fixes">Ranked Prioritized Engineering Fixes</a></li>
+<li>8.8 <a href="#88-automated-test-suite-vitest">Automated Test Suite (Vitest)</a></li>
+<li><a href="#9-development-verification--deployment-guide">Development, Verification &amp; Deployment Guide</a></li>
+</ol>
+<hr />
+<h2 id="1-executive-summary-strategic-vision">1. Executive Summary &amp; Strategic Vision</h2>
+<p><strong>PennyPath</strong> is an offline-first, privacy-by-design personal finance management Progressive Web App (PWA) crafted specifically for the Indian economic and cultural landscape. While conventional personal finance software is built around Western credit cards, automated cloud bank scraping, and rigid budgeting rules (such as the traditional 50/30/20 rule), PennyPath re-architects budgeting from first principles to reflect the realities of Indian earners, households, and students.</p>
+<h3 id="the-core-philosophy">The Core Philosophy</h3>
+<ol>
+<li><strong>100% Offline-First Architecture:</strong> Complete functionality in airplane mode or areas with intermittent internet. No mandatory server connection or remote account registration.</li>
+<li><strong>Zero Data Collection (Privacy First):</strong> Sensitive financial data—income, obligations, balances, bank tags, and transaction logs—remains strictly encrypted and persisted on the user's local device (using client-side repositories and storage engines). Remote cloud backup is opt-in via client-side Supabase credentials.</li>
+<li><strong>Indian Cultural Context (Bharat-Centric):</strong> Budget envelopes match actual Indian spending patterns: PG rent, college mess, street chai &amp; snacks, family ration, EMIs, chit fund contributions, and festive gold accumulation.</li>
+<li><strong>Actionable Financial Truth ("Safe to Spend Today"):</strong> Instead of burying the user under complex balance sheets, PennyPath distills monthly finances into an immediate, unmistakable daily discretionary spending allowance.</li>
+<li><strong>Educational &amp; Demystified:</strong> Transparent reducing-balance EMI calculators, inflation-adjusted SIP goal planning, SEBI-compliant asset allocation simulators, and bite-sized bilingual micro-lessons.</li>
+</ol>
+<hr />
+<h2 id="2-the-problem-space-why-western-budgeting-fails-in-bharat">2. The Problem Space: Why Western Budgeting Fails in Bharat</h2>
+<p>Most personal finance software is imported from North American and European paradigms, which leads to distinct failures in the Indian market:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Western Finance Paradigm</th>
+<th style="text-align: left;">Indian Financial Reality</th>
+<th style="text-align: left;">PennyPath Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>50/30/20 Rule</strong> (50% Needs, 30% Wants, 20% Savings)</td>
+<td style="text-align: left;">High fixed commitments (Rent, EMIs, supporting parents, school fees) routinely consume <strong>60% to 75%</strong> of take-home pay for early-career earners and tier-2 families.</td>
+<td style="text-align: left;"><strong>Adaptive Envelope Engine:</strong> Dynamically calculates true discretionary room (<code class="inline-math">D</code>) after honoring fixed obligations and prioritized savings targets.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Credit-Card &amp; Bank API Sync</strong> (Plaid, Open Banking)</td>
+<td style="text-align: left;">Fragmented UPI workflows, cash transactions, privacy reservations regarding giving third-party apps net-banking credentials, and frequent sync drops.</td>
+<td style="text-align: left;"><strong>Local-First &amp; Offline Ledger:</strong> Quick-add transactions, UPI payment simulation with merchant presets, and zero data leakage.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Flat Interest Assumptions</strong></td>
+<td style="text-align: left;">Misleading "flat rate" personal and consumer durable loan quotes from dealers that disguise actual effective interest rates.</td>
+<td style="text-align: left;"><strong>Reducing Balance Amortization Engine:</strong> Exposes exact monthly interest vs principal breakdown and true repayment costs.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Single-Currency, English Only</strong></td>
+<td style="text-align: left;">Hundreds of millions of regional earners and household managers make budget decisions in their native language.</td>
+<td style="text-align: left;"><strong>Bilingual Native Support:</strong> Instant toggle between English and Hindi (हिंदी), complete with Devanagari typography (<code>Noto Sans Devanagari</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Opaque Cloud Data Profiling</strong></td>
+<td style="text-align: left;">Users are wary of FinTech platforms harvesting transactional records for targeted credit card marketing and loan spam.</td>
+<td style="text-align: left;"><strong>Zero Cloud Telemetry by Default:</strong> All calculations and records run purely on-device in Web Workers and client memory.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-target-personas-real-world-case-studies">3. Target Personas &amp; Real-World Case Studies</h2>
+<p>PennyPath includes dedicated user modes and tailored demo experiences with ~60 days of pre-seeded, realistic Indian transactional history:</p>
+<div class="codehilite"><pre><span></span><code>                      ┌─────────────────────────────────────────┐
+                      │          PennyPath User Modes           │
+                      └─────────────────────────────────────────┘
+                                           │
+         ┌─────────────────────────────────┼────────────────────────────────┐
+         ▼                                 ▼                                ▼
+┌──────────────────┐             ┌───────────────────┐             ┌──────────────────┐
+│   Aarav Verma    │             │   Arjun Sharma    │             │   Meena Patel    │
+│  College Student │             │ First-Job Earner  │             │Household Manager │
+│  (₹12,000/month) │             │  (₹38,000/month)  │             │ (₹55,000/month)  │
+├──────────────────┤             ├───────────────────┤             ├──────────────────┤
+│• Pocket Money    │             │• Starter Salary   │             │• Family Income   │
+│• Hostel Mess     │             │• PG Rent &amp; Bills  │             │• Kirana &amp; Ration │
+│• Study Materials │             │• 2-Wheeler EMI    │             │• School Fees     │
+│• Chai &amp; Canteen  │             │• Weekend Socials  │             │• Chit Funds      │
+│• Exam Fee Buffer │             │• First Index SIP  │             │• Gold &amp; Savings  │
+└──────────────────┘             └───────────────────┘             └──────────────────┘
+</code></pre></div>
+
+<h3 id="1-the-engineering-student-aarav-verma-20-yrs-12000mo">1. The Engineering Student — <em>Aarav Verma (20 yrs, ₹12,000/mo)</em></h3>
+<ul>
+<li><strong>Financial Profile:</strong> Tier-2/3 origin studying in a metro/state engineering college. Survives on a monthly stipend/allowance.</li>
+<li><strong>Budget Structure:</strong></li>
+<li><em>Fixed Envelopes:</em> Hostel Mess dues (₹4,500), Semester Exam Fee reserve (₹1,000).</li>
+<li><em>Living Envelopes:</em> Chai, canteen &amp; samosa snacks (₹2,000), Study stationery &amp; photocopying (₹1,500), Local commute (₹1,000).</li>
+<li><em>Discretionary &amp; Buffer:</em> Weekend hangout &amp; emergency buffer (₹2,000).</li>
+<li><strong>Core Needs:</strong> Preventing mid-month dry spells, ensuring semester mess fees are protected, and understanding foundational money concepts before their first placement.</li>
+</ul>
+<h3 id="2-the-early-career-professional-arjun-sharma-24-yrs-38000mo">2. The Early Career Professional — <em>Arjun Sharma (24 yrs, ₹38,000/mo)</em></h3>
+<ul>
+<li><strong>Financial Profile:</strong> First software engineering job in Bengaluru. Facing rapid lifestyle escalation and peer pressure.</li>
+<li><strong>Budget Structure:</strong></li>
+<li><em>Fixed Envelopes:</em> PG Accommodation Rent &amp; WiFi (₹14,000), Two-wheeler loan EMI (₹4,200), Mobile &amp; Utility bills (₹1,500).</li>
+<li><em>Living Envelopes:</em> Groceries &amp; food delivery (₹4,000), Fuel &amp; commute (₹2,500), Chai &amp; work lunches (₹2,000).</li>
+<li><em>Discretionary &amp; Savings:</em> Weekend social dining (₹3,500), Emergency cushion reserve (₹2,500), First Nifty 50 Index Fund SIP (₹3,800).</li>
+<li><strong>Core Needs:</strong> Gaining control over daily impulse spending, budgeting for unavoidable EMIs, building a 3-month emergency cushion, and initiating disciplined monthly SIPs.</li>
+</ul>
+<h3 id="3-the-household-finance-manager-meena-patel-38-yrs-55000mo">3. The Household Finance Manager — <em>Meena Patel (38 yrs, ₹55,000/mo)</em></h3>
+<ul>
+<li><strong>Financial Profile:</strong> Managing pooled household finances for a family of four in Ahmedabad. Balancing multiple family expense schedules.</li>
+<li><strong>Budget Structure:</strong></li>
+<li><em>Fixed Envelopes:</em> Kirana grocery ration (₹16,000), Children's school fees &amp; tuition (₹12,000), Electricity, gas &amp; maintenance (₹5,500), Domestic support (₹4,000).</li>
+<li><em>Informal &amp; Culture Envelopes:</em> Monthly neighborhood chit fund / <em>kameti</em> contribution (₹7,500), Festive gold accumulation reserve (₹5,000).</li>
+<li><em>Emergency &amp; Buffer:</em> Family medical reserve &amp; contingency (₹5,000).</li>
+<li><strong>Core Needs:</strong> Tracking recurring payment deadlines across family members, forecasting festival expenses (Diwali / wedding season), and safeguarding family emergency reserves.</li>
+</ul>
+<hr />
+<h2 id="4-in-depth-feature-architecture-functional-deep-dive">4. In-Depth Feature Architecture &amp; Functional Deep Dive</h2>
+<h3 id="41-the-safe-to-spend-today-daily-allowance-engine">4.1. The "Safe-to-Spend Today" Daily Allowance Engine</h3>
+<p>The focal point of PennyPath's home dashboard is the <strong>Hero Safe-to-Spend Card</strong>. Rather than requiring mental arithmetic, PennyPath continuously calculates the user's unencumbered daily liquidity.</p>
+<h4 id="mathematical-formulation">Mathematical Formulation:</h4>
+<div class="math-card"><div class="math-formula">\text{Discretionary Surplus } (D) = \text{Monthly Income} - \sum \text{Fixed Obligations} - \sum \text{Priority Savings Targets}</div></div>
+
+<div class="math-card"><div class="math-formula">\text{Daily Safe-to-Spend Allowance} = \frac{\max(0, D - \text{Spent Discretionary This Month})}{\text{Remaining Days in Month}}</div></div>
+
+<ul>
+<li><strong>Dynamic Run-Rate Tracking:</strong> Compares linear expected spending against actual cumulative daily burn.</li>
+<li><strong>Early-Warning Thresholds:</strong></li>
+<li><em>Normal state:</em> Green/Ink indicator when burn rate is sustainable.</li>
+<li><em>Tension state:</em> Amber indicator when daily run-rate exceeds the target velocity.</li>
+<li><em>Deficit state:</em> Maroon/Accent warning banner when discretionary funds drop to zero, prompting engine-guided adjustments.</li>
+</ul>
+<hr />
+<h3 id="42-cultural-envelope-budgeting-system">4.2. Cultural Envelope Budgeting System</h3>
+<p>PennyPath adapts the classic envelope budgeting methodology into modular digital envelopes tailored to Indian expense categories:</p>
+<ul>
+<li><strong>Fixed Obligation Envelopes:</strong></li>
+<li><code>Rent / PG Accommodation</code></li>
+<li><code>EMIs &amp; Loan Installments</code></li>
+<li><code>Chit Funds / Informal Committees</code></li>
+<li><code>Electricity, Gas, Water &amp; WiFi Bills</code></li>
+<li><code>Insurance Premiums (Life &amp; Health)</code></li>
+<li><strong>Living Expense Envelopes:</strong></li>
+<li><code>Ration &amp; Kirana (Groceries)</code></li>
+<li><code>Mess &amp; Hostel Canteen Fees</code></li>
+<li><code>Chai, Street Food &amp; Quick Bites</code></li>
+<li><code>Fuel, Metro &amp; Auto Commute</code></li>
+<li><code>Household Essentials &amp; Maintenance</code></li>
+<li><strong>Lifestyle &amp; Discretionary Envelopes:</strong></li>
+<li><code>Dining Out &amp; Weekend Socials</code></li>
+<li><code>OTT &amp; Mobile Recharges</code></li>
+<li><code>Shopping &amp; Clothing</code></li>
+<li><strong>Wealth &amp; Cushion Envelopes:</strong></li>
+<li><code>Emergency Safety Reserve</code></li>
+<li><code>Target Goal SIPs</code></li>
+<li><code>Festive Gold &amp; Jewellery Savings</code></li>
+</ul>
+<p>Each envelope features user-definable monthly caps, live progress indicators, quick-increment buttons (<code>+₹100</code>, <code>+₹500</code>), and real-time shortfall rebalancing.</p>
+<hr />
+<h3 id="43-fixed-obligations-due-reminders-hub">4.3. Fixed Obligations &amp; Due Reminders Hub</h3>
+<p>Never miss a recurring debt or bill deadline.<br />
+- <strong>Automated Amortization Sync:</strong> Obligations linked to loans maintain live remaining principal and tenure records.<br />
+- <strong>Proactive Notification Intervals:</strong> Automatic visual warnings displayed <strong>3 days</strong> and <strong>1 day</strong> prior to due dates.<br />
+- <strong>Snooze Flexibility:</strong> Postpone review by 1 or 3 days when cash inflows are delayed.<br />
+- <strong>Direct Settlement:</strong> One-tap action to mark an obligation as paid, which automatically generates a corresponding transaction in the expense ledger and rebalances mid-month cash flow.</p>
+<hr />
+<h3 id="44-financial-planning-what-if-simulation-sandbox">4.4. Financial Planning &amp; "What-If" Simulation Sandbox</h3>
+<p>When a user's projected expenses exceed their income, PennyPath avoids dead-ends with an active recommendation engine (<code>src/engine/budget.ts</code> and <code>src/components/plan/</code>):</p>
+<ol>
+<li><strong>Engine Recommended Remediations:</strong></li>
+<li><em>Adjust Savings Target:</em> Temporarily dials back goal contributions while safeguarding the baseline emergency fund.</li>
+<li><em>Trim Discretionary Envelopes:</em> Highlights non-essential envelopes running above standard thresholds.</li>
+<li><em>Extend Goal Timeline:</em> Recalculates monthly goal contributions across a longer horizon to alleviate short-term monthly pressure.</li>
+<li><strong>Local What-If Simulation Sandbox:</strong></li>
+<li>Sliders allow users to experiment with income revisions, budget reductions, or obligation prepayments.</li>
+<li>Simulations are isolated in memory and <strong>never mutate the active financial ledger</strong> until the user explicitly commits the plan.</li>
+</ol>
+<hr />
+<h3 id="45-calculators-suite">4.5. Calculators Suite</h3>
+<p>The Calculators suite provides mathematical transparency without internet connectivity:</p>
+<h4 id="1-reducing-balance-emi-calculator">1. Reducing Balance EMI Calculator</h4>
+<p>Implements standard banking diminishing balance interest calculations:</p>
+<div class="math-card"><div class="math-formula">E = P \times \frac{r(1 + r)^n}{(1 + r)^n - 1}</div></div>
+
+<ul>
+<li><code class="inline-math">E</code>: Equated Monthly Installment</li>
+<li><code class="inline-math">P</code>: Principal loan amount</li>
+<li><code class="inline-math">r</code>: Periodic monthly interest rate (<code class="inline-math">\text{Annual Rate} / 12 / 100</code>)</li>
+<li><code class="inline-math">n</code>: Tenure in months</li>
+</ul>
+<p><em>Features:</em> Interactive sliders, full month-by-month amortization schedule, total interest payable vs. principal ratio, and prepay simulation.</p>
+<h4 id="2-inflation-adjusted-goal-sip-calculator">2. Inflation-Adjusted Goal &amp; SIP Calculator</h4>
+<p>Computes exact monthly contributions required to reach future targets accounting for purchasing power erosion:</p>
+<div class="math-card"><div class="math-formula">\text{Future Value Adjusted } (\text{FV}_{\text{adj}}) = \text{Target Cost} \times (1 + i)^t</div></div>
+
+<div class="math-card"><div class="math-formula">\text{Monthly SIP} = \frac{\text{FV}_{\text{adj}}}{\left[\frac{(1 + r)^n - 1}{r}\right] \times (1 + r)}</div></div>
+
+<ul>
+<li><code class="inline-math">i</code>: Anticipated inflation rate (default: 6% Indian benchmark)</li>
+<li><code class="inline-math">t</code>: Duration in years</li>
+<li><code class="inline-math">r</code>: Monthly compounding expected yield</li>
+<li><code class="inline-math">n</code>: Total monthly intervals (<code class="inline-math">t \times 12</code>)</li>
+</ul>
+<h4 id="3-compound-wealth-lump-sum-vs-sip-simulator">3. Compound Wealth &amp; Lump Sum vs SIP Simulator</h4>
+<p>Compares regular disciplined SIP investments against one-time lump-sum deposits over 1 to 30 year horizons, demonstrating the long-term wealth multiplier of compounding.</p>
+<hr />
+<h3 id="46-investment-lab-sebi-compliant-asset-allocator">4.6. Investment Lab &amp; SEBI-Compliant Asset Allocator</h3>
+<p>A two-stage educational module designed to guide users into investing safely:</p>
+<ul>
+<li><strong>Gate 1: Emergency Fund Readiness Check:</strong></li>
+<li>Before permitting investment simulation, the engine inspects the user's emergency reserves.</li>
+<li>If liquid reserves do not cover <strong>3 to 6 months of mandatory living expenses</strong>, the user is urged to prioritize liquidity before taking market risks.</li>
+<li><strong>Gate 2: Asset Allocation Simulator:</strong></li>
+<li>Simulates portfolio distribution across asset classes:<ul>
+<li><strong>Equities (Index Funds / Large Cap)</strong> — Long-term capital growth.</li>
+<li><strong>Debt &amp; Fixed Income (PPF / FDs / Debt Funds)</strong> — Capital preservation and stability.</li>
+<li><strong>Liquid / Cash Equivalents</strong> — Immediate withdrawal buffers.</li>
+<li><strong>Sovereign Gold / Digital Gold</strong> — Inflation hedge and cultural wealth store.</li>
+</ul>
+</li>
+<li><em>Compliance Notice:</em> Fully educational simulator adhering to SEBI guidelines. PennyPath does <strong>not</strong> provide specific stock tips, intraday recommendations, or real-money brokerage execution.</li>
+</ul>
+<hr />
+<h3 id="47-bite-sized-financial-literacy-micro-lessons">4.7. Bite-Sized Financial Literacy Micro-Lessons</h3>
+<p>Short, engaging financial concepts designed to be consumed in <strong>90 seconds or less</strong>, supported by interactive quizzes:<br />
+- <strong>Topics Included:</strong><br />
+  1. <em>Needs vs Wants</em> (Adapting Maslow to Indian monthly budgets)<br />
+  2. <em>The 50/30/20 Rule Reality Check</em> (Why it fails in India and how to fix it)<br />
+  3. <em>The Emergency Fund Shield</em> (Calculating your exact 6-month survival number)<br />
+  4. <em>The EMI Deception</em> (How zero-cost EMIs bury hidden processing fees and GST)<br />
+  5. <em>Compound Interest Magic</em> (The power of starting at age 22 vs age 30)<br />
+  6. <em>SIP vs Lump Sum</em> (Navigating market volatility with Rupee Cost Averaging)<br />
+  7. <em>The Silent Thief: Inflation</em> (Why bank savings accounts lose purchasing power)<br />
+  8. <em>Risk vs Return Spectrum</em> (Evaluating financial instruments objectively)<br />
+  9. <em>The Bharat Financial Trio</em> (Balancing Gold, Fixed Deposits, and Mutual Funds)<br />
+  10. <em>Digital Scam &amp; Fraud Awareness</em> (Protecting UPI PINs, avoiding OTP traps)</p>
+<hr />
+<h3 id="48-offline-upi-payment-transaction-simulator">4.8. Offline UPI Payment &amp; Transaction Simulator</h3>
+<p>To enable realistic transaction workflows without exposing bank credentials, PennyPath features an internal UPI simulator (<code>src/services/upiService.ts</code> and <code>src/pages/UpiPaymentPage.tsx</code>):<br />
+- <strong>Preset Merchant Directory:</strong> Includes authentic local merchant presets (e.g., <em>Ramesh Kirana Store</em>, <em>Chai Point Kiosk</em>, <em>Sharma PG &amp; Rentals</em>, <em>Swiggy Instant</em>, <em>Airtel Broadband</em>).<br />
+- <strong>QR Code Simulation:</strong> Scan or select pre-configured merchant tags with automatic category mapping.<br />
+- <strong>Instant Ledger Booking:</strong> Completed simulated payments instantly book to the ledger, deduct from the corresponding envelope, and update the "Safe to Spend" dashboard metric.<br />
+- <strong>Full Cash / Card / UPI Mode Support:</strong> Tracks payment methods to give visibility into digital vs cash spending habits.</p>
+<hr />
+<h3 id="49-financial-health-scorecard">4.9. Financial Health Scorecard</h3>
+<p>A comprehensive index (0 to 100) assessing an individual's overall financial resilience across 4 core pillars:<br />
+1. <strong>Savings Rate Pillar (30%):</strong> Evaluates percentage of net income preserved (<code class="inline-math">&gt;20\%</code> = Excellent; <code class="inline-math">10\text{--}20\%</code> = Good; <code class="inline-math">&lt;10\%</code> = Needs Attention).<br />
+2. <strong>Budget Discipline Pillar (25%):</strong> Measures deviation from envelope caps and mid-month burn rate stability.<br />
+3. <strong>Emergency Cushion Pillar (25%):</strong> Assesses months of mandatory expenses safeguarded in emergency reserves.<br />
+4. <strong>Bills &amp; Debt Hygiene Pillar (20%):</strong> Tracks promptness of EMI and utility bill settlements with zero overdue penalties.</p>
+<hr />
+<h3 id="410-pitch-mode-investor-walkthrough-suite">4.10. Pitch Mode &amp; Investor Walkthrough Suite</h3>
+<p>PennyPath includes built-in presentation tooling for evaluations and pitches:<br />
+- Accessible directly via <code>/pitch</code> route.<br />
+- Activates a floating <strong>Demo Guide Panel</strong> (<code>src/components/pitch/DemoGuidePanel.tsx</code>).<br />
+- Offers quick 5-minute scripted walkthrough flows tailored for investors, evaluators, and product critiques.<br />
+- Persistent demo mode chip (<code>DemoChip.tsx</code>) with 1-click persona switching.</p>
+<hr />
+<h2 id="5-technical-architecture-system-design">5. Technical Architecture &amp; System Design</h2>
+<h3 id="51-architectural-overview-layering">5.1. Architectural Overview &amp; Layering</h3>
+<div class="codehilite"><pre><span></span><code><span class="err">┌────────────────────────────────────────────────────────────────────────┐</span>
+<span class="err">│</span><span class="w">                        </span><span class="n">PennyPath</span><span class="w"> </span><span class="n">Architecture</span><span class="w">                          </span><span class="err">│</span>
+<span class="err">└────────────────────────────────────────────────────────────────────────┘</span>
+
+<span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="n">USER</span><span class="w"> </span><span class="n">INTERFACE</span><span class="w"> </span><span class="n">LAYER</span><span class="w"> </span><span class="p">]</span>
+<span class="w"> </span><span class="err">┌──────────────────────────────────────────────────────────────────────┐</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">React</span><span class="w"> </span><span class="mh">19</span><span class="w">  </span><span class="err">•</span><span class="w">  </span><span class="n">TypeScript</span><span class="w"> </span><span class="mf">5.8</span><span class="w">  </span><span class="err">•</span><span class="w">  </span><span class="n">Vite</span><span class="w"> </span><span class="mh">6</span><span class="w">  </span><span class="err">•</span><span class="w">  </span><span class="n">TailwindCSS</span><span class="w"> </span><span class="mf">3.4</span><span class="w">          </span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">Lucide</span><span class="w"> </span><span class="n">React</span><span class="w"> </span><span class="p">(</span><span class="n">Icons</span><span class="p">)</span><span class="w">  </span><span class="err">•</span><span class="w">  </span><span class="n">Recharts</span><span class="w"> </span><span class="p">(</span><span class="n">Data</span><span class="w"> </span><span class="n">Viz</span><span class="p">)</span><span class="w">  </span><span class="err">•</span><span class="w">  </span><span class="n">Canvas</span><span class="w"> </span><span class="n">Confetti</span><span class="w">    </span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">i18next</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">react</span><span class="o">-</span><span class="n">i18next</span><span class="w"> </span><span class="p">(</span><span class="n">English</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Hindi</span><span class="p">)</span><span class="w">                           </span><span class="err">│</span>
+<span class="w"> </span><span class="err">└───────────────────────────────────┬──────────────────────────────────┘</span>
+<span class="w">                                     </span><span class="err">│</span>
+<span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="n">STATE</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">APPLICATION</span><span class="w"> </span><span class="n">CONTROLLERS</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="err">│</span>
+<span class="w"> </span><span class="err">┌───────────────────────────────────▼──────────────────────────────────┐</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">AppContext</span><span class="w">  </span><span class="err">•</span><span class="w">  </span><span class="n">AuthContext</span><span class="w"> </span><span class="p">(</span><span class="n">Demo</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">Local</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">Supabase</span><span class="p">)</span><span class="w">  </span><span class="err">•</span><span class="w">  </span><span class="n">PitchCtx</span><span class="w">   </span><span class="err">│</span>
+<span class="w"> </span><span class="err">└───────────────────────────────────┬──────────────────────────────────┘</span>
+<span class="w">                                     </span><span class="err">│</span>
+<span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="n">BUSINESS</span><span class="w"> </span><span class="n">LOGIC</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">FINANCIAL</span><span class="w"> </span><span class="n">ENGINES</span><span class="w"> </span><span class="p">(</span><span class="n">PURE</span><span class="w"> </span><span class="n">TS</span><span class="p">)</span><span class="w"> </span><span class="p">]</span>
+<span class="w"> </span><span class="err">┌───────────────────────────────────▼──────────────────────────────────┐</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">•</span><span class="w"> </span><span class="n">finance</span><span class="p">.</span><span class="n">ts</span><span class="w">        </span><span class="p">(</span><span class="n">Safe</span><span class="o">-</span><span class="n">to</span><span class="o">-</span><span class="n">Spend</span><span class="p">,</span><span class="w"> </span><span class="n">Cash</span><span class="w"> </span><span class="n">flow</span><span class="p">,</span><span class="w"> </span><span class="n">Health</span><span class="w"> </span><span class="n">scoring</span><span class="p">)</span><span class="w">      </span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">•</span><span class="w"> </span><span class="n">budget</span><span class="p">.</span><span class="n">ts</span><span class="w">         </span><span class="p">(</span><span class="n">Envelope</span><span class="w"> </span><span class="n">rules</span><span class="p">,</span><span class="w"> </span><span class="n">Allocations</span><span class="p">,</span><span class="w"> </span><span class="n">Indian</span><span class="w"> </span><span class="n">categories</span><span class="p">)</span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">•</span><span class="w"> </span><span class="n">homeEngine</span><span class="p">.</span><span class="n">ts</span><span class="w">     </span><span class="p">(</span><span class="n">Dashboard</span><span class="w"> </span><span class="n">aggregates</span><span class="p">,</span><span class="w"> </span><span class="n">Run</span><span class="o">-</span><span class="n">rate</span><span class="w"> </span><span class="n">pace</span><span class="p">)</span><span class="w">           </span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">•</span><span class="w"> </span><span class="n">calculators</span><span class="p">.</span><span class="n">ts</span><span class="w">    </span><span class="p">(</span><span class="n">EMI</span><span class="w"> </span><span class="n">Amortization</span><span class="p">,</span><span class="w"> </span><span class="n">Inflation</span><span class="w"> </span><span class="n">SIP</span><span class="p">,</span><span class="w"> </span><span class="n">Compound</span><span class="p">)</span><span class="w">     </span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">•</span><span class="w"> </span><span class="n">remindersEngine</span><span class="p">.</span><span class="n">ts</span><span class="p">(</span><span class="n">Due</span><span class="w"> </span><span class="n">dates</span><span class="p">,</span><span class="w"> </span><span class="mh">3</span><span class="o">-</span><span class="n">day</span><span class="o">/</span><span class="mh">1</span><span class="o">-</span><span class="n">day</span><span class="w"> </span><span class="n">alerts</span><span class="p">,</span><span class="w"> </span><span class="n">Snooze</span><span class="p">)</span><span class="w">         </span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="err">•</span><span class="w"> </span><span class="n">insightsEngine</span><span class="p">.</span><span class="n">ts</span><span class="w"> </span><span class="p">(</span><span class="n">Month</span><span class="o">-</span><span class="n">over</span><span class="o">-</span><span class="n">Month</span><span class="p">,</span><span class="w"> </span><span class="n">Category</span><span class="w"> </span><span class="n">breakdowns</span><span class="p">)</span><span class="w">         </span><span class="err">│</span>
+<span class="w"> </span><span class="err">└───────────────────────────────────┬──────────────────────────────────┘</span>
+<span class="w">                                     </span><span class="err">│</span>
+<span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="n">LOCAL</span><span class="o">-</span><span class="n">FIRST</span><span class="w"> </span><span class="n">DATA</span><span class="w"> </span><span class="n">PERSISTENCE</span><span class="w"> </span><span class="n">LAYER</span><span class="w"> </span><span class="p">]</span>
+<span class="w"> </span><span class="err">┌───────────────────────────────────▼──────────────────────────────────┐</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">LocalSeededRepository</span><span class="w"> </span><span class="p">(</span><span class="n">IndexedDB</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">LocalStorage</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">SeedData</span><span class="p">)</span><span class="w">         </span><span class="err">│</span>
+<span class="w"> </span><span class="err">│</span><span class="w">  </span><span class="n">Optional</span><span class="w"> </span><span class="n">Opt</span><span class="o">-</span><span class="nl">In:</span><span class="w"> </span><span class="n">Supabase</span><span class="w"> </span><span class="n">Cloud</span><span class="w"> </span><span class="n">Client</span><span class="w"> </span><span class="p">(</span><span class="n">Zero</span><span class="w"> </span><span class="n">secrets</span><span class="w"> </span><span class="n">on</span><span class="w"> </span><span class="n">client</span><span class="p">)</span><span class="w">     </span><span class="err">│</span>
+<span class="w"> </span><span class="err">└──────────────────────────────────────────────────────────────────────┘</span>
+</code></pre></div>
+
+<hr />
+<h3 id="52-frontend-layer-ui-components">5.2. Frontend Layer &amp; UI Components</h3>
+<ul>
+<li><strong>React 19 &amp; Strict TypeScript:</strong> Ensures maximum type-safety, rapid rendering, and deterministic component state.</li>
+<li><strong>Vite 6 Build System:</strong> Lightning-fast HMR and optimized tree-shaking producing minimal production bundles.</li>
+<li><strong>Recharts Integration:</strong> High-performance SVG charts customized for passbook-themed data visualization (spending pace, category breakdowns, amortization schedules).</li>
+<li><strong>Lucide React Icons:</strong> Clean, uniform financial and UI iconography.</li>
+<li><strong>i18next Bilingual Engine:</strong> Supports instantaneous real-time toggling between English and Hindi without full page reload.</li>
+</ul>
+<hr />
+<h3 id="53-the-passbook-design-system-color-palette">5.3. The Passbook Design System &amp; Color Palette</h3>
+<p>Inspired by classical Indian bank passbooks, the design system utilizes five foundational tokens:<br />
+- <strong><code>paper</code> (<code>#EFE8DF</code>):</strong> Warm, calming background reminiscent of ledger paper.<br />
+- <strong><code>ink</code> (<code>#0F414A</code>):</strong> Deep authoritative teal for headers, structural borders, and prominent figures.<br />
+- <strong><code>accent</code> (<code>#7F0303</code>):</strong> Heritage Indian maroon for critical alerts, deficits, and brand badges.<br />
+- <strong><code>sand</code> (<code>#D8BA98</code>):</strong> Warm sand for card borders, container outlines, and secondary metrics.<br />
+- <strong><code>sky</code> (<code>#96C0CE</code>):</strong> Soft sky-blue for informational callouts and active goal highlights.</p>
+<h4 id="typography-hierarchy">Typography Hierarchy:</h4>
+<ul>
+<li><strong><code>Fraunces</code>:</strong> Editorial serif typeface for prominent financial numbers and hero headers.</li>
+<li><strong><code>Inter</code>:</strong> Clean, highly legible sans-serif for UI labels, form controls, and tabular records.</li>
+<li><strong><code>Noto Sans Devanagari</code>:</strong> Specialized typeface for rendering Hindi strings with correct vowel matras and conjuncts.</li>
+</ul>
+<hr />
+<h3 id="54-state-management-context-controllers">5.4. State Management &amp; Context Controllers</h3>
+<ul>
+<li><strong><code>AppContext</code>:</strong> Global repository connection, active profile state, envelopes, obligations, and real-time ledger mutators.</li>
+<li><strong><code>AuthContext</code>:</strong> Manages operational modes: <code>demo</code> (pre-seeded personas), <code>local</code> (isolated on-device storage), and <code>cloud</code> (optional Supabase sync).</li>
+<li><strong><code>PitchContext</code>:</strong> Coordinates investor presentation timers, step-by-step feature highlights, and walkthrough tracking.</li>
+</ul>
+<hr />
+<h3 id="55-pure-mathematical-engine-layer">5.5. Pure Mathematical Engine Layer</h3>
+<p>All financial mathematics and business rules are completely segregated from React rendering components into pure TypeScript modules (<code>src/engine/</code>):<br />
+- <code>finance.ts</code>: Core Safe-to-Spend algorithm, monthly surplus, and 4-pillar health score.<br />
+- <code>budget.ts</code>: Envelope allocation, category taxonomy, and rebalancing recommendations.<br />
+- <code>homeEngine.ts</code>: Dashboard KPI rollups, run-rate velocity, and warning status evaluations.<br />
+- <code>calculators.ts</code>: Diminishing balance loan EMI formulas, amortization schedules, inflation-adjusted SIP compounding.<br />
+- <code>remindersEngine.ts</code>: Due date classification, 3-day and 1-day notification triggers, and calendar export logic.<br />
+- <code>insightsEngine.ts</code>: Month-over-month expenditure trends and categorical distribution.<br />
+- <code>currency.ts</code>: Standard Indian numbering formatting (Lakhs, Crores, ₹ symbol placement).</p>
+<hr />
+<h3 id="56-storage-persistence-architecture">5.6. Storage &amp; Persistence Architecture</h3>
+<ul>
+<li><strong><code>LocalSeededRepository</code>:</strong> Default client storage implementation utilizing browser <code>localStorage</code> and <code>IndexedDB</code>.</li>
+<li><strong>Pre-Seeded Dataset (<code>seedData.ts</code>):</strong> Includes ~60 days of realistic Indian transaction records across all three personas to provide rich analytics upon initial launch.</li>
+<li><strong>Optional Cloud Sync:</strong> Opt-in Supabase PostgreSQL integration allowing cross-device synchronization without storing client secrets or API master keys in code.</li>
+</ul>
+<hr />
+<h3 id="57-progressive-web-app-pwa-offline-capabilities">5.7. Progressive Web App (PWA) &amp; Offline Capabilities</h3>
+<p>Configured via <code>vite-plugin-pwa</code> with Workbox caching:<br />
+- Complete offline availability in airplane mode.<br />
+- Caching of all static web assets, compiled JS/CSS, web fonts (<code>@fontsource</code>), and SVG icons.<br />
+- Add-to-Home-Screen (A2HS) installation prompt with responsive mobile viewport support.</p>
+<hr />
+<h2 id="6-complete-directory-structure-codebase-map">6. Complete Directory Structure &amp; Codebase Map</h2>
+<div class="codehilite"><pre><span></span><code><span class="n">d</span><span class="p">:</span>\<span class="n">PennyPath</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">public</span><span class="o">/</span><span class="w">                     </span><span class="c1"># Static assets, web manifest, PWA icons</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">scripts</span><span class="o">/</span><span class="w">                    </span><span class="c1"># Build, migration, audit, and generation utilities</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">audit</span><span class="o">-</span><span class="n">keys</span><span class="o">.</span><span class="n">js</span><span class="w">           </span><span class="c1"># i18n translation key coverage checker</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">diff</span><span class="o">-</span><span class="n">i18n</span><span class="o">.</span><span class="n">js</span><span class="w">            </span><span class="c1"># Comparison utility for English vs Hindi keys</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">generate</span><span class="o">-</span><span class="n">i18n</span><span class="o">.</span><span class="n">js</span><span class="w">        </span><span class="c1"># Automated translation dictionary builder</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">generate_icons</span><span class="o">.</span><span class="n">py</span><span class="w">       </span><span class="c1"># PWA icon generator</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">generate_pdf</span><span class="o">.</span><span class="n">py</span><span class="w">         </span><span class="c1"># Platform documentation PDF compiler</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">test</span><span class="o">-</span><span class="n">migration</span><span class="o">.</span><span class="n">ts</span><span class="w">       </span><span class="c1"># Database migration test runner</span>
+<span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">test</span><span class="o">-</span><span class="n">rls</span><span class="o">.</span><span class="n">ts</span><span class="w">             </span><span class="c1"># Row Level Security tenant isolation verification</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">src</span><span class="o">/</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">auth</span><span class="o">/</span><span class="w">                   </span><span class="c1"># Authentication providers &amp; session state</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">AuthContext</span><span class="o">.</span><span class="n">tsx</span><span class="w">     </span><span class="c1"># Context handling Demo vs Authenticated sessions</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">supabase</span><span class="o">.</span><span class="n">ts</span><span class="w">         </span><span class="c1"># Supabase client instantiation</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">components</span><span class="o">/</span><span class="w">             </span><span class="c1"># Reusable UI component modules</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">common</span><span class="o">/</span><span class="w">             </span><span class="c1"># Skeletons, AwningStripe, PWAInstallBanner, Modals</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">home</span><span class="o">/</span><span class="w">               </span><span class="c1"># Dashboard cards (HeroSafeToSpend, CategoryCaps, SavingsTracker)</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">insights</span><span class="o">/</span><span class="w">           </span><span class="c1"># Analytics charts, month-over-month graphs</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">lessons</span><span class="o">/</span><span class="w">            </span><span class="c1"># Micro-lesson cards, interactive quiz UI</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">payment</span><span class="o">/</span><span class="w">            </span><span class="c1"># Offline UPI payment modal &amp; receipt cards</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">pitch</span><span class="o">/</span><span class="w">              </span><span class="c1"># 5-minute investor demo guide panel</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">plan</span><span class="o">/</span><span class="w">               </span><span class="c1"># Budget rebalancing &amp; What-If sandbox sliders</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">AuthModal</span><span class="o">.</span><span class="n">tsx</span><span class="w">       </span><span class="c1"># Local/Cloud login modal</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">BudgetScreen</span><span class="o">.</span><span class="n">tsx</span><span class="w">    </span><span class="c1"># Envelope management screen</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">CalculatorsScreen</span><span class="o">.</span><span class="n">tsx</span><span class="w"> </span><span class="c1"># EMI, SIP, Compound calculators</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">DemoChip</span><span class="o">.</span><span class="n">tsx</span><span class="w">        </span><span class="c1"># Persistent demo status chip</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">DemoPickerModal</span><span class="o">.</span><span class="n">tsx</span><span class="w"> </span><span class="c1"># Persona switch modal (Arjun/Meena/Aarav)</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">GoalsScreen</span><span class="o">.</span><span class="n">tsx</span><span class="w">     </span><span class="c1"># Financial goals progress screen</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">InvestLabScreen</span><span class="o">.</span><span class="n">tsx</span><span class="w"> </span><span class="c1"># Emergency fund gate &amp; asset allocation simulator</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">LandingPage</span><span class="o">.</span><span class="n">tsx</span><span class="w">     </span><span class="c1"># Initial landing view for first-time visitors</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">MicroLessonsScreen</span><span class="o">.</span><span class="n">tsx</span><span class="w"> </span><span class="c1"># Bite-sized finance lesson catalog</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">OnboardingWizard</span><span class="o">.</span><span class="n">tsx</span><span class="w"> </span><span class="c1"># Multi-step Indian user onboarding flow</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">RemindersScreen</span><span class="o">.</span><span class="n">tsx</span><span class="w"> </span><span class="c1"># Due dates, bills, and EMI alerts</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">context</span><span class="o">/</span><span class="w">                </span><span class="c1"># Global React context (AppContext, PitchContext)</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">data</span><span class="o">/</span><span class="w">                   </span><span class="c1"># Default category mappings and presets</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">engine</span><span class="o">/</span><span class="w">                 </span><span class="c1"># Pure mathematical &amp; business logic engines</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">budget</span><span class="o">.</span><span class="n">ts</span><span class="w">           </span><span class="c1"># Envelope definitions, user mode profiles</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">calculators</span><span class="o">.</span><span class="n">ts</span><span class="w">      </span><span class="c1"># EMI, SIP, and Compound growth formulas</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">currency</span><span class="o">.</span><span class="n">ts</span><span class="w">         </span><span class="c1"># Indian currency formatting (Lakhs, Crores, ₹)</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">finance</span><span class="o">.</span><span class="n">ts</span><span class="w">          </span><span class="c1"># Safe-to-spend, cash flow, health scoring</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">homeEngine</span><span class="o">.</span><span class="n">ts</span><span class="w">       </span><span class="c1"># Home dashboard computations</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">insightsEngine</span><span class="o">.</span><span class="n">ts</span><span class="w">   </span><span class="c1"># Spending analytics and run-rate projections</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">investGuidance</span><span class="o">.</span><span class="n">ts</span><span class="w">   </span><span class="c1"># Asset allocation recommendations</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">lessonEngine</span><span class="o">.</span><span class="n">ts</span><span class="w">     </span><span class="c1"># Micro-lesson loading &amp; completion tracking</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">remindersEngine</span><span class="o">.</span><span class="n">ts</span><span class="w">  </span><span class="c1"># Obligation schedules, 3-day/1-day alerts</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">i18n</span><span class="o">/</span><span class="w">                   </span><span class="c1"># Localization dictionaries (en.json, hi.json)</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">layouts</span><span class="o">/</span><span class="w">                </span><span class="c1"># AppShell, responsive side navigation, bottom bar</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">pages</span><span class="o">/</span><span class="w">                  </span><span class="c1"># Top-level page routes</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">About</span><span class="o">.</span><span class="n">tsx</span><span class="w">           </span><span class="c1"># About PennyPath and mission statement</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">DesignShowcase</span><span class="o">.</span><span class="n">tsx</span><span class="w">  </span><span class="c1"># Design system catalog and palette testing</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">HealthPage</span><span class="o">.</span><span class="n">tsx</span><span class="w">      </span><span class="c1"># Diagnostic health check endpoint</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">Home</span><span class="o">.</span><span class="n">tsx</span><span class="w">            </span><span class="c1"># Primary authenticated dashboard route</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">TransactionsPage</span><span class="o">.</span><span class="n">tsx</span><span class="c1"># Full transaction ledger view and filtering</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">UpiPaymentPage</span><span class="o">.</span><span class="n">tsx</span><span class="w">  </span><span class="c1"># UPI simulation playground</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">repository</span><span class="o">/</span><span class="w">             </span><span class="c1"># Data abstraction layer</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">localSeededRepository</span><span class="o">.</span><span class="n">ts</span><span class="w"> </span><span class="c1"># Client repository with seed fallback</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">repository</span><span class="o">.</span><span class="n">ts</span><span class="w">       </span><span class="c1"># Storage interface contracts</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">seedData</span><span class="o">.</span><span class="n">ts</span><span class="w">         </span><span class="c1"># Realistic ~60-day Indian demo dataset</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">services</span><span class="o">/</span><span class="w">               </span><span class="c1"># Ancillary client services</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">healthService</span><span class="o">.</span><span class="n">ts</span><span class="w">    </span><span class="c1"># Health metrics service</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">marketApi</span><span class="o">.</span><span class="n">ts</span><span class="w">        </span><span class="c1"># Mock market benchmark rates</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">mfIndexFunds</span><span class="o">.</span><span class="n">ts</span><span class="w">     </span><span class="c1"># Curated Indian index funds reference</span>
+<span class="err">│</span><span class="w">   </span><span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">upiService</span><span class="o">.</span><span class="n">ts</span><span class="w">       </span><span class="c1"># Offline UPI transaction processing engine</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">types</span><span class="o">/</span><span class="w">                  </span><span class="c1"># Shared TypeScript interfaces &amp; types</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">utils</span><span class="o">/</span><span class="w">                  </span><span class="c1"># Date helpers, class utilities (clsx, twMerge)</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">App</span><span class="o">.</span><span class="n">tsx</span><span class="w">                 </span><span class="c1"># Route declarations &amp; shell wiring</span>
+<span class="err">│</span><span class="w">   </span><span class="err">├──</span><span class="w"> </span><span class="n">index</span><span class="o">.</span><span class="n">css</span><span class="w">               </span><span class="c1"># Global Tailwind directives &amp; font imports</span>
+<span class="err">│</span><span class="w">   </span><span class="err">└──</span><span class="w"> </span><span class="n">main</span><span class="o">.</span><span class="n">tsx</span><span class="w">                </span><span class="c1"># React DOM entry point</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">supabase</span><span class="o">/</span><span class="w">                   </span><span class="c1"># Supabase database schemas &amp; migrations</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">index</span><span class="o">.</span><span class="n">html</span><span class="w">                  </span><span class="c1"># Root HTML document</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">package</span><span class="o">.</span><span class="n">json</span><span class="w">                </span><span class="c1"># Project dependencies and script declarations</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">tailwind</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">js</span><span class="w">          </span><span class="c1"># Tailwind theme tokens (paper, ink, accent, etc.)</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">tsconfig</span><span class="o">.</span><span class="n">json</span><span class="w">               </span><span class="c1"># TypeScript compiler options</span>
+<span class="err">└──</span><span class="w"> </span><span class="n">vite</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">ts</span><span class="w">              </span><span class="c1"># Vite bundling &amp; PWA configuration</span>
+</code></pre></div>
+
+<hr />
+<h2 id="7-mathematical-formulations-engineering-algorithms">7. Mathematical Formulations &amp; Engineering Algorithms</h2>
+<h3 id="1-daily-safe-to-spend-run-rate">1. Daily Safe-to-Spend Run Rate</h3>
+<div class="math-card"><div class="math-formula">\text{Discretionary Room } (D) = \text{Monthly Net Income} - \sum \text{Fixed Obligations} - \sum \text{Priority Savings Targets}</div></div>
+
+<div class="math-card"><div class="math-formula">\text{Daily Safe Allowance} = \frac{\max(0, D - \text{Cumulative Discretionary Spent This Month})}{\text{Remaining Days in Billing Cycle}}</div></div>
+
+<h3 id="2-reducing-balance-loan-emi">2. Reducing Balance Loan EMI</h3>
+<div class="math-card"><div class="math-formula">E = P \times \frac{r(1+r)^n}{(1+r)^n - 1}</div></div>
+
+<div class="math-card"><div class="math-formula">\text{Total Repayment} = E \times n \quad\Big|\quad \text{Total Interest Payable} = (E \times n) - P</div></div>
+
+<p><em>Where:</em><br />
+- <code class="inline-math">P</code> = Loan principal (₹)<br />
+- <code class="inline-math">r</code> = Monthly interest rate (<code class="inline-math">\text{Annual Rate} / 12 / 100</code>)<br />
+- <code class="inline-math">n</code> = Loan tenure in months  </p>
+<h3 id="3-inflation-adjusted-sip-goal-compounding">3. Inflation-Adjusted SIP Goal Compounding</h3>
+<div class="math-card"><div class="math-formula">\text{Inflation-Adjusted Target Corpus } (\text{FV}_{\text{adj}}) = \text{Present Target Value} \times (1 + \text{Inflation Rate})^{\text{Years}}</div></div>
+
+<div class="math-card"><div class="math-formula">\text{Required Monthly SIP} = \frac{\text{FV}_{\text{adj}}}{\left[\frac{(1 + r)^n - 1}{r}\right] \times (1 + r)}</div></div>
+
+<p><em>Where:</em><br />
+- <code class="inline-math">r</code> = Expected monthly compounded rate of return<br />
+- <code class="inline-math">n</code> = Total investment periods (<code class="inline-math">\text{Years} \times 12</code>)  </p>
+<h3 id="4-financial-health-score-equation">4. Financial Health Score Equation</h3>
+<div class="math-card"><div class="math-formula">\text{Health Index} = (0.30 \times S) + (0.25 \times B) + (0.25 \times E) + (0.20 \times D)</div></div>
+
+<p><em>Where:</em><br />
+- <code class="inline-math">S</code> = Normalized Savings Rate (<code class="inline-math">\% \text{ saved } / 20\% \times 100</code>, capped at 100)<br />
+- <code class="inline-math">B</code> = Budget Discipline Index (Envelope compliance minus penalties for overruns)<br />
+- <code class="inline-math">E</code> = Emergency Cushion Sufficiency (<code class="inline-math">\text{Months Buffered } / 6 \times 100</code>, capped at 100)<br />
+- <code class="inline-math">D</code> = Debt &amp; Bills Hygiene Score (100 minus 20 points per overdue obligation)  </p>
+<hr />
+<h2 id="8-quality-assurance-security-investor-due-diligence-audit">8. Quality Assurance, Security &amp; Investor Due Diligence Audit</h2>
+<p>The PennyPath platform underwent an intensive evaluation by a Senior Product Designer &amp; Staff Systems Architect (evaluating for an institutional Seed/Series-A FinTech panel), documented in <code>REVIEW.md</code>.</p>
+<h3 id="81-investor-scorecard-evaluation-summary">8.1. Investor Scorecard &amp; Evaluation Summary</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Dimension</th>
+<th style="text-align: center;">Investor Grade</th>
+<th style="text-align: left;">Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>First 10-Second Clarity</strong></td>
+<td style="text-align: center;"><strong>B+</strong></td>
+<td style="text-align: left;">Hero daily figure is mathematically solid but visually competed with by sibling controls and debug simulation banners.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Design System &amp; Palette</strong></td>
+<td style="text-align: center;"><strong>B</strong></td>
+<td style="text-align: left;">Beautiful "Passbook" motif, but impaired by WCAG AA contrast failures on muted text (2.1:1 - 3.1:1) and motif overuse.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Localization (Hindi)</strong></td>
+<td style="text-align: center;"><strong>C+</strong></td>
+<td style="text-align: left;">Translation coverage initially lacked screen keys, leaving navigation and calculators showing raw programmatic strings.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Engine Architecture</strong></td>
+<td style="text-align: center;"><strong>A-</strong></td>
+<td style="text-align: left;">Core engine algorithms (<code>finance.ts</code>, <code>budget.ts</code>, <code>homeEngine.ts</code>) are exemplary, but money math has leaked into 5 UI components.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Production Readiness</strong></td>
+<td style="text-align: center;"><strong>B-</strong></td>
+<td style="text-align: left;">Parallel data repositories existed; insights &amp; pitch code were unrouted; RLS had cross-tenant foreign key gaps.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="82-design-critique-visual-hierarchy">8.2. Design Critique &amp; Visual Hierarchy</h3>
+<ul>
+<li><strong>First 10-Second Clarity:</strong> The primary question — <em>"How much can I spend today without derailing my rent?"</em> — was previously distracted by interactive simulation banners and competing alert cards. Clean separation was established to anchor users immediately on the hero allowance.</li>
+<li><strong>Awning Stripe Overuse:</strong> The signature maroon/paper diagonal awning stripe was initially rendered across three stacked vertical elements. The review recommended reserving it strictly for the top global banner and celebration milestones.</li>
+<li><strong>Mobile Viewport Optimization:</strong> On mobile displays (360px), floating action buttons collided with bottom tab navigation, requiring responsive re-anchoring.</li>
+</ul>
+<hr />
+<h3 id="83-wcag-21-aa-contrast-compliance-audit">8.3. WCAG 2.1 AA Contrast Compliance Audit</h3>
+<p>The review uncovered that arbitrary Tailwind opacity modifiers (<code>text-ink/40</code>, <code>text-ink/50</code>, <code>text-ink/60</code>) placed over <code>#EFE8DF</code> paper caused contrast ratios to drop as low as <strong>1.94:1 to 3.18:1</strong>, violating the legal WCAG AA minimum of <strong>4.5:1</strong> for standard text.</p>
+<h4 id="remediated-contrast-standards">Remediated Contrast Standards:</h4>
+<ul>
+<li>Primary text pinned to solid <code>#0F414A</code> (Ink) on Paper: <strong>8.6:1</strong> (AAA Compliant).</li>
+<li>Secondary/Muted text pinned to <code>#1B5B67</code> or <code>rgba(15, 65, 74, 0.85)</code>: <strong>5.2:1</strong> (AA Compliant).</li>
+<li>Accent alert badges pinned to <code>#7F0303</code> (Maroon) with crisp white text: <strong>8.9:1</strong> (AAA Compliant).</li>
+</ul>
+<hr />
+<h3 id="84-money-math-leakage-analysis">8.4. Money Math Leakage Analysis</h3>
+<p>To maintain an airtight domain model, the review audited all calculation code and prohibited financial arithmetic outside of <code>/src/engine</code>. Five component-level leaks were cataloged for remediation:<br />
+1. <code>PlanScreenModal.tsx</code>: Unallocated budget <code>.reduce()</code> moved to <code>budget.ts</code>.<br />
+2. <code>BudgetScreen.tsx</code>: Inline budget utilization and goal commitments moved to <code>homeEngine.ts</code>.<br />
+3. <code>BudgetScreen.tsx</code>: Over-budget deficit subtraction abstracted into <code>budget.ts</code>.<br />
+4. <code>GoalsScreen.tsx</code>: Goal shortfall and monthly pace logic centralized in <code>calculators.ts</code>.<br />
+5. <code>InvestLabScreen.tsx</code>: Hardcoded 70% expense multiplier replaced with dynamic profile telemetry.</p>
+<hr />
+<h3 id="85-internationalization-hindi-typography-audit">8.5. Internationalization &amp; Hindi Typography Audit</h3>
+<ul>
+<li><strong>Devanagari Matra Clipping:</strong> Classes using <code>leading-none</code> or <code>leading-tight</code> clipped upper vowel marks (े, ै, ो, ौ) and lower conjuncts (ु, ू). Standardized to <code>leading-normal</code> with padding adjustments.</li>
+<li><strong>Missing Namespaces:</strong> Automated translation scripts (<code>scripts/generate-i18n.js</code>) resolved missing keys across navigation, calculators, goals, and investing screens.</li>
+<li><strong>Date Locales:</strong> Replaced hardcoded <code>'en-IN'</code> month formatting with dynamic i18n-aware date localization.</li>
+</ul>
+<hr />
+<h3 id="86-database-row-level-security-rls-multi-tenant-disconnect">8.6. Database Row Level Security (RLS) &amp; Multi-Tenant Disconnect</h3>
+<p>The database migration schema (<code>supabase/migrations/20261020000000_initial_schema.sql</code>) was audited for multi-tenant isolation:<br />
+- <strong>Foreign Key Isolation Gap:</strong> Added verification to ensure child rows (<code>plan_lines</code>, <code>transactions</code>, <code>reminders</code>) validate that parent records belong to <code>auth.uid()</code> via:<br />
+<code>and exists (select 1 from public.budgets b where b.id = plan_lines.plan_id and b.user_id = auth.uid())</code><br />
+- <strong>Zero Secrets on Client:</strong> Verified that no master database keys, service-role tokens, or environment credentials are bundled into client-side JavaScript.</p>
+<hr />
+<h3 id="87-ranked-prioritized-engineering-fixes">8.7. Ranked Prioritized Engineering Fixes</h3>
+<div class="math-card"><div class="math-formula">\text{Priority Score} = \frac{\text{Pitch Impact (1–10)}}{\text{Effort (1 = Minutes, 5 = Hours)}}</div></div>
+
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Rank</th>
+<th style="text-align: left;">Fix Title</th>
+<th style="text-align: left;">File(s) &amp; Component(s)</th>
+<th style="text-align: center;">Impact</th>
+<th style="text-align: center;">Effort</th>
+<th style="text-align: center;">Score</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><strong>1</strong></td>
+<td style="text-align: left;"><strong>Add Missing i18n Keys for Navigation &amp; Core Screens</strong></td>
+<td style="text-align: left;"><code>en.json</code>, <code>hi.json</code>, <code>AppShell.tsx</code></td>
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><strong>10.0</strong></td>
+<td style="text-align: left;">Fixes raw <code>nav.home</code>, <code>nav.plan</code>, <code>nav.add</code> strings in navigation.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>2</strong></td>
+<td style="text-align: left;"><strong>Mount Pre-Built <code>&lt;DemoGuidePanel /&gt;</code> &amp; Fix Nested Router</strong></td>
+<td style="text-align: left;"><code>main.tsx</code>, <code>App.tsx</code>, <code>DemoGuidePanel.tsx</code></td>
+<td style="text-align: center;">9.5</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><strong>9.5</strong></td>
+<td style="text-align: left;">Unlocks investor pitch guide with live presenter script and timer.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>3</strong></td>
+<td style="text-align: left;"><strong>Route <code>/add</code> to <code>AddExpenseSheet</code> instead of Disabled Stub</strong></td>
+<td style="text-align: left;"><code>App.tsx</code>, <code>Stubs.tsx</code>, <code>AppShell.tsx</code></td>
+<td style="text-align: center;">9.0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><strong>9.0</strong></td>
+<td style="text-align: left;">Replaces disabled stub card with functional transaction sheet.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>4</strong></td>
+<td style="text-align: left;"><strong>Fix High-Severity Contrast Failures on Muted Text</strong></td>
+<td style="text-align: left;"><code>tailwind.config.js</code>, <code>HeroCard.tsx</code></td>
+<td style="text-align: center;">8.5</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><strong>8.5</strong></td>
+<td style="text-align: left;">Elevates contrast from 2.4:1 to 5.2:1+ for WCAG AA compliance.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>5</strong></td>
+<td style="text-align: left;"><strong>Replace <code>window.prompt</code> with In-App Allocation Modal</strong></td>
+<td style="text-align: left;"><code>BudgetScreen.tsx:393</code></td>
+<td style="text-align: center;">8.5</td>
+<td style="text-align: center;">1.5</td>
+<td style="text-align: center;"><strong>5.7</strong></td>
+<td style="text-align: left;">Replaces native browser dialog with styled passbook modal.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>6</strong></td>
+<td style="text-align: left;"><strong>Eliminate Leaked Money Math Outside Engine</strong></td>
+<td style="text-align: left;"><code>PlanModal.tsx</code>, <code>BudgetScreen.tsx</code></td>
+<td style="text-align: center;">8.0</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;"><strong>4.0</strong></td>
+<td style="text-align: left;">Moves <code>.reduce()</code> and shortfall math into pure engine functions.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>7</strong></td>
+<td style="text-align: left;"><strong>Fix Hindi Clipping &amp; Hardcoded English Strings</strong></td>
+<td style="text-align: left;"><code>AppShell.tsx</code>, <code>SavingsTrackerCard.tsx</code></td>
+<td style="text-align: center;">8.5</td>
+<td style="text-align: center;">2.5</td>
+<td style="text-align: center;"><strong>3.4</strong></td>
+<td style="text-align: left;">Fixes Devanagari vowel clipping and translates remaining strings.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>8</strong></td>
+<td style="text-align: left;"><strong>Wrap Application in <code>&lt;ErrorBoundary&gt;</code> &amp; Add Empty States</strong></td>
+<td style="text-align: left;"><code>main.tsx</code>, <code>GoalsScreen.tsx</code></td>
+<td style="text-align: center;">7.5</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;"><strong>3.75</strong></td>
+<td style="text-align: left;">Protects app against unhandled null crashes on empty lists.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>9</strong></td>
+<td style="text-align: left;"><strong>Expose Orphaned <code>InsightsScreen</code> and <code>RemindersScreen</code></strong></td>
+<td style="text-align: left;"><code>App.tsx</code>, <code>AppShell.tsx</code></td>
+<td style="text-align: center;">7.5</td>
+<td style="text-align: center;">2.5</td>
+<td style="text-align: center;"><strong>3.0</strong></td>
+<td style="text-align: left;">Connects analytics charts and reminders into navigation routing.</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>10</strong></td>
+<td style="text-align: left;"><strong>Purge Dead Code &amp; Patch RLS Foreign-Key Tenant Isolation</strong></td>
+<td style="text-align: left;"><code>Header.tsx</code>, <code>Footer.tsx</code>, <code>initial_schema.sql</code></td>
+<td style="text-align: center;">7.0</td>
+<td style="text-align: center;">2.5</td>
+<td style="text-align: center;"><strong>2.8</strong></td>
+<td style="text-align: left;">Deletes unused legacy components and tightens database security.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="88-automated-test-suite-vitest">8.8. Automated Test Suite (Vitest)</h3>
+<p>PennyPath includes an automated testing suite built with Vitest, React Testing Library, and JSDOM:<br />
+- <strong><code>src/engine/__tests__/finance.test.ts</code> (19 tests):</strong> Verifies Safe-to-Spend bounds, deficit calculations, and 4-pillar financial health scoring.<br />
+- <strong><code>src/engine/__tests__/budget.test.ts</code> (17 tests):</strong> Tests envelope cap modifications, reallocation mechanics, and category categorization.<br />
+- <strong><code>src/engine/__tests__/homeEngine.test.ts</code> (9 tests):</strong> Verifies burn-rate velocity calculations, warning thresholds, and month progress indicators.<br />
+- <strong><code>src/engine/__tests__/calculators.test.ts</code>:</strong> Verifies diminishing balance EMI repayment, month-by-month principal vs interest splits, and SIP compound curves.<br />
+- <strong>Integration &amp; Component Tests:</strong> Validates persona switching, transaction creation, and language toggling.</p>
+<hr />
+<h2 id="9-development-verification-deployment-guide">9. Development, Verification &amp; Deployment Guide</h2>
+<h3 id="environment-prerequisites">Environment Prerequisites</h3>
+<ul>
+<li>Node.js: <code>v20.0.0</code> or later (tested on Node v24.13.0)</li>
+<li>Package Manager: <code>npm</code> (v10+ recommended)</li>
+</ul>
+<h3 id="quick-start">Quick Start</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Navigate to repository root</span>
+<span class="nb">cd</span><span class="w"> </span>d:<span class="se">\P</span>ennyPath
+
+<span class="c1"># Install all dependencies</span>
+npm<span class="w"> </span>install
+
+<span class="c1"># Start local development server with Vite HMR</span>
+npm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+
+<h3 id="running-test-suites">Running Test Suites</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Execute complete unit and integration test suite</span>
+npm<span class="w"> </span><span class="nb">test</span>
+
+<span class="c1"># Run tests in watch mode during development</span>
+npm<span class="w"> </span>run<span class="w"> </span>test:watch
+</code></pre></div>
+
+<h3 id="building-for-production-pwa-verification">Building for Production &amp; PWA Verification</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Type check and build optimized static assets</span>
+npm<span class="w"> </span>run<span class="w"> </span>build
+
+<span class="c1"># Preview production build locally</span>
+npm<span class="w"> </span>run<span class="w"> </span>preview
+</code></pre></div>
+
+<hr />
+<p><em>PennyPath — Built with pride for Bharat. Empowering millions to master their money on their own terms, with dignity, privacy, and mathematical clarity.</em></p>
+  </div>
+
+</body>
+</html>

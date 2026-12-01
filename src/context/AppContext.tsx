@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UserMode, BudgetEnvelope } from '../engine/budget';
+import type { UserMode, BudgetEnvelope } from '../engine/budget';
 import type { FinancialGoal, DueReminder, MicroLesson, UserProfile, MarketRateSnapshot, Transaction, PaymentMode } from '../types';
-import { repository } from '../repository';
+import { storage } from '../storage';
+
+const getRepository = () => import('../repository').then((m) => m.repository);
 
 interface AppContextType {
   mode: UserMode;
@@ -86,16 +88,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [lang]);
 
   const loadAllData = async (currentMode: UserMode) => {
+    await storage.whenReady();
     setIsLoading(true);
     setError(null);
     try {
+      const repository = await getRepository();
       const [profData, envData, goalsData, remData, lessData, mktData, txData, progData] = await Promise.all([
         repository.getProfile(currentMode),
         repository.getEnvelopes(currentMode),
         repository.getGoals(currentMode),
         repository.getReminders(currentMode),
         repository.getLessons(currentMode),
-        repository.getMarketSnapshots(),
+        Promise.resolve([]),
         repository.getTransactions(currentMode),
         repository.getLessonProgress(),
       ]);
@@ -117,7 +121,71 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   useEffect(() => {
-    loadAllData(mode);
+    let cancelled = false;
+    let initTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const init = async () => {
+      await storage.whenReady();
+      if (cancelled) return;
+
+      let hasHint = false;
+      try {
+        hasHint = localStorage.getItem('pennypath_has_session') === '1';
+      } catch {
+        hasHint = false;
+      }
+
+      const isDemoSync =
+        storage.getSync<string | boolean>('pp_demo_active') === 'true' ||
+        storage.getSync<string | boolean>('pp_demo_active') === true ||
+        storage.getSync<string | boolean>('pennypath_demo_mode') === 'true' ||
+        storage.getSync<string | boolean>('pennypath_demo_mode') === true;
+      const hasStoredUser = Boolean(
+        storage.getSync('pennypath_auth_user', null) ||
+          storage.getSync('pennypath_active_profile', null) ||
+          storage.getSync('pennypath_is_guest', false)
+      );
+      const isNonLandingRoute =
+        typeof window !== 'undefined' && window.location.pathname !== '/';
+
+      if (
+        hasHint ||
+        isDemoSync ||
+        hasStoredUser ||
+        isNonLandingRoute ||
+        import.meta.env.MODE === 'test'
+      ) {
+        await loadAllData(mode);
+      } else {
+        setIsLoading(false);
+      }
+    };
+
+    let hasHintSync = false;
+    try {
+      hasHintSync = localStorage.getItem('pennypath_has_session') === '1';
+    } catch {
+      hasHintSync = false;
+    }
+
+    if (
+      !hasHintSync &&
+      typeof window !== 'undefined' &&
+      window.location.pathname === '/' &&
+      import.meta.env.MODE !== 'test'
+    ) {
+      setIsLoading(false);
+      initTimer = setTimeout(() => {
+        void init();
+      }, 2000);
+    } else {
+      void init();
+    }
+
+    return () => {
+      cancelled = true;
+      if (initTimer) clearTimeout(initTimer);
+    };
   }, [mode]);
 
   const setMode = (newMode: UserMode) => {
@@ -137,6 +205,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateIncome = async (income: number) => {
+    const repository = await getRepository();
     await repository.updateIncome(mode, income);
     if (profile) {
       setProfile({ ...profile, monthlyIncome: income });
@@ -144,26 +213,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateEnvelopeSpent = async (id: string, delta: number) => {
+    const repository = await getRepository();
     const updated = await repository.updateEnvelopeSpent(mode, id, delta);
     setEnvelopes(prev => prev.map(e => e.id === id ? updated : e));
   };
 
   const updateEnvelopeAllocation = async (id: string, newAllocated: number) => {
+    const repository = await getRepository();
     const updated = await repository.updateEnvelopeAllocation(mode, id, newAllocated);
     setEnvelopes(prev => prev.map(e => e.id === id ? updated : e));
   };
 
   const addEnvelope = async (env: Omit<BudgetEnvelope, 'id'>) => {
+    const repository = await getRepository();
     const created = await repository.addEnvelope(mode, env);
     setEnvelopes(prev => [...prev, created]);
   };
 
   const contributeToGoal = async (goalId: string, amount: number) => {
+    const repository = await getRepository();
     const updated = await repository.contributeToGoal(mode, goalId, amount);
     setGoals(prev => prev.map(g => g.id === goalId ? updated : g));
   };
 
   const addGoal = async (goal: Omit<FinancialGoal, 'id'>) => {
+    const repository = await getRepository();
     const created = await repository.addGoal(mode, goal);
     setGoals(prev => [...prev, created]);
   };
@@ -172,6 +246,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     reminderId: string,
     options?: { logTransaction?: boolean; categoryKey?: string }
   ) => {
+    const repository = await getRepository();
     const res = await repository.markReminderPaid(mode, reminderId, options);
     setReminders((prev) => prev.map((r) => (r.id === reminderId ? res.reminder : r)));
     if (res.transaction) {
@@ -189,16 +264,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const snoozeReminder = async (reminderId: string, days: 1 | 3) => {
+    const repository = await getRepository();
     const updated = await repository.snoozeReminder(mode, reminderId, days);
     setReminders((prev) => prev.map((r) => (r.id === reminderId ? updated : r)));
   };
 
   const addReminder = async (reminder: Omit<DueReminder, 'id'>) => {
+    const repository = await getRepository();
     const created = await repository.addReminder(mode, reminder);
     setReminders((prev) => [...prev, created]);
   };
 
   const completeLesson = async (lessonId: string) => {
+    const repository = await getRepository();
     await repository.markLessonComplete(lessonId);
     setLessons(prev => prev.map(l => l.id === lessonId ? { ...l, isCompleted: true } : l));
     const updatedProg = await repository.getLessonProgress();
@@ -208,11 +286,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const streakCount = lessons.filter(l => l.isCompleted).length;
 
   const resetDemoData = async () => {
+    const repository = await getRepository();
     await repository.resetSeedData(mode);
     await loadAllData(mode);
   };
 
   const addTransaction = async (tx: Omit<Transaction, 'id'>) => {
+    const repository = await getRepository();
     const created = await repository.addTransaction(tx, mode);
     setTransactions(prev => [created, ...prev]);
     const updatedEnvelopes = await repository.getEnvelopes(mode);
@@ -221,6 +301,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const deleteTransaction = async (id: string) => {
+    const repository = await getRepository();
     await repository.deleteTransaction(id, mode);
     setTransactions(prev => prev.filter(t => t.id !== id));
     const updatedEnvelopes = await repository.getEnvelopes(mode);
@@ -228,6 +309,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateTransaction = async (tx: Transaction) => {
+    const repository = await getRepository();
     const updated = await repository.updateTransaction(tx, mode);
     setTransactions(prev => prev.map(t => t.id === tx.id ? updated : t));
     const updatedEnvelopes = await repository.getEnvelopes(mode);
@@ -241,6 +323,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     paymentMode: PaymentMode = 'upi',
     date?: string
   ) => {
+    const repository = await getRepository();
     const created = await repository.addTransaction({
       amount,
       type: 'income',

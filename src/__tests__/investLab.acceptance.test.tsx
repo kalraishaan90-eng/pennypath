@@ -6,6 +6,7 @@ import React from 'react';
 import { InvestLabScreen } from '../components/InvestLabScreen';
 import { AppProvider } from '../context/AppContext';
 import { repository } from '../repository';
+import { storage } from '../storage';
 import '../i18n';
 import {
   parseNavDate,
@@ -327,7 +328,7 @@ describe('INVEST LAB ACCEPTANCE TEST SUITE', () => {
         ],
         lastUpdated: '19 Oct 2026, 04:30 PM',
       };
-      localStorage.setItem('pennypath_mfapi_cache', JSON.stringify(cachedPayload));
+      storage.setSync('pennypath_mfapi_cache', cachedPayload);
 
       // Mock offline fetch rejection
       global.fetch = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
@@ -339,7 +340,7 @@ describe('INVEST LAB ACCEPTANCE TEST SUITE', () => {
     });
 
     it('degrades gracefully with network off: displays clear unavailable state when no cache exists', async () => {
-      localStorage.removeItem('pennypath_mfapi_cache');
+      await storage.remove('pennypath_mfapi_cache');
       global.fetch = vi.fn().mockRejectedValue(new Error('Network offline'));
 
       // Simulate navigator.onLine = false
@@ -392,6 +393,19 @@ describe('INVEST LAB ACCEPTANCE TEST SUITE', () => {
         /Educational only\. Not investment advice\. Returns are not guaranteed\. Consult a SEBI-registered adviser\./i
       );
       expect(disclaimer).toBeInTheDocument();
+    });
+
+    it('displays Phase 5 mandatory SEBI disclaimer on the screen itself', async () => {
+      render(
+        <AppProvider>
+          <InvestLabScreen />
+        </AppProvider>
+      );
+
+      const onScreenDisclaimers = screen.getAllByText(
+        /Educational information only\. Not investment advice\. PennyPath is not a SEBI-registered investment adviser\. Past returns don't guarantee future returns\. Consult a registered adviser\./i
+      );
+      expect(onScreenDisclaimers.length).toBeGreaterThan(0);
     });
   });
 

@@ -28,58 +28,116 @@ import {
   detectEnvelopeCategoryKey,
   snoozeDueDate,
 } from '../engine/remindersEngine';
+import { storage } from '../storage';
+import { currentMonthKey, monthKeyOf, todayISO, toISODate } from '../utils/clock';
+import { normalizeMoneyAmount } from '../engine/finance';
 
-const STORAGE_PREFIX = 'pennypath_';
+const REAL_STORAGE_PREFIX = 'pennypath_';
+const DEMO_STORAGE_PREFIX = 'pp_demo_';
+const STORAGE_PREFIX = REAL_STORAGE_PREFIX;
+
+/**
+ * Demo reminder templates are authored around Oct 2026. Shift them by whole
+ * months so the demo always lands relative to today, preserving IDs and the
+ * original day-of-month spread.
+ */
+function shiftDemoReminderDates(reminders: DueReminder[], refDate: Date): DueReminder[] {
+  const monthDelta = (refDate.getFullYear() - 2026) * 12 + (refDate.getMonth() - 9);
+  if (monthDelta === 0) return reminders;
+  return reminders.map((reminder) => {
+    const [year, month, day] = reminder.dueDate.split('-').map(Number);
+    const shifted = new Date(year, month - 1 + monthDelta, day);
+    return { ...reminder, dueDate: toISODate(shifted) };
+  });
+}
 
 export class LocalSeededRepository implements IPennyPathRepository {
+  public storage = storage;
   private inMemoryFallback: Map<string, string> = new Map();
 
-  private getItem(key: string): string | null {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        return window.localStorage.getItem(key);
-      }
-    } catch {
-      // In-memory fallback if localStorage is restricted/disabled
+  constructor() {
+    // Trigger migration of legacy keys and schema check in background
+    storage.whenReady().catch(() => {});
+  }
+
+  private getItemRaw(key: string): string | null {
+    // 1. Check storage sync cache
+    const cached = storage.getSync<any>(key);
+    if (cached !== undefined && cached !== null) {
+      return typeof cached === 'string' ? cached : JSON.stringify(cached);
     }
+    // 2. Check local fallback
     return this.inMemoryFallback.get(key) || null;
   }
 
-  private setItem(key: string, value: string): void {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(key, value);
-        return;
-      }
-    } catch {
-      // Fallback
-    }
+  private setItemRaw(key: string, value: string): void {
     this.inMemoryFallback.set(key, value);
-  }
-
-  private removeItem(key: string): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.removeItem(key);
-      }
+      const parsed = JSON.parse(value);
+      storage.setSync(key, parsed);
     } catch {
-      // Fallback
+      storage.setSync(key, value);
     }
-    this.inMemoryFallback.delete(key);
   }
 
-  private getStorageKey(key: string, mode?: UserMode): string {
-    return mode ? `${STORAGE_PREFIX}${mode}_${key}` : `${STORAGE_PREFIX}${key}`;
+  private removeItemRaw(key: string): void {
+    this.inMemoryFallback.delete(key);
+    storage.remove(key).catch(() => {});
   }
 
   isDemoMode(): boolean {
-    return this.getItem(`${STORAGE_PREFIX}demo_mode`) === 'true';
+    return this.getItemRaw('pp_demo_active') === 'true' || this.getItemRaw(`${REAL_STORAGE_PREFIX}demo_mode`) === 'true';
   }
 
-  getDemoPersona(): 'rohan' | 'meena' | 'aarav' | null {
-    const persona = this.getItem(`${STORAGE_PREFIX}demo_persona`);
-    if (persona === 'rohan' || persona === 'meena' || persona === 'aarav') {
-      return persona;
+  getStoragePrefix(): string {
+    return this.isDemoMode() ? DEMO_STORAGE_PREFIX : REAL_STORAGE_PREFIX;
+  }
+
+  private getItem(key: string): string | null {
+    return this.getItemRaw(key);
+  }
+
+  private setItem(key: string, value: string): void {
+    this.setItemRaw(key, value);
+  }
+
+  private removeItem(key: string): void {
+    this.removeItemRaw(key);
+  }
+
+  private getStorageKey(key: string, mode?: UserMode): string {
+    const prefix = this.getStoragePrefix();
+    return mode ? `${prefix}${mode}_${key}` : `${prefix}${key}`;
+  }
+
+  /**
+   * The one persistence rule for money: validate the value and quantize it
+   * through integer paise, so nothing invalid or float-drifting is ever stored.
+   */
+  private money(
+    value: number,
+    fieldName: string,
+    options: { allowZero?: boolean; allowNegative?: boolean } = {}
+  ): number {
+    return normalizeMoneyAmount(value, { fieldName, ...options });
+  }
+
+  /**
+   * In demo space the persona owns the data; ignore the app's real-life mode
+   * so a student viewing Arjun's demo never sees Meena/Aarav defaults.
+   */
+  private resolveMode(mode: UserMode): UserMode {
+    if (this.isDemoMode()) {
+      const persona = this.getDemoPersona();
+      if (persona) return DEMO_PERSONAS[persona].mode;
+    }
+    return mode;
+  }
+
+  getDemoPersona(): 'arjun' | 'meena' | 'aarav' | null {
+    const raw = this.getItemRaw('pp_demo_persona') || this.getItemRaw(`${REAL_STORAGE_PREFIX}demo_persona`);
+    if (raw === 'arjun' || raw === 'meena' || raw === 'aarav') {
+      return raw;
     }
     return null;
   }
@@ -109,28 +167,39 @@ export class LocalSeededRepository implements IPennyPathRepository {
       }
     }
 
-    const targetMode = mode || 'earner';
-    const defaultProfile: UserProfile = {
-      id: `usr-${targetMode}`,
-      mode: targetMode,
-      name: targetMode === 'earner' ? 'Rohan' : PERSONA_CONFIGS[targetMode].name,
-      monthlyIncome: PERSONA_CONFIGS[targetMode].monthlyIncome,
-      language: 'en',
-    };
-    this.setItem(this.getStorageKey('profile', targetMode), JSON.stringify(defaultProfile));
-    return defaultProfile;
+    // In demo mode only, fallback to demo persona if available
+    if (this.isDemoMode()) {
+      const targetMode = mode || 'earner';
+      const defaultProfile: UserProfile = {
+        id: `usr-demo-${targetMode}`,
+        mode: targetMode,
+        name: targetMode === 'earner' ? 'Arjun Sharma' : PERSONA_CONFIGS[targetMode].name,
+        monthlyIncome: PERSONA_CONFIGS[targetMode].monthlyIncome,
+        language: 'en',
+      };
+      this.setItem(this.getStorageKey('profile', targetMode), JSON.stringify(defaultProfile));
+      return defaultProfile;
+    }
+
+    // Brand-new empty user: Return null so onboarding / clean state can take place
+    return null;
   }
 
   async saveProfile(profile: UserProfile): Promise<void> {
-    this.setItem(this.getStorageKey('active_profile'), JSON.stringify(profile));
-    this.setItem(this.getStorageKey('profile', profile.mode), JSON.stringify(profile));
+    const safeProfile: UserProfile = {
+      ...profile,
+      monthlyIncome: this.money(profile.monthlyIncome, 'Monthly income'),
+    };
+    this.setItem(this.getStorageKey('active_profile'), JSON.stringify(safeProfile));
+    this.setItem(this.getStorageKey('profile', safeProfile.mode), JSON.stringify(safeProfile));
   }
 
   async updateIncome(mode: UserMode, income: number): Promise<void> {
+    income = this.money(income, 'Monthly income');
     const profile = (await this.getProfile(mode)) || {
       id: `usr-${Date.now()}`,
       mode,
-      name: PERSONA_CONFIGS[mode].name,
+      name: '',
       monthlyIncome: income,
       language: 'en',
     };
@@ -147,6 +216,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async getEnvelopes(mode: UserMode): Promise<BudgetEnvelope[]> {
+    mode = this.resolveMode(mode);
     const key = this.getStorageKey('envelopes', mode);
     const cached = this.getItem(key);
     if (cached) {
@@ -157,16 +227,27 @@ export class LocalSeededRepository implements IPennyPathRepository {
       }
     }
 
-    const initial = INITIAL_ENVELOPES[mode] || [];
-    this.setItem(key, JSON.stringify(initial));
-    return initial;
+    if (this.isDemoMode()) {
+      const initial = INITIAL_ENVELOPES[mode] || [];
+      this.setItem(key, JSON.stringify(initial));
+      return initial;
+    }
+
+    return [];
   }
 
   async saveEnvelopes(mode: UserMode, envelopes: BudgetEnvelope[]): Promise<void> {
-    this.setItem(this.getStorageKey('envelopes', mode), JSON.stringify(envelopes));
+    mode = this.resolveMode(mode);
+    const safeEnvelopes = envelopes.map((env) => ({
+      ...env,
+      allocated: this.money(env.allocated, 'Envelope limit'),
+      spent: this.money(env.spent, 'Envelope spending'),
+    }));
+    this.setItem(this.getStorageKey('envelopes', mode), JSON.stringify(safeEnvelopes));
   }
 
   async updateEnvelopeSpent(mode: UserMode, envelopeId: string, deltaSpent: number): Promise<BudgetEnvelope> {
+    deltaSpent = this.money(deltaSpent, 'Spending change', { allowNegative: true });
     const envelopes = await this.getEnvelopes(mode);
     const target = envelopes.find(e => e.id === envelopeId);
     if (!target) {
@@ -178,6 +259,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async updateEnvelopeAllocation(mode: UserMode, envelopeId: string, newAllocated: number): Promise<BudgetEnvelope> {
+    newAllocated = this.money(newAllocated, 'Envelope limit');
     const envelopes = await this.getEnvelopes(mode);
     const target = envelopes.find(e => e.id === envelopeId);
     if (!target) {
@@ -192,6 +274,8 @@ export class LocalSeededRepository implements IPennyPathRepository {
     const envelopes = await this.getEnvelopes(mode);
     const newEnv: BudgetEnvelope = {
       ...envelope,
+      allocated: this.money(envelope.allocated, 'Envelope limit'),
+      spent: this.money(envelope.spent, 'Envelope spending'),
       id: `env-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     };
     envelopes.push(newEnv);
@@ -200,6 +284,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async getGoals(mode: UserMode): Promise<FinancialGoal[]> {
+    mode = this.resolveMode(mode);
     const key = this.getStorageKey('goals', mode);
     const cached = this.getItem(key);
     if (cached) {
@@ -210,15 +295,21 @@ export class LocalSeededRepository implements IPennyPathRepository {
       }
     }
 
-    const initial = INITIAL_GOALS[mode] || [];
-    this.setItem(key, JSON.stringify(initial));
-    return initial;
+    if (this.isDemoMode()) {
+      const initial = INITIAL_GOALS[mode] || [];
+      this.setItem(key, JSON.stringify(initial));
+      return initial;
+    }
+
+    return [];
   }
 
   async addGoal(mode: UserMode, goal: Omit<FinancialGoal, 'id'>): Promise<FinancialGoal> {
     const goals = await this.getGoals(mode);
     const newGoal: FinancialGoal = {
       ...goal,
+      targetAmount: this.money(goal.targetAmount, 'Goal target', { allowZero: false }),
+      currentAmount: this.money(goal.currentAmount, 'Goal saved amount'),
       id: `goal-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     };
     goals.push(newGoal);
@@ -227,6 +318,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async contributeToGoal(mode: UserMode, goalId: string, amount: number): Promise<FinancialGoal> {
+    amount = this.money(amount, 'Contribution', { allowZero: false });
     const goals = await this.getGoals(mode);
     const target = goals.find(g => g.id === goalId);
     if (!target) {
@@ -264,7 +356,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   async addObligation(obligation: Omit<Obligation, 'id'>): Promise<Obligation> {
     const current = await this.getObligations();
     const newObligation: Obligation = {
-      ...obligation,
+      ...this.normalizeObligation(obligation),
       id: `ob-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     };
     current.push(newObligation);
@@ -273,6 +365,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async updateObligation(obligation: Obligation): Promise<Obligation> {
+    obligation = this.normalizeObligation(obligation);
     const current = await this.getObligations();
     const idx = current.findIndex(o => o.id === obligation.id);
     if (idx >= 0) {
@@ -302,13 +395,30 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async saveObligations(obligations: Obligation[], mode?: UserMode): Promise<void> {
-    this.setItem(this.getStorageKey('obligations'), JSON.stringify(obligations));
+    const safeObligations = obligations.map((ob) => this.normalizeObligation(ob));
+    this.setItem(this.getStorageKey('obligations'), JSON.stringify(safeObligations));
     if (mode) {
-      this.setItem(this.getStorageKey('obligations', mode), JSON.stringify(obligations));
+      this.setItem(this.getStorageKey('obligations', mode), JSON.stringify(safeObligations));
     }
   }
 
+  private normalizeObligation(obligation: Omit<Obligation, 'id'> | Obligation): Obligation {
+    const emi = obligation.emiDetails;
+    return {
+      ...(obligation as Obligation),
+      amount: this.money(obligation.amount, 'Obligation amount', { allowZero: false }),
+      emiDetails: emi
+        ? {
+            ...emi,
+            principal: this.money(emi.principal, 'Loan principal'),
+            remainingPrincipal: this.money(emi.remainingPrincipal, 'Remaining principal'),
+          }
+        : undefined,
+    };
+  }
+
   async getTransactions(mode?: UserMode): Promise<Transaction[]> {
+    if (mode) mode = this.resolveMode(mode);
     const modeKey = this.getStorageKey('transactions', mode);
     let cached = this.getItem(modeKey);
     if (!cached && mode) {
@@ -328,11 +438,15 @@ export class LocalSeededRepository implements IPennyPathRepository {
       }
     }
 
-    const persona = this.getDemoPersona() || (mode === 'student' ? 'aarav' : mode === 'household' ? 'meena' : 'rohan');
-    const seeded = generate60DaysTransactions(persona);
-    const saveKey = mode ? this.getStorageKey('transactions', mode) : this.getStorageKey('transactions');
-    this.setItem(saveKey, JSON.stringify(seeded));
-    return seeded;
+    if (this.isDemoMode()) {
+      const persona = this.getDemoPersona() || (mode === 'student' ? 'aarav' : mode === 'household' ? 'meena' : 'arjun');
+      const seeded = generate60DaysTransactions(persona);
+      const saveKey = mode ? this.getStorageKey('transactions', mode) : this.getStorageKey('transactions');
+      this.setItem(saveKey, JSON.stringify(seeded));
+      return seeded;
+    }
+
+    return [];
   }
 
   async addTransaction(transaction: Omit<Transaction, 'id'>, mode?: UserMode): Promise<Transaction> {
@@ -340,6 +454,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
     const newTx: Transaction = {
       paymentMode: 'upi',
       ...transaction,
+      amount: this.money(transaction.amount, 'Transaction amount', { allowZero: false }),
       id: `tx-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     };
     current.unshift(newTx); // most recent first
@@ -397,6 +512,10 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async updateTransaction(transaction: Transaction, mode?: UserMode): Promise<Transaction> {
+    transaction = {
+      ...transaction,
+      amount: this.money(transaction.amount, 'Transaction amount', { allowZero: false }),
+    };
     const current = await this.getTransactions(mode);
     const targetIdx = current.findIndex(t => t.id === transaction.id);
     if (targetIdx === -1) {
@@ -433,7 +552,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async getBudgetPlan(month?: string): Promise<BudgetPlan | null> {
-    const currentMonth = month || new Date().toISOString().substring(0, 7);
+    const currentMonth = month || monthKeyOf();
     const cached = this.getItem(this.getStorageKey(`budget_plan_${currentMonth}`));
     if (cached) {
       try {
@@ -446,14 +565,26 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async saveBudgetPlan(plan: BudgetPlan, lines?: PlanLine[]): Promise<void> {
+    const finalLinesRaw = lines || plan.lines;
+    const safeLines: PlanLine[] | undefined = finalLinesRaw?.map((line) => ({
+      ...line,
+      cap: this.money(line.cap, 'Category cap'),
+    }));
+
     const planToSave: BudgetPlan = {
       ...plan,
-      lines: lines || plan.lines,
+      income: this.money(plan.income, 'Monthly income'),
+      fixedTotal: this.money(plan.fixedTotal, 'Fixed obligations'),
+      savingsTarget: this.money(plan.savingsTarget, 'Savings target'),
+      discretionaryTotal: this.money(plan.discretionaryTotal, 'Discretionary total', { allowNegative: true }),
+      dailyDiscretionary: this.money(plan.dailyDiscretionary, 'Daily discretionary', { allowNegative: true }),
+      shortfall: this.money(plan.shortfall, 'Shortfall'),
+      lines: safeLines,
     };
     this.setItem(this.getStorageKey(`budget_plan_${plan.month}`), JSON.stringify(planToSave));
     this.setItem(this.getStorageKey('active_budget_plan'), JSON.stringify(planToSave));
 
-    const finalLines = lines || plan.lines;
+    const finalLines = safeLines;
     if (finalLines && finalLines.length > 0) {
       this.setItem(this.getStorageKey(`plan_lines_${plan.id}`), JSON.stringify(finalLines));
       this.setItem(this.getStorageKey(`plan_lines_${plan.month}`), JSON.stringify(finalLines));
@@ -519,6 +650,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
   }
 
   async getReminders(mode: UserMode): Promise<DueReminder[]> {
+    mode = this.resolveMode(mode);
     const key = this.getStorageKey('reminders', mode);
     const cached = this.getItem(key);
     let reminders: DueReminder[] = [];
@@ -528,8 +660,8 @@ export class LocalSeededRepository implements IPennyPathRepository {
       } catch {
         reminders = [];
       }
-    } else {
-      reminders = [...(INITIAL_REMINDERS[mode] || [])];
+    } else if (this.isDemoMode()) {
+      reminders = shiftDemoReminderDates([...(INITIAL_REMINDERS[mode] || [])], new Date());
     }
 
     // Auto-generate / sync from obligations
@@ -539,7 +671,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
         reminders = generateRemindersFromObligations(
           obligations,
           reminders,
-          new Date('2026-10-20T10:30:00+05:30')
+          new Date()
         );
       }
     } catch {
@@ -597,14 +729,14 @@ export class LocalSeededRepository implements IPennyPathRepository {
             tx.isObligation &&
             ((target.obligationId && tx.obligationId === target.obligationId) ||
               tx.description === (target.customTitle || target.titleKey)) &&
-            tx.date.startsWith('2026-10') &&
+            tx.date.startsWith(currentMonthKey()) &&
             tx.amount === target.amount
         );
 
         if (!alreadyExists) {
           createdTx = await this.addTransaction(
             {
-              date: '2026-10-20',
+              date: todayISO(),
               amount: target.amount,
               type: 'expense',
               categoryKey,
@@ -651,6 +783,7 @@ export class LocalSeededRepository implements IPennyPathRepository {
     const reminders = await this.getReminders(mode);
     const newRem: DueReminder = {
       ...reminder,
+      amount: this.money(reminder.amount, 'Reminder amount', { allowZero: false }),
       id: `rem-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
     };
     reminders.push(newRem);
@@ -798,19 +931,24 @@ export class LocalSeededRepository implements IPennyPathRepository {
       list.push(saved);
     }
 
-    this.setItem(`${STORAGE_PREFIX}risk_profiles`, JSON.stringify(list));
+    this.setItem(this.getStorageKey('risk_profiles'), JSON.stringify(list));
     return saved;
   }
 
-  async seedPersona(personaId: 'rohan' | 'meena' | 'aarav'): Promise<UserProfile> {
-    const persona = DEMO_PERSONAS[personaId];
+  async seedPersona(personaId: 'arjun' | 'meena' | 'aarav', refDate: Date = new Date()): Promise<UserProfile> {
+    const resolvedId = personaId;
+    const persona = DEMO_PERSONAS[resolvedId];
     if (!persona) {
       throw new Error(`Unknown persona ${personaId}`);
     }
 
-    // Mark Demo Mode active
-    this.setItem(`${STORAGE_PREFIX}demo_mode`, 'true');
-    this.setItem(`${STORAGE_PREFIX}demo_persona`, personaId);
+    // Mark Demo Mode active in BOTH namespaces
+    this.setItemRaw('pp_demo_active', 'true');
+    this.setItemRaw('pennypath_demo_mode', 'true');
+    this.setItemRaw('pp_demo_persona', resolvedId);
+    this.setItemRaw('pennypath_demo_persona', resolvedId);
+
+    const currMonthStr = monthKeyOf(refDate);
 
     // 1. Profile
     const profile: UserProfile = {
@@ -825,25 +963,29 @@ export class LocalSeededRepository implements IPennyPathRepository {
     // 2. Obligations with IDs
     const obligations: Obligation[] = persona.obligations.map((ob, idx) => ({
       ...ob,
-      id: `ob-demo-${personaId}-${idx + 1}`,
+      id: `ob-demo-${resolvedId}-${idx + 1}`,
     }));
     await this.saveObligations(obligations, persona.mode);
 
     // 3. Goal
+    const targetYear = refDate.getFullYear() + (refDate.getMonth() >= 9 ? 1 : 0);
+    const targetMonth = String(((refDate.getMonth() + 3) % 12) + 1).padStart(2, '0');
+    const dynamicTargetDate = `${targetYear}-${targetMonth}-28`;
+
     const goal: FinancialGoal = {
-      id: `goal-demo-${personaId}-1`,
+      id: `goal-demo-${resolvedId}-1`,
       titleKey: persona.savingsGoal.titleKey,
       customTitle: persona.savingsGoal.titleKey,
       targetAmount: persona.savingsGoal.targetAmount,
       currentAmount: persona.savingsGoal.currentAmount,
-      targetDate: persona.savingsGoal.targetDate,
+      targetDate: dynamicTargetDate,
       category: persona.savingsGoal.category,
       priority: 'high',
     };
     this.setItem(this.getStorageKey('goals', persona.mode), JSON.stringify([goal]));
 
-    // 4. ~60 Days of Realistic Transactions
-    const txList = generate60DaysTransactions(personaId);
+    // 4. ~60 Days of Realistic Transactions relative to refDate
+    const txList = generate60DaysTransactions(resolvedId, refDate);
     this.setItem(this.getStorageKey('transactions'), JSON.stringify(txList));
     this.setItem(this.getStorageKey('transactions', persona.mode), JSON.stringify(txList));
 
@@ -857,8 +999,8 @@ export class LocalSeededRepository implements IPennyPathRepository {
     });
 
     const budgetPlan: BudgetPlan = {
-      id: `bp-demo-${personaId}-1`,
-      month: '2026-10',
+      id: `bp-demo-${resolvedId}-1`,
+      month: currMonthStr,
       income: persona.monthlyIncome,
       fixedTotal,
       savingsTarget: persona.savingsGoal.monthlyTarget,
@@ -866,32 +1008,59 @@ export class LocalSeededRepository implements IPennyPathRepository {
       dailyDiscretionary: planResult.dailyDiscretionary,
       shortfall: planResult.shortfall,
       hasShortfall: planResult.hasShortfall,
-      createdAt: new Date().toISOString(),
+      createdAt: refDate.toISOString(),
       status: 'active',
     };
     await this.saveBudgetPlan(budgetPlan);
 
     // 6. Mid-month spent calculation for envelopes
-    // We calculate current month (October 2026) spending from transactions
-    const currentMonthTx = txList.filter(t => t.date.startsWith('2026-10') && t.type === 'expense');
+    const currentMonthTx = txList.filter(t => t.date.startsWith(currMonthStr) && t.type === 'expense');
     const spentByCategory = new Map<string, number>();
     currentMonthTx.forEach(t => {
       spentByCategory.set(t.categoryKey, (spentByCategory.get(t.categoryKey) || 0) + t.amount);
     });
 
-    const configuredEnvelopes = planResult.envelopes.map(env => ({
-      ...env,
-      spent: spentByCategory.get(env.categoryKey) || env.spent,
-    }));
+    // Keep demo envelopes coherent with the seeded transactions: use real spend
+    // and leave visible headroom on spending categories instead of showing ₹0
+    // safe-to-spend from day one. Goal envelopes are funded, never "near limit".
+    const configuredEnvelopes = planResult.envelopes.map((env) => {
+      const actual = spentByCategory.get(env.categoryKey) || 0;
+      const allocated = env.type === 'goal'
+        ? Math.max(env.allocated, actual)
+        : Math.max(env.allocated, actual > 0 ? Math.ceil((actual * 1.25) / 100) * 100 : env.allocated);
+      return { ...env, allocated, spent: actual };
+    });
     await this.saveEnvelopes(persona.mode, configuredEnvelopes);
 
     return profile;
   }
 
   async exitDemo(): Promise<void> {
-    this.removeItem(`${STORAGE_PREFIX}demo_mode`);
-    this.removeItem(`${STORAGE_PREFIX}demo_persona`);
-    await this.resetSeedData();
+    this.removeItemRaw('pp_demo_active');
+    this.removeItemRaw('pennypath_demo_mode');
+    this.removeItemRaw('pp_demo_persona');
+    this.removeItemRaw('pennypath_demo_persona');
+
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (k && (k.startsWith(DEMO_STORAGE_PREFIX) || k.startsWith('pp_demo_'))) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => window.localStorage.removeItem(k));
+      }
+    } catch {
+      // ignore
+    }
+
+    for (const k of Array.from(this.inMemoryFallback.keys())) {
+      if (k.startsWith(DEMO_STORAGE_PREFIX) || k.startsWith('pp_demo_')) {
+        this.inMemoryFallback.delete(k);
+      }
+    }
   }
 
   async resetSeedData(mode?: UserMode): Promise<void> {
@@ -906,22 +1075,36 @@ export class LocalSeededRepository implements IPennyPathRepository {
       this.removeItem(this.getStorageKey('lesson_progress'));
       this.removeItem(this.getStorageKey('lessons_completed'));
     } else {
-      // Clear all pennypath keys
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          const keysToRemove: string[] = [];
-          for (let i = 0; i < window.localStorage.length; i++) {
-            const k = window.localStorage.key(i);
-            if (k && k.startsWith(STORAGE_PREFIX)) {
-              keysToRemove.push(k);
-            }
+      await this.deleteAllData();
+    }
+  }
+
+  async deleteAllData(): Promise<void> {
+    // Permanent delete: no snapshot is kept, otherwise user data would survive.
+    await storage.wipe(false);
+    await storage.clearSnapshots();
+    this.inMemoryFallback.clear();
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (
+            k &&
+            (k.startsWith(REAL_STORAGE_PREFIX) ||
+              k.startsWith(DEMO_STORAGE_PREFIX) ||
+              k.startsWith('pennypath_') ||
+              k.startsWith('pp_demo_') ||
+              k.startsWith('sb-') ||
+              k.includes('pennypath'))
+          ) {
+            keysToRemove.push(k);
           }
-          keysToRemove.forEach(k => window.localStorage.removeItem(k));
         }
-      } catch {
-        // ignore
+        keysToRemove.forEach((k) => window.localStorage.removeItem(k));
       }
-      this.inMemoryFallback.clear();
+    } catch {
+      // ignore
     }
   }
 }

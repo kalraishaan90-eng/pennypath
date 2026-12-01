@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { WifiOff, CheckCircle } from 'lucide-react';
 
 export const NetworkOfflineBanner: React.FC = () => {
+  const { t } = useTranslation();
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -43,7 +45,7 @@ export const NetworkOfflineBanner: React.FC = () => {
         className="bg-ink text-paper text-xs font-semibold px-4 py-2 flex items-center justify-center gap-2 border-b border-ink-dark transition-all duration-300 animate-in fade-in"
       >
         <CheckCircle className="w-3.5 h-3.5 text-sky" />
-        <span>Back online. All services synchronized.</span>
+        <span>{t('network.back_online', 'Back online. All services synchronized.')}</span>
       </div>
     );
   }
@@ -56,7 +58,8 @@ export const NetworkOfflineBanner: React.FC = () => {
     >
       <WifiOff className="w-3.5 h-3.5 text-sand shrink-0" />
       <span>
-        <strong>Offline Mode:</strong> Demo Mode & local storage are 100% functional.
+        <strong>{t('network.offline_title', 'Offline Mode:')}</strong>{' '}
+        {t('network.offline_desc', 'Demo Mode & local storage are 100% functional.')}
       </span>
     </div>
   );

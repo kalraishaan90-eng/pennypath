@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
-import { formatINR, parseINR } from '../engine/currency';
+import { formatINR } from '../engine/currency';
+import {
+  validateMoneyInput,
+  validateName,
+  parseISODate,
+  paiseToRupees,
+  MAX_NAME_LENGTH,
+} from '../engine/finance';
 import {
   classifyReminders,
   getReminderAlertStatus,
@@ -23,6 +30,8 @@ import {
   Clock3,
   Check,
 } from 'lucide-react';
+import { ScreenLoadingSkeleton } from './common/ScreenLoadingSkeleton';
+import { CardErrorState } from './common/CardStates';
 
 export const RemindersScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -33,6 +42,9 @@ export const RemindersScreen: React.FC = () => {
     snoozeReminder,
     addReminder,
     envelopes,
+    isLoading,
+    error,
+    refreshData,
   } = useApp();
 
   // Active filter tab: 'all' (Overdue, Next 7, Later) | 'overdue' | 'next7' | 'later' | 'paid'
@@ -45,6 +57,7 @@ export const RemindersScreen: React.FC = () => {
   const [newDueDate, setNewDueDate] = useState('');
   const [newCategory, setNewCategory] = useState<'bill' | 'fee' | 'sip' | 'subscription' | 'loan'>('bill');
   const [newRecurring, setNewRecurring] = useState(true);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Mark Paid Confirmation Dialog
   const [paidModalReminder, setPaidModalReminder] = useState<DueReminder | null>(null);
@@ -56,8 +69,8 @@ export const RemindersScreen: React.FC = () => {
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
-  // Reference date: 20 Oct 2026 for consistent demo alignment
-  const refDate = new Date('2026-10-20T10:30:00+05:30');
+  // Always evaluate against the real current date so overdue logic is honest.
+  const refDate = new Date();
 
   // Check notification status on mount WITHOUT requesting permission
   useEffect(() => {
@@ -91,28 +104,46 @@ export const RemindersScreen: React.FC = () => {
   // Add Reminder submit handler
   const handleCreateReminder = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = parseINR(newAmount);
-    if (newTitle.trim() && amount > 0 && newDueDate) {
-      await addReminder({
-        titleKey: newTitle.trim(),
-        customTitle: newTitle.trim(),
-        amount,
-        dueDate: newDueDate,
-        category: newCategory,
-        isPaid: false,
-        isRecurring: newRecurring,
-        obligationType: newCategory === 'loan' ? 'emi' : 'other',
-      });
 
-      setIsAddingReminder(false);
-      setNewTitle('');
-      setNewAmount('');
-      setNewDueDate('');
+    const title = validateName(newTitle, true);
+    if (!title.isValid) {
+      setFormError(title.error || 'Title is required');
+      return;
+    }
 
-      // Per requirement 3: Browser Notification permission flow asked ONLY AFTER adding a due date
-      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-        setShowNotificationPrompt(true);
-      }
+    const money = validateMoneyInput(newAmount, { fieldName: 'Amount' });
+    if (!money.isValid) {
+      setFormError(money.error || 'Enter a valid amount');
+      return;
+    }
+
+    try {
+      parseISODate(newDueDate);
+    } catch {
+      setFormError('Choose a valid due date.');
+      return;
+    }
+
+    setFormError(null);
+    await addReminder({
+      titleKey: title.value!,
+      customTitle: title.value!,
+      amount: paiseToRupees(money.value!),
+      dueDate: newDueDate,
+      category: newCategory,
+      isPaid: false,
+      isRecurring: newRecurring,
+      obligationType: newCategory === 'loan' ? 'emi' : 'other',
+    });
+
+    setIsAddingReminder(false);
+    setNewTitle('');
+    setNewAmount('');
+    setNewDueDate('');
+
+    // Per requirement 3: Browser Notification permission flow asked ONLY AFTER adding a due date
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      setShowNotificationPrompt(true);
     }
   };
 
@@ -153,6 +184,14 @@ export const RemindersScreen: React.FC = () => {
     downloadIcsFile(reminder);
   };
 
+  if (isLoading && reminders.length === 0) {
+    return <ScreenLoadingSkeleton />;
+  }
+
+  if (error) {
+    return <CardErrorState message={t(error)} onRetry={refreshData} />;
+  }
+
   // Render a reminder card
   const renderReminderCard = (rem: DueReminder, isOverdueSection = false) => {
     const alert = getReminderAlertStatus(rem, refDate);
@@ -164,7 +203,7 @@ export const RemindersScreen: React.FC = () => {
         data-testid={`reminder-card-${rem.id}`}
         className={`p-4 rounded-card bg-paper border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           rem.isPaid
-            ? 'border-ink/10 opacity-70 bg-paper/60'
+            ? 'border-ink/15 bg-paper/80'
             : isOverdueSection
             ? 'border-accent/60 bg-accent/5 ring-1 ring-accent/30 shadow-xs'
             : alert.status === 'due_in_3_days' || alert.status === 'due_tomorrow' || alert.status === 'due_today'
@@ -281,7 +320,7 @@ export const RemindersScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleSnooze(rem.id, 1)}
-                  className="px-2 py-1 text-[11px] font-medium text-ink/80 hover:bg-sand/30 hover:text-ink transition-colors flex items-center gap-0.5 border-r border-ink/10"
+                  className="touch-target px-3 py-1 text-[11px] font-medium text-ink/80 hover:bg-sand/30 hover:text-ink transition-colors flex items-center gap-0.5 border-r border-ink/10"
                   title="Snooze 1 day"
                 >
                   <Clock3 className="w-3 h-3 text-ink/60" />
@@ -290,7 +329,7 @@ export const RemindersScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleSnooze(rem.id, 3)}
-                  className="px-2 py-1 text-[11px] font-medium text-ink/80 hover:bg-sand/30 hover:text-ink transition-colors"
+                  className="touch-target px-3 py-1 text-[11px] font-medium text-ink/80 hover:bg-sand/30 hover:text-ink transition-colors"
                   title="Snooze 3 days"
                 >
                   <span>+3d</span>
@@ -337,7 +376,7 @@ export const RemindersScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setBannerDismissed(true)}
-            className="p-1 text-ink/60 hover:text-ink shrink-0"
+            className="touch-target p-1 text-ink/60 hover:text-ink shrink-0"
             aria-label="Dismiss banner"
           >
             <X className="w-4 h-4" />
@@ -358,7 +397,10 @@ export const RemindersScreen: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setIsAddingReminder(true)}
+          onClick={() => {
+            setFormError(null);
+            setIsAddingReminder(true);
+          }}
           className="touch-target px-3.5 py-2 rounded-btn bg-ink hover:bg-ink-light text-paper text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm"
         >
           <Plus className="w-4 h-4" />
@@ -444,6 +486,28 @@ export const RemindersScreen: React.FC = () => {
       </div>
 
       {/* 5. Reminders Section Lists */}
+      {reminders.length === 0 && (
+        <div className="p-8 text-center rounded-card bg-paper border border-ink/15">
+          <Bell className="w-8 h-8 text-ink/30 mx-auto mb-2" />
+          <h3 className="font-fraunces text-lg font-bold text-ink">
+            {t('reminders.empty_title', 'No bills or dues yet')}
+          </h3>
+          <p className="text-xs text-ink/70 mt-1 max-w-sm mx-auto">
+            {t('reminders.empty_desc', 'Add a rent, EMI, SIP or subscription due date and we will remind you before it is due.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+            setFormError(null);
+            setIsAddingReminder(true);
+          }}
+            className="touch-target mt-3 px-4 py-2 rounded-btn bg-ink text-paper text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            {t('reminders.add_reminder')}
+          </button>
+        </div>
+      )}
       <div className="space-y-6">
         {/* SECTION 1: Overdue (maroon) */}
         {(activeFilter === 'all' || activeFilter === 'overdue') && classified.overdue.length > 0 && (
@@ -566,7 +630,8 @@ export const RemindersScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPaidModalReminder(null)}
-                className="p-1 text-ink/60 hover:text-ink"
+                className="touch-target p-1.5 text-ink/60 hover:text-ink rounded-btn"
+                aria-label={t('common.close', 'Close')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -649,12 +714,18 @@ export const RemindersScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddingReminder(false)}
-                className="p-1 text-ink/60 hover:text-ink"
+                className="touch-target p-1.5 text-ink/60 hover:text-ink rounded-btn"
+                aria-label={t('common.close', 'Close')}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleCreateReminder} className="space-y-4">
+              {formError && (
+                <p role="alert" className="text-xs font-semibold text-accent bg-accent/10 border border-accent/30 rounded-btn p-2">
+                  {formError}
+                </p>
+              )}
               <div>
                 <label htmlFor="rem-title-input" className="block text-xs font-semibold uppercase tracking-wider text-ink/80 mb-1">
                   Title
@@ -666,6 +737,7 @@ export const RemindersScreen: React.FC = () => {
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-btn bg-paper border border-ink/30 text-ink text-sm focus:border-ink"
                   placeholder="e.g. Bike EMI, Broadband Bill"
+                  maxLength={MAX_NAME_LENGTH}
                   required
                   autoFocus
                 />
@@ -678,6 +750,9 @@ export const RemindersScreen: React.FC = () => {
                 <input
                   id="rem-amount-input"
                   type="number"
+                  min="0.01"
+                  step="0.01"
+                  inputMode="decimal"
                   value={newAmount}
                   onChange={(e) => setNewAmount(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-btn bg-paper border border-ink/30 text-ink text-sm focus:border-ink"

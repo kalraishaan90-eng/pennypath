@@ -12,7 +12,7 @@ export const QuickAddFAB: React.FC<QuickAddFABProps> = ({ onClick }) => {
   return (
     <button
       onClick={onClick}
-      className="fixed bottom-6 right-6 z-40 touch-target w-14 h-14 rounded-full bg-accent hover:bg-accent-dark text-paper shadow-lg hover:shadow-xl flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-accent/40"
+      className="hidden lg:flex fixed bottom-6 right-6 z-40 touch-target w-14 h-14 rounded-full bg-accent hover:bg-accent-dark text-paper shadow-lg hover:shadow-xl items-center justify-center transition-all transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/40"
       aria-label={t('fab.title')}
       title={t('fab.title')}
     >

@@ -26,6 +26,8 @@ describe('Home Dashboard Component Suite', () => {
   beforeEach(async () => {
     localStorage.clear();
     await repository.resetSeedData('earner');
+    // Default load is empty now; this suite explicitly tests the demo persona.
+    await repository.seedPersona('arjun');
     await i18n.changeLanguage('en');
 
     // Mock matchMedia for jsdom
@@ -44,7 +46,7 @@ describe('Home Dashboard Component Suite', () => {
     });
   });
 
-  it('populates every card for Rohan demo on initial render', async () => {
+  it('populates every card for Arjun demo on initial render', async () => {
     renderWithRouter(<HomeDashboard />);
 
     // Wait for async loadData to finish and populate the dashboard
@@ -52,8 +54,8 @@ describe('Home Dashboard Component Suite', () => {
       expect(screen.getByText(/Safe to spend today/i)).toBeInTheDocument();
     });
 
-    // 1. Greeting shows Rohan
-    expect(screen.getByRole('heading', { level: 1, name: /Rohan/i })).toBeInTheDocument();
+    // 1. Greeting shows Arjun
+    expect(screen.getByRole('heading', { level: 1, name: /Arjun/i })).toBeInTheDocument();
 
     // 2. HERO CARD
     expect(screen.getByText(/left for the month/i)).toBeInTheDocument();
@@ -69,7 +71,7 @@ describe('Home Dashboard Component Suite', () => {
     expect(screen.getByText(/Financial Health Score/i)).toBeInTheDocument();
     expect(screen.getByText(/^Savings Rate$/i)).toBeInTheDocument();
     expect(screen.getByText(/^Budget Discipline$/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Goal Cushion$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Emergency Cushion$/i)).toBeInTheDocument();
     expect(screen.getByText(/^Bills & Dues$/i)).toBeInTheDocument();
 
     // 5. Category Caps Card
@@ -111,9 +113,9 @@ describe('Home Dashboard Component Suite', () => {
       tipKey: 'health.tips.excellent_trajectory',
       subBars: [
         { key: 'savings', labelKey: 'health.subbar.savings_rate', score: 70, weight: 0.3, status: 'good' as const, displayValue: '20%' },
-        { key: 'discipline', labelKey: 'health.subbar.budget_discipline', score: 65, weight: 0.2, status: 'warning' as const, displayValue: '65/100' },
+        { key: 'discipline', labelKey: 'health.subbar.budget_discipline', score: 65, weight: 0.25, status: 'warning' as const, displayValue: '65/100' },
         { key: 'goals', labelKey: 'health.subbar.goal_cushion', score: 80, weight: 0.25, status: 'good' as const, displayValue: '2.5m' },
-        { key: 'dues', labelKey: 'health.subbar.bills_dues', score: 75, weight: 0.25, status: 'good' as const, displayValue: '75/100' },
+        { key: 'dues', labelKey: 'health.subbar.bills_dues', score: 75, weight: 0.2, status: 'good' as const, displayValue: '75/100' },
       ] as any,
     };
 

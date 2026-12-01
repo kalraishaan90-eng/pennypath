@@ -47,13 +47,13 @@ export const DemoPickerModal: React.FC<DemoPickerModalProps> = ({
 
   const personas = [
     {
-      id: 'rohan' as const,
+      id: 'arjun' as const,
       mode: 'earner' as const,
-      nameKey: 'demo.rohan.name',
-      roleKey: 'demo.rohan.role',
-      ageKey: 'demo.rohan.age',
-      incomeKey: 'demo.rohan.income',
-      bioKey: 'demo.rohan.bio',
+      nameKey: 'demo.arjun.name',
+      roleKey: 'demo.arjun.role',
+      ageKey: 'demo.arjun.age',
+      incomeKey: 'demo.arjun.income',
+      bioKey: 'demo.arjun.bio',
       icon: Briefcase,
       color: 'bg-ink text-paper',
       accentColor: 'border-ink',
@@ -87,7 +87,7 @@ export const DemoPickerModal: React.FC<DemoPickerModalProps> = ({
     },
   ];
 
-  const handleSelectPersona = async (personaId: 'rohan' | 'meena' | 'aarav', mode: 'earner' | 'household' | 'student') => {
+  const handleSelectPersona = async (personaId: 'arjun' | 'meena' | 'aarav', mode: 'earner' | 'household' | 'student') => {
     setMode(mode);
     await startDemo(personaId);
     await refreshData();

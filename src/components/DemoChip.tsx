@@ -18,8 +18,7 @@ export const DemoChip: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      data-dev-ui="true"
-      className="dev-ui fixed bottom-16 lg:bottom-6 right-4 sm:right-6 z-40 flex items-center gap-3 px-4 py-2.5 rounded-full bg-ink text-paper shadow-xl border-2 border-sand/40 animate-in fade-in slide-in-from-bottom-2 duration-200"
+      className="fixed bottom-16 lg:bottom-6 right-4 sm:right-6 z-40 flex items-center gap-3 px-4 py-2.5 rounded-full bg-ink text-paper shadow-xl border-2 border-sand/40 animate-in fade-in slide-in-from-bottom-2 duration-200"
     >
       <div className="flex items-center gap-2">
         <span className="flex h-2.5 w-2.5 relative">

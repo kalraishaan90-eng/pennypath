@@ -48,12 +48,12 @@ export const Next7DaysDuesStrip: React.FC<Next7DaysDuesStripProps> = ({
             <CalendarClock className="w-4 h-4 text-ink" />
             <span>{t('dues.title')}</span>
           </div>
-          <a
-            href="/reminders"
-            className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
+          <Link
+            to="/reminders"
+            className="touch-target text-xs font-semibold text-accent hover:underline flex items-center gap-1"
           >
             {t('dues.view_all')} →
-          </a>
+          </Link>
         </div>
         <CardEmptyState message={t('dues.empty')} />
       </article>
@@ -107,12 +107,12 @@ export const Next7DaysDuesStrip: React.FC<Next7DaysDuesStripProps> = ({
           <CalendarClock className="w-4 h-4 text-ink" />
           <span>{t('dues.title')}</span>
         </div>
-        <a
-          href="/reminders"
-          className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
+        <Link
+          to="/reminders"
+          className="touch-target text-xs font-semibold text-accent hover:underline flex items-center gap-1"
         >
           {t('dues.view_all')} →
-        </a>
+        </Link>
       </div>
 
       {/* Dues Cards Strip / Grid */}

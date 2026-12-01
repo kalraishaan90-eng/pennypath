@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import confetti from 'canvas-confetti';
 import {
   QrCode,
   Building2,
@@ -17,7 +16,6 @@ import {
   ChevronDown,
   ExternalLink,
   Check,
-  Receipt,
   RotateCcw,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -34,7 +32,7 @@ import {
   lookupIfsc,
   matchEnvelopeForItem,
   buildUpiDeepLink,
-  generateUpiReferenceNumber,
+  generateLocalExpenseRef,
   UpiPaymentReceipt,
 } from '../../services/upiService';
 
@@ -48,7 +46,9 @@ export interface UpiPaymentModalProps {
 }
 
 type PaymentTab = 'scan' | 'vpa' | 'bank';
-type PaymentStep = 'input' | 'authorize' | 'processing' | 'receipt';
+// PennyPath never moves money and never asks for a UPI PIN. The flow is:
+// input -> review (open your own UPI app) -> logged (self-reported expense).
+type PaymentStep = 'input' | 'review' | 'logged';
 
 export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   isOpen,
@@ -91,15 +91,11 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   const [selectedEnvelopeId, setSelectedEnvelopeId] = useState<string>('');
   const [userOverrodeEnvelope, setUserOverrodeEnvelope] = useState<boolean>(false);
 
-  // Authorization (UPI PIN)
-  const [upiPin, setUpiPin] = useState<string>('');
-  const [pinError, setPinError] = useState<string | null>(null);
-
-  // Processing & Receipt
+  // Logged-expense receipt
   const [lastReceipt, setLastReceipt] = useState<UpiPaymentReceipt | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Camera scanner preview simulation
+  // Camera is only requested after the user taps Scan.
   const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -142,25 +138,79 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
     }
   }, [ifscCode]);
 
-  // Camera stream handler
+  // Camera handler. The stream stays on-device and QR frames are decoded locally
+  // with the browser's BarcodeDetector; nothing is uploaded and no code is ever
+  // executed. Browsers without BarcodeDetector fall back to the paste field.
   useEffect(() => {
     let stream: MediaStream | null = null;
+    let frameTimer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    type DetectedBarcode = { rawValue: string };
+    type Detector = { detect: (source: HTMLVideoElement) => Promise<DetectedBarcode[]> };
+    type DetectorCtor = new (options: { formats: string[] }) => Detector;
+    const DetectorClass = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+
+    const scanFrame = async (detector: Detector): Promise<void> => {
+      if (cancelled || !videoRef.current) return;
+      try {
+        const codes = await detector.detect(videoRef.current);
+        const raw = codes[0]?.rawValue?.trim();
+        if (raw) {
+          const parsed = parseUpiString(raw);
+          if (parsed.isValid) {
+            setPayeeVpa(parsed.payeeVpa);
+            setPayeeName(parsed.payeeName);
+            if (parsed.amount) setAmountStr(parsed.amount.toString());
+            if (parsed.note) setItemDescription(parsed.note);
+            setIsVpaVerified(true);
+            setErrorMsg(null);
+            setActiveTab('vpa');
+            setIsCameraActive(false);
+            return;
+          }
+          setErrorMsg('That QR code is not a valid UPI payment code. Only upi://pay codes are accepted.');
+        }
+      } catch {
+        // An unreadable frame is normal while the camera is moving; keep scanning.
+      }
+      frameTimer = setTimeout(() => void scanFrame(detector), 400);
+    };
+
     if (isCameraActive && videoRef.current) {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setErrorMsg('Camera access is unavailable in this browser. Paste the UPI string or pick a sample merchant instead.');
+        setIsCameraActive(false);
+        return;
+      }
+
       navigator.mediaDevices
-        ?.getUserMedia({ video: { facingMode: 'environment' } })
+        .getUserMedia({ video: { facingMode: 'environment' } })
         .then((s) => {
+          if (cancelled) {
+            s.getTracks().forEach((track) => track.stop());
+            return;
+          }
           stream = s;
           if (videoRef.current) {
             videoRef.current.srcObject = s;
             videoRef.current.play().catch(() => {});
           }
+          if (DetectorClass) {
+            void scanFrame(new DetectorClass({ formats: ['qr_code'] }));
+          } else {
+            setErrorMsg('This browser cannot decode QR codes. Paste the UPI string below or pick a sample merchant.');
+          }
         })
         .catch(() => {
           setIsCameraActive(false);
+          setErrorMsg('Camera access was denied or is unavailable on this device. You can enter or paste a UPI string or select a preset merchant below.');
         });
     }
 
     return () => {
+      cancelled = true;
+      if (frameTimer) clearTimeout(frameTimer);
       if (stream) {
         stream.getTracks().forEach((track) => track.stop());
       }
@@ -219,6 +269,10 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   };
 
   const handleApplyRawQr = (raw: string) => {
+    if (!/^upi:\/\/pay(\?|$)/i.test(raw.trim())) {
+      setErrorMsg('Only upi://pay QR codes are accepted. Pick a sample merchant or paste the full UPI string.');
+      return;
+    }
     const parsed = parseUpiString(raw);
     if (parsed.isValid) {
       setPayeeVpa(parsed.payeeVpa);
@@ -234,7 +288,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
       setActiveTab('vpa');
       setIsCameraActive(false);
     } else {
-      setErrorMsg('Invalid QR code format. Please ensure it contains a valid UPI URI.');
+      setErrorMsg('Invalid UPI QR code. Check the recipient UPI ID and amount, then try again.');
     }
   };
 
@@ -274,7 +328,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
     setErrorMsg(null);
   };
 
-  const handleProceedToAuthorize = () => {
+  const handleProceedToReview = () => {
     setErrorMsg(null);
 
     // Validate payee
@@ -314,23 +368,16 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
       return;
     }
 
-    setStep('authorize');
+    setStep('review');
   };
 
-  const handleExecutePayment = async () => {
-    if (!upiPin || upiPin.length < 4) {
-      setPinError('Please enter your 4 or 6-digit UPI PIN');
-      return;
-    }
-
-    setPinError(null);
-    setStep('processing');
+  // Records what the user says they spent, in their own budget. No payment is
+  // made, simulated or verified here.
+  const handleLogExpense = async () => {
+    setErrorMsg(null);
 
     try {
-      // Simulate authentic UPI switch latency
-      await new Promise((resolve) => setTimeout(resolve, 1400));
-
-      const txRef = generateUpiReferenceNumber();
+      const txRef = generateLocalExpenseRef();
       const payeeDisplayName = payeeName || (payeeVpa ? payeeVpa.split('@')[0] : 'Merchant');
       const payeeIdentifier = activeTab === 'bank' ? `${bankLookupName || 'Bank'} •••• ${accountNumber.slice(-4)}` : payeeVpa;
 
@@ -345,7 +392,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
         description: fullDescription,
         envelopeId: currentEnvelope?.id,
         paymentMode: 'upi',
-        note: `Ref: ${txRef} via ${activeAccount?.vpa || 'UPI'}`,
+        note: `Self-reported expense logged by you • Local ref: ${txRef}`,
       });
 
       // 2. Refresh app-level envelopes, safe-to-spend & balances
@@ -365,22 +412,15 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
         payerVpa: activeAccount?.vpa || 'user@upi',
         payerBank: activeAccount?.bankName || 'HDFC Bank',
         mode: 'upi',
+        selfReported: true,
         createdTransaction: newTx,
       };
 
       setLastReceipt(receipt);
-      setStep('receipt');
-
-      // 4. Trigger celebration
-      confetti({
-        particleCount: 50,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
-
+      setStep('logged');
       onPaymentSuccess?.(receipt);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'UPI switch communication error';
+      const msg = err instanceof Error ? err.message : 'Could not save this expense on your device';
       setErrorMsg(msg);
       setStep('input');
     }
@@ -392,9 +432,9 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
       payeeVpa,
       payeeName: payeeName || 'Merchant',
       amount: parsedAmount,
-      note: itemDescription || 'PennyPath Payment',
+      note: itemDescription || 'PennyPath expense',
     });
-    window.open(link, '_blank');
+    window.open(link, '_blank', 'noopener,noreferrer');
   };
 
   const handleResetForNewPayment = () => {
@@ -408,8 +448,6 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
     setBankLookupName('');
     setItemDescription('');
     setAmountStr('250');
-    setUpiPin('');
-    setPinError(null);
     setErrorMsg(null);
     setUserOverrodeEnvelope(false);
   };
@@ -430,10 +468,10 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
             </div>
             <div>
               <h2 id="upi-modal-title" className="font-fraunces text-lg sm:text-xl font-bold leading-none tracking-tight">
-                PennyPath UPI Pay & Auto-Expense
+                UPI Expense Logger
               </h2>
               <span className="text-[10px] tracking-wider uppercase font-semibold text-sky/90 block mt-0.5">
-                Instant UPI Payment • Automatic Budget Calculation
+                Prefill from QR • Log the expense • Update your envelope
               </span>
             </div>
           </div>
@@ -449,6 +487,12 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
 
         {/* Scrollable Body Content */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+          {/* Plain Disclosure Label */}
+          <div className="bg-sand/30 border border-ink/15 rounded-xl p-3 flex items-center gap-2.5 text-xs text-ink font-semibold">
+            <ShieldCheck className="w-4 h-4 text-ink shrink-0" />
+            <span>PennyPath does not move money. Payment happens in your UPI app.</span>
+          </div>
+
           {/* STEP 1: INPUT DETAILS */}
           {step === 'input' && (
             <>
@@ -497,7 +541,8 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         type="text"
                         value={customVpaInput}
                         onChange={(e) => setCustomVpaInput(e.target.value)}
-                        placeholder="e.g. rohan@okaxis"
+                        placeholder="e.g. arjun@okaxis"
+                        aria-label="Your UPI ID or VPA"
                         className="w-full text-xs font-mono p-2 border border-ink/20 rounded-md bg-paper focus:ring-1 focus:ring-ink outline-none"
                       />
                     </div>
@@ -510,6 +555,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         value={customBankInput}
                         onChange={(e) => setCustomBankInput(e.target.value)}
                         placeholder="e.g. HDFC Bank"
+                        aria-label="Bank name"
                         className="w-full text-xs p-2 border border-ink/20 rounded-md bg-paper focus:ring-1 focus:ring-ink outline-none"
                       />
                     </div>
@@ -627,6 +673,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                       <input
                         type="text"
                         placeholder="upi://pay?pa=merchant@upi&pn=Store&am=250"
+                        aria-label="Raw UPI QR string"
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             handleApplyRawQr((e.target as HTMLInputElement).value);
@@ -653,7 +700,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-ink/75 flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5 text-accent" />
-                        Quick Test Bharat Merchant QRs:
+                        Sample Merchant QRs:
                       </span>
                       <span className="text-[10px] text-ink/50 font-medium">1-tap instant scan</span>
                     </div>
@@ -708,6 +755,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                           setIsVpaVerified(false);
                         }}
                         placeholder="e.g. merchant.store@paytm or friend@okaxis"
+                        aria-label="Recipient UPI ID or VPA"
                         className="flex-1 text-xs font-mono p-2.5 border border-ink/20 rounded-btn bg-paper outline-none focus:ring-1 focus:ring-ink"
                       />
                       <button
@@ -731,12 +779,13 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         value={payeeName}
                         onChange={(e) => setPayeeName(e.target.value)}
                         placeholder="e.g. Ramesh Kirana Store"
+                        aria-label="Payee or merchant name"
                         className="w-full text-xs p-2.5 border border-ink/20 rounded-btn bg-paper outline-none focus:ring-1 focus:ring-ink"
                       />
                       {isVpaVerified && (
                         <div className="absolute right-2.5 top-2.5 flex items-center gap-1 text-[11px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
                           <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
-                          <span>NPCI Verified</span>
+                          <span>Format valid</span>
                         </div>
                       )}
                     </div>
@@ -757,6 +806,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         value={accountNumber}
                         onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))}
                         placeholder="Enter account number"
+                        aria-label="Bank account number"
                         className="w-full text-xs font-mono p-2.5 border border-ink/20 rounded-btn bg-paper outline-none focus:ring-1 focus:ring-ink"
                       />
                     </div>
@@ -769,6 +819,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         value={confirmAccountNumber}
                         onChange={(e) => setConfirmAccountNumber(e.target.value.replace(/\D/g, ''))}
                         placeholder="Confirm account number"
+                        aria-label="Re-enter bank account number"
                         className="w-full text-xs font-mono p-2.5 border border-ink/20 rounded-btn bg-paper outline-none focus:ring-1 focus:ring-ink"
                       />
                     </div>
@@ -785,6 +836,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
                         maxLength={11}
                         placeholder="e.g. SBIN0001234"
+                        aria-label="IFSC code"
                         className="w-full text-xs font-mono p-2.5 border border-ink/20 rounded-btn bg-paper uppercase outline-none focus:ring-1 focus:ring-ink"
                       />
                       {bankLookupName && (
@@ -803,6 +855,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         value={payeeName}
                         onChange={(e) => setPayeeName(e.target.value)}
                         placeholder="e.g. Amit Kumar"
+                        aria-label="Beneficiary name"
                         className="w-full text-xs p-2.5 border border-ink/20 rounded-btn bg-paper outline-none focus:ring-1 focus:ring-ink"
                       />
                     </div>
@@ -829,6 +882,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                       value={amountStr}
                       onChange={(e) => setAmountStr(e.target.value)}
                       placeholder="e.g. 250"
+                      aria-label="Payment amount in rupees"
                       min="1"
                       className="w-full text-lg sm:text-xl font-bold font-fraunces pl-8 pr-3 py-2 border-2 border-ink/30 focus:border-ink rounded-btn bg-paper outline-none"
                     />
@@ -872,6 +926,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                       setUserOverrodeEnvelope(false);
                     }}
                     placeholder="e.g. Chai & Samosa, Kirana Ration, Uber ride, Electricity bill..."
+                    aria-label="What item are you spending this money on"
                     className="w-full text-xs font-medium p-2.5 border border-ink/25 rounded-btn bg-paper outline-none focus:ring-1 focus:ring-ink"
                   />
 
@@ -882,6 +937,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                         Budget Envelope:
                       </span>
                       <select
+                        aria-label="Budget envelope"
                         value={selectedEnvelopeId}
                         onChange={(e) => {
                           setSelectedEnvelopeId(e.target.value);
@@ -975,12 +1031,12 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
             </>
           )}
 
-          {/* STEP 2: AUTHORIZE WITH UPI PIN */}
-          {step === 'authorize' && (
+          {/* STEP 2: REVIEW — the payment itself happens in the user's UPI app */}
+          {step === 'review' && (
             <div className="space-y-4 py-2">
               <div className="text-center space-y-1">
                 <span className="text-xs font-semibold text-ink/60 uppercase tracking-widest">
-                  Confirming Payment To
+                  Expense you are about to log
                 </span>
                 <h3 className="font-fraunces text-xl sm:text-2xl font-bold text-ink">
                   {payeeName || payeeVpa}
@@ -999,7 +1055,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
               <div className="bg-sand/20 border border-ink/15 rounded-xl p-3 flex items-center justify-between text-xs">
                 <div>
                   <span className="text-ink/60 block text-[10px] uppercase font-bold">
-                    Debiting From
+                    Paid from
                   </span>
                   <span className="font-bold text-ink">
                     {activeAccount?.bankName} ({activeAccount?.accountMasked})
@@ -1011,55 +1067,53 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                 <ShieldCheck className="w-6 h-6 text-green-700" />
               </div>
 
-              {/* UPI PIN Keypad */}
-              <div className="bg-ink/5 border border-ink/15 rounded-2xl p-4 sm:p-5 text-center space-y-3">
+              {/* Standard UPI Deep Link */}
+              {payeeVpa && (
+                <div className="pt-1">
+                  <a
+                    href={buildUpiDeepLink({
+                      payeeVpa,
+                      payeeName: payeeName || 'Merchant',
+                      amount: parsedAmount,
+                      note: itemDescription || 'PennyPath',
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="touch-target w-full py-2.5 px-4 bg-sky/20 border border-sky/40 hover:bg-sky/30 text-ink font-bold text-xs rounded-btn flex items-center justify-center gap-2 transition-all"
+                  >
+                    <ExternalLink className="w-4 h-4 text-ink" />
+                    <span>Open in UPI App (GPay / PhonePe / Paytm / BHIM)</span>
+                  </a>
+                  <p className="text-[10px] text-ink/60 text-center mt-1">
+                    PennyPath does not move money. Payment happens in your UPI app.
+                  </p>
+                </div>
+              )}
+
+              {/* Plain-language explanation of the two steps */}
+              <div className="p-3 rounded-xl bg-sand/25 border border-ink/15 text-ink text-[11px] leading-relaxed flex items-start gap-2 text-left">
+                <ShieldCheck className="w-4 h-4 shrink-0 text-ink mt-0.5" />
+                <div>
+                  <span className="font-bold block">How this works:</span>
+                  <span>
+                    Step 1 — pay the merchant in your own UPI app (PennyPath only opens the
+                    request). Step 2 — log the expense here so your envelope and safe-to-spend
+                    stay accurate. PennyPath never asks for your UPI PIN and never confirms that
+                    a payment happened.
+                  </span>
+                </div>
+              </div>
+
+              {/* No PIN, no money movement */}
+              <div className="bg-ink/5 border border-ink/15 rounded-2xl p-4 sm:p-5 text-center space-y-2">
                 <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-ink">
                   <ShieldCheck className="w-4 h-4 text-ink" />
-                  <span>Enter 4 or 6-Digit UPI PIN</span>
+                  <span>No PIN, no money movement</span>
                 </div>
-
-                {/* PIN bullet masks */}
-                <div className="flex justify-center gap-3 my-2">
-                  {[0, 1, 2, 3, 4, 5].map((idx) => {
-                    const isFilled = upiPin.length > idx;
-                    return (
-                      <div
-                        key={idx}
-                        className={`w-4 h-4 rounded-full border-2 transition-all ${
-                          isFilled
-                            ? 'bg-ink border-ink scale-110'
-                            : 'border-ink/30 bg-paper'
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-
-                {pinError && (
-                  <p className="text-xs font-bold text-accent">{pinError}</p>
-                )}
-
-                {/* On-screen secure numpad */}
-                <div className="grid grid-cols-3 gap-2 max-w-xs mx-auto pt-2">
-                  {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => {
-                        if (k === 'C') {
-                          setUpiPin('');
-                        } else if (k === '⌫') {
-                          setUpiPin((prev) => prev.slice(0, -1));
-                        } else if (upiPin.length < 6) {
-                          setUpiPin((prev) => prev + k);
-                        }
-                      }}
-                      className="touch-target py-3 rounded-xl bg-paper hover:bg-sand/40 border border-ink/15 text-sm sm:text-base font-bold font-mono text-ink shadow-xs active:scale-95 transition-all"
-                    >
-                      {k}
-                    </button>
-                  ))}
-                </div>
+                <p className="text-xs text-ink/75 leading-relaxed">
+                  Complete the payment in your UPI app. Then log it here as a self-reported
+                  expense — this is what updates your budget.
+                </p>
               </div>
 
               {/* Deep link fallback button for mobile devices */}
@@ -1078,31 +1132,8 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
             </div>
           )}
 
-          {/* STEP 3: PROCESSING */}
-          {step === 'processing' && (
-            <div className="py-12 flex flex-col items-center justify-center text-center space-y-4">
-              <div className="relative">
-                <div className="w-16 h-16 rounded-full border-4 border-ink/20 border-t-ink animate-spin" />
-                <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-ink">
-                  UPI
-                </div>
-              </div>
-              <div>
-                <h3 className="font-fraunces text-xl font-bold text-ink">
-                  Processing Payment...
-                </h3>
-                <p className="text-xs text-ink/70 mt-1">
-                  Communicating with NPCI UPI Switch & {activeAccount?.bankName}...
-                </p>
-                <p className="text-[11px] text-accent font-semibold mt-2">
-                  Please do not close or refresh this window
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 4: RECEIPT & SUCCESS */}
-          {step === 'receipt' && lastReceipt && (
+          {/* STEP 3: EXPENSE LOGGED (SELF-REPORTED, NOT A PAYMENT RECEIPT) */}
+          {step === 'logged' && lastReceipt && (
             <div className="space-y-4 py-2 animate-in fade-in zoom-in-95 duration-200">
               {/* Green check header */}
               <div className="text-center space-y-1">
@@ -1110,13 +1141,13 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
                 <span className="text-xs font-bold uppercase tracking-wider text-green-800 block mt-2">
-                  Payment Successful!
+                  Expense logged (self-reported)
                 </span>
                 <div className="text-3xl sm:text-4xl font-bold font-fraunces text-ink tabular-nums">
                   {formatINR(lastReceipt.amount)}
                 </div>
                 <p className="text-xs text-ink/70">
-                  Paid to {lastReceipt.payeeName} ({lastReceipt.payeeIdentifier})
+                  Reported payee: {lastReceipt.payeeName} ({lastReceipt.payeeIdentifier})
                 </p>
               </div>
 
@@ -1140,7 +1171,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
               {/* Receipt Details Box */}
               <div className="bg-paper border border-ink/15 rounded-xl p-3.5 text-xs space-y-2 font-mono">
                 <div className="flex justify-between border-b border-ink/10 pb-1.5">
-                  <span className="text-ink/60">UPI Reference:</span>
+                  <span className="text-ink/60">Local entry ref:</span>
                   <span className="font-bold text-ink">{lastReceipt.transactionRef}</span>
                 </div>
                 <div className="flex justify-between border-b border-ink/10 pb-1.5">
@@ -1148,12 +1179,12 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                   <span className="text-ink">{lastReceipt.timestamp} • 20 Oct 2026</span>
                 </div>
                 <div className="flex justify-between border-b border-ink/10 pb-1.5">
-                  <span className="text-ink/60">Paid From:</span>
+                  <span className="text-ink/60">Paid from:</span>
                   <span className="text-ink">{lastReceipt.payerBank} ({lastReceipt.payerVpa})</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-ink/60">Payment Mode:</span>
-                  <span className="font-bold text-ink uppercase">UPI Bharat</span>
+                  <span className="text-ink/60">Entry type:</span>
+                  <span className="font-bold text-ink uppercase">Self-reported</span>
                 </div>
               </div>
             </div>
@@ -1174,16 +1205,16 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
 
               <button
                 type="button"
-                onClick={handleProceedToAuthorize}
+                onClick={handleProceedToReview}
                 className="touch-target px-6 py-2.5 bg-ink text-paper hover:bg-ink-light font-bold text-xs sm:text-sm rounded-btn shadow-sm flex items-center gap-2 transition-all"
               >
-                <span>Continue to Pay</span>
+                <span>Review expense</span>
                 <ArrowRight className="w-4 h-4 text-sky" />
               </button>
             </>
           )}
 
-          {step === 'authorize' && (
+          {step === 'review' && (
             <>
               <button
                 type="button"
@@ -1195,16 +1226,16 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
 
               <button
                 type="button"
-                onClick={handleExecutePayment}
-                className="touch-target px-6 py-2.5 bg-accent hover:bg-accent-dark text-paper font-bold text-xs sm:text-sm rounded-btn shadow-sm flex items-center gap-2 transition-all"
+                onClick={handleLogExpense}
+                className="touch-target px-6 py-2.5 bg-ink hover:bg-ink-light text-paper font-bold text-xs sm:text-sm rounded-btn shadow-sm flex items-center gap-2 transition-all"
               >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Confirm & Pay {formatINR(parsedAmount)}</span>
+                <CheckCircle2 className="w-4 h-4 text-sky" />
+                <span>Log expense {formatINR(parsedAmount)}</span>
               </button>
             </>
           )}
 
-          {step === 'receipt' && (
+          {step === 'logged' && (
             <>
               <button
                 type="button"
@@ -1212,7 +1243,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                 className="touch-target px-4 py-2 border border-ink/20 text-ink hover:bg-ink/5 font-semibold text-xs sm:text-sm rounded-btn flex items-center gap-1.5 transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Pay Again</span>
+                <span>Log another</span>
               </button>
 
               <button

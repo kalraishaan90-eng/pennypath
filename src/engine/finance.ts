@@ -35,12 +35,158 @@ function assertNonNegative(value: number, fieldName: string): void {
 }
 
 /**
+ * Ensures a numeric value is finite (can be negative, e.g. for net refunds or deficits).
+ */
+function assertFiniteNumber(value: number, fieldName: string): void {
+  if (typeof value !== 'number' || isNaN(value) || !isFinite(value)) {
+    throw new Error(`${fieldName} must be a finite number, got ${value}`);
+  }
+}
+
+/**
  * Ensures a numeric tenure / count is a positive integer >= 1.
  */
 function assertPositiveInt(value: number, fieldName: string): void {
   if (typeof value !== 'number' || isNaN(value) || !isFinite(value) || value < 1) {
     throw new Error(`${fieldName} must be an integer >= 1, got ${value}`);
   }
+}
+
+// ============================================================================
+// Money, Currency & Text Constants
+// ============================================================================
+
+/**
+ * Maximum supported money input: ₹1,00,00,000 (1 Crore INR = 1,000,000,000 paise).
+ */
+export const MAX_MONEY_RUPEES = 10_000_000;
+export const MAX_MONEY_PAISE = 1_000_000_000;
+
+/**
+ * Maximum allowed lengths for text inputs.
+ */
+export const MAX_NAME_LENGTH = 40;
+export const MAX_NOTE_LENGTH = 120;
+export const MAX_CATEGORY_LENGTH = 50;
+
+/**
+ * Converts Rupees (number or user input string) to integer Paise safely without floating-point artifacts.
+ * e.g., rupeesToPaise(19.99) -> 1999 paise (avoids 19.99 * 100 = 1998.9999999999998).
+ */
+export function rupeesToPaise(rupees: number | string): number {
+  if (typeof rupees === 'string') {
+    const trimmed = rupees.trim().replace(/[₹,\s]/g, '');
+    if (!trimmed) return 0;
+    const isNeg = trimmed.startsWith('-');
+    const cleanStr = isNeg ? trimmed.slice(1) : trimmed;
+    const parts = cleanStr.split('.');
+    const whole = parseInt(parts[0] || '0', 10);
+    if (isNaN(whole)) return 0;
+    const decimalStr = (parts[1] || '').padEnd(2, '0').slice(0, 2);
+    const frac = parseInt(decimalStr, 10);
+    const totalPaise = whole * 100 + frac;
+    return isNeg ? -totalPaise : totalPaise;
+  }
+  if (typeof rupees !== 'number' || isNaN(rupees) || !isFinite(rupees)) {
+    return 0;
+  }
+  // Decimal-safe conversion for floating point numbers
+  return Math.round(rupees * 100);
+}
+
+/**
+ * Converts integer Paise to Rupees (paise / 100).
+ */
+export function paiseToRupees(paise: number): number {
+  if (typeof paise !== 'number' || isNaN(paise) || !isFinite(paise)) {
+    return 0;
+  }
+  return paise / 100;
+}
+
+/**
+ * Formats integer paise for display using Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).
+ * Display-time only; internal state should remain integer paise.
+ */
+export function formatPaiseToINR(
+  paise: number,
+  options: { showPaise?: boolean; compact?: boolean } = {}
+): string {
+  if (typeof paise !== 'number' || isNaN(paise) || !isFinite(paise)) {
+    return '₹0';
+  }
+  const rupees = paise / 100;
+  const { showPaise = Math.abs(paise) % 100 !== 0, compact = false } = options;
+
+  if (compact && Math.abs(rupees) >= 100000) {
+    if (Math.abs(rupees) >= 10000000) {
+      const cr = rupees / 10000000;
+      return `₹${cr.toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 0 })} Cr`;
+    }
+    const lakh = rupees / 100000;
+    return `₹${lakh.toLocaleString('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 0 })} L`;
+  }
+
+  const fractionDigits = showPaise ? 2 : 0;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: fractionDigits,
+    minimumFractionDigits: fractionDigits,
+  }).format(rupees);
+}
+
+/**
+ * Returns the rupee amount that is exactly representable by a whole number of
+ * paise. All persistence layers must pass written amounts through this helper
+ * so a stored value never carries an IEEE-754 artifact (e.g. 0.1 + 0.2).
+ *
+ * The app's view models remain rupee-denominated, but every stored amount is a
+ * precise multiple of ₹0.01, i.e. an integer number of paise.
+ */
+export function normalizeMoneyRupees(rupees: number): number {
+  const paise = rupeesToPaise(rupees);
+  return paise / 100;
+}
+
+export interface StoredMoneyOptions {
+  fieldName?: string;
+  allowZero?: boolean;
+  allowNegative?: boolean;
+  maxRupees?: number;
+}
+
+/**
+ * Validates a money amount that is about to be persisted and returns it in
+ * paise-exact rupees. Rejects NaN, ±Infinity, negative amounts (unless the
+ * field is a signed delta), zero (unless allowed) and amounts above the
+ * ₹1,00,00,000 cap.
+ *
+ * Use this at the single persistence boundary (the repository). User-facing
+ * forms use `validateMoneyInput` so they can show a friendly error first.
+ */
+export function normalizeMoneyAmount(rupees: number, options: StoredMoneyOptions = {}): number {
+  const {
+    fieldName = 'Amount',
+    allowZero = true,
+    allowNegative = false,
+    maxRupees = MAX_MONEY_RUPEES,
+  } = options;
+
+  if (typeof rupees !== 'number' || isNaN(rupees) || !isFinite(rupees)) {
+    throw new Error(`${fieldName} must be a finite number.`);
+  }
+  if (!allowNegative && rupees < 0) {
+    throw new Error(`${fieldName} cannot be negative.`);
+  }
+  if (!allowZero && rupees === 0) {
+    throw new Error(`${fieldName} must be greater than zero.`);
+  }
+  if (Math.abs(rupees) > maxRupees) {
+    throw new Error(`${fieldName} cannot exceed ₹${maxRupees.toLocaleString('en-IN')}.`);
+  }
+
+  return normalizeMoneyRupees(rupees);
 }
 
 // ============================================================================
@@ -166,42 +312,122 @@ export interface DailySafeToSpendInput {
   daysLeft: number; // remaining days in month
 }
 
+export interface SafeToSpendTodayInput {
+  variableBudget: number; // in paise
+  spentThisMonth: number; // in paise (variable spending to date)
+  daysLeftInclusiveToday: number; // remaining days inclusive of today (>= 1)
+}
+
+export interface SafeToSpendTodayResult {
+  safeToSpendToday: number; // in integer paise (Math.floor), clamped at >= 0
+  remainingForMonth: number; // in paise (variableBudget - spentThisMonth, can be negative if over budget)
+  clampedRemaining: number; // in paise, max(0, remainingForMonth)
+  isOverBudget: boolean; // true if spentThisMonth > variableBudget
+  overBudgetBy: number; // max(0, spentThisMonth - variableBudget) in paise
+  daysLeftInclusiveToday: number; // >= 1
+  variableBudget: number; // in paise
+  spentThisMonth: number; // in paise
+}
+
 export interface ProjectMonthEndInput {
-  fixed: number; // fixed obligations in paise
-  variableSpent: number; // variable spending to date in paise
+  fixed?: number; // fixed obligations in paise
+  fixedObligations?: number; // alias for fixed
+  variableSpent?: number; // variable spending to date in paise
+  spentThisMonth?: number; // alias for variableSpent
   daysElapsed: number; // days elapsed in month
   daysInMonth: number; // total days in month
-  income: number; // monthly income in paise
-  savingsTarget: number; // monthly savings goal in paise
+  income?: number; // monthly income in paise
+  savingsTarget?: number; // monthly savings goal in paise
 }
 
 export interface MonthEndProjection {
+  isEstimate: true; // clearly labelled as an estimate
+  estimateLabel: string; // "Estimated based on spending pace so far"
   projectedVariable: number; // in paise
   projectedTotalExpenses: number; // in paise
   projectedSavings: number; // in paise (can be negative)
   projectedSurplus: number; // in paise vs savings target (can be negative)
+  savingsGap: number; // in paise (max(0, savingsTarget - projectedSavings))
   onTrackForSavings: boolean;
   dailyBurnRate: number; // in paise
+  daysElapsed: number;
+  daysInMonth: number;
+}
+
+export interface HealthFactorWeightConfig {
+  savingsRate: number; // default 0.30 (30%)
+  budgetDiscipline: number; // default 0.25 (25%)
+  emergencyCushion: number; // default 0.25 (25%)
+  billsPunctuality: number; // default 0.20 (20%)
+}
+
+export interface HealthFactorScore {
+  name: string;
+  score: number; // 0..100
+  weight: number; // 0..1 (summing to 1)
+  weightedScore: number; // score * weight
+  benchmark: string;
+  status: 'good' | 'warning' | 'alert';
+  tip: string;
 }
 
 export interface FinancialHealthScoreInput {
   savingsRate: number; // savings rate: decimal (0.20) or percentage (20)
-  emergencyMonths: number; // months of living expenses saved
-  debtToIncome: number; // debt-to-income ratio: decimal (0.30) or percentage (30)
-  budgetAdherence: number; // budget adherence: decimal (0.90) or percentage (90)
+  emergencyMonths?: number; // months of living expenses saved
+  emergencyCushion?: number; // alias for emergencyMonths
+  debtToIncome?: number; // debt-to-income ratio: decimal (0.30) or percentage (30)
+  billsPunctuality?: number; // on-time payment rate: percentage (100) or decimal (1.0)
+  budgetAdherence?: number; // budget adherence: decimal (0.90) or percentage (90)
+  budgetDiscipline?: number; // alias for budgetAdherence
+  weights?: Partial<HealthFactorWeightConfig>;
 }
 
 export interface FinancialHealthScoreParts {
-  savings: number; // 0..30
-  emergency: number; // 0..25
-  debt: number; // 0..25
-  adherence: number; // 0..20
+  savings: number; // 0..30 (savings rate, 30% weight)
+  emergency: number; // 0..25 (emergency cushion, 25% weight)
+  debt: number; // 0..20 (bills punctuality, 20% weight)
+  adherence: number; // 0..25 (budget discipline, 25% weight)
 }
 
 export interface FinancialHealthScoreResult {
   total: number; // 0..100
-  parts: FinancialHealthScoreParts;
+  status: 'excellent' | 'fair' | 'at_risk';
+  factors: {
+    savingsRate: HealthFactorScore;
+    budgetDiscipline: HealthFactorScore;
+    emergencyCushion: HealthFactorScore;
+    billsPunctuality: HealthFactorScore;
+  };
+  parts: FinancialHealthScoreParts; // backwards compatibility
   tip: string;
+}
+
+export interface ValidationResult<T = unknown> {
+  isValid: boolean;
+  error?: string;
+  value?: T;
+}
+
+export interface ValidatedTransactionInput {
+  amount: unknown;
+  category: unknown;
+  name?: unknown;
+  note?: unknown;
+  date?: unknown;
+}
+
+export interface ValidatedTransactionResult {
+  amountPaise: number;
+  category: string;
+  name?: string;
+  note?: string;
+  date?: string;
+}
+
+export interface ISODateParts {
+  year: number;
+  month: number;
+  day: number;
 }
 
 export type RiskBand = 'conservative' | 'moderate' | 'aggressive' | 'balanced' | 'growth';
@@ -911,14 +1137,65 @@ export function buildPlan(input: BuildPlanInput): BuildPlanResult {
  * Calculates the daily safe-to-spend allowance for the remainder of the month.
  * 
  * Formula:
- * - remaining = max(0, variableBudget - variableSpent)
- * - If daysLeft <= 0: dailySafe = 0
- * - Else: dailySafe = floor(remaining / daysLeft)
+ * - safeToSpendToday = (variableBudget - spentThisMonth) / max(1, daysLeftInclusiveToday)
+ * - Clamped at >= 0
+ * - Flags when over budget (isOverBudget: true, overBudgetBy > 0)
  * 
  * @param variableBudget Monthly variable budget in paise
- * @param variableSpent Total variable spending to date in paise
- * @param daysLeft Days remaining in the billing cycle / month (>= 0)
- * @returns Safe daily spending allowance in integer paise
+ * @param spentThisMonth Total variable spending to date in paise (can be negative if refunds exceed spend)
+ * @param daysLeftInclusiveToday Remaining days in month/cycle inclusive of today (>= 1)
+ * @returns SafeToSpendTodayResult object containing safeToSpendToday, remainingForMonth, isOverBudget, etc.
+ */
+export function safeToSpendToday(
+  inputOrBudget: SafeToSpendTodayInput | number,
+  spentArg?: number,
+  daysLeftArg?: number
+): SafeToSpendTodayResult {
+  let variableBudget: number;
+  let spentThisMonth: number;
+  let daysLeftInclusiveToday: number;
+
+  if (typeof inputOrBudget === 'object' && inputOrBudget !== null) {
+    variableBudget = inputOrBudget.variableBudget;
+    spentThisMonth = inputOrBudget.spentThisMonth;
+    daysLeftInclusiveToday = inputOrBudget.daysLeftInclusiveToday;
+  } else {
+    variableBudget = inputOrBudget;
+    spentThisMonth = spentArg ?? 0;
+    daysLeftInclusiveToday = daysLeftArg ?? 1;
+  }
+
+  assertFiniteNumber(variableBudget, 'variableBudget');
+  assertFiniteNumber(spentThisMonth, 'spentThisMonth');
+
+  // Days left must be >= 1 (inclusive of today)
+  const daysLeft = Math.max(1, Math.floor(daysLeftInclusiveToday || 1));
+  const remaining = Math.round(variableBudget - spentThisMonth);
+  const isOver = spentThisMonth > variableBudget;
+  const overBudgetBy = isOver ? Math.round(spentThisMonth - variableBudget) : 0;
+
+  // Clamped at >= 0
+  const daily = Math.floor(remaining / daysLeft);
+  const clampedDaily = Math.max(0, daily);
+
+  return {
+    safeToSpendToday: clampedDaily,
+    remainingForMonth: remaining,
+    clampedRemaining: Math.max(0, remaining),
+    isOverBudget: isOver,
+    overBudgetBy,
+    daysLeftInclusiveToday: daysLeft,
+    variableBudget: Math.round(variableBudget),
+    spentThisMonth: Math.round(spentThisMonth),
+  };
+}
+
+/**
+ * Calculates the daily safe-to-spend allowance as a scalar number in integer paise.
+ * Maintained for backward compatibility.
+ * 
+ * If daysLeft <= 0, returns 0.
+ * If variableSpent >= variableBudget, returns 0.
  */
 export function dailySafeToSpend(
   inputOrBudget: DailySafeToSpendInput | number,
@@ -956,7 +1233,50 @@ export function dailySafeToSpend(
 }
 
 /**
+ * Calculates remaining variable budget for the month.
+ * Can be negative if over budget.
+ */
+export function remainingForMonth(variableBudget: number, spentThisMonth: number): number {
+  assertFiniteNumber(variableBudget, 'variableBudget');
+  assertFiniteNumber(spentThisMonth, 'spentThisMonth');
+  return Math.round(variableBudget - spentThisMonth);
+}
+
+/**
+ * Calculates the percentage of variable budget used (0 to 100+).
+ */
+export function variableBudgetUsedPercent(variableBudget: number, spentThisMonth: number): number {
+  if (typeof variableBudget !== 'number' || typeof spentThisMonth !== 'number' || isNaN(variableBudget) || isNaN(spentThisMonth)) {
+    return 0;
+  }
+  if (variableBudget <= 0) {
+    return spentThisMonth > 0 ? 100 : 0;
+  }
+  const pct = (spentThisMonth / variableBudget) * 100;
+  return Math.max(0, Math.round(pct * 100) / 100);
+}
+
+/**
+ * Calculates actual savings achieved so far this month (income retained after all expenses).
+ */
+export function savingsSoFar(income: number, totalSpent: number): number {
+  assertFiniteNumber(income, 'income');
+  assertFiniteNumber(totalSpent, 'totalSpent');
+  return Math.max(0, Math.round(income - totalSpent));
+}
+
+/**
+ * Calculates shortfall between savings target and actual savings so far.
+ */
+export function savingsGap(savingsTarget: number, savingsSoFarAmount: number): number {
+  assertFiniteNumber(savingsTarget, 'savingsTarget');
+  assertFiniteNumber(savingsSoFarAmount, 'savingsSoFarAmount');
+  return Math.max(0, Math.round(savingsTarget - savingsSoFarAmount));
+}
+
+/**
  * Projects month-end spending, savings, and goal surplus based on burn rate to date.
+ * Clearly labelled as an estimate.
  * 
  * Formula:
  * - dailyBurnRate = daysElapsed > 0 ? (variableSpent / daysElapsed) : 0
@@ -964,9 +1284,8 @@ export function dailySafeToSpend(
  * - projectedTotalExpenses = fixed + projectedVariable
  * - projectedSavings = income - projectedTotalExpenses
  * - projectedSurplus = projectedSavings - savingsTarget
+ * - savingsGap = max(0, savingsTarget - projectedSavings)
  * - onTrackForSavings = projectedSavings >= savingsTarget
- * 
- * @returns {projectedVariable, projectedTotalExpenses, projectedSavings, projectedSurplus, onTrackForSavings, dailyBurnRate}
  */
 export function projectMonthEnd(
   inputOrFixed: ProjectMonthEndInput | number,
@@ -984,12 +1303,12 @@ export function projectMonthEnd(
   let savingsTarget: number;
 
   if (typeof inputOrFixed === 'object' && inputOrFixed !== null) {
-    fixed = inputOrFixed.fixed;
-    variableSpent = inputOrFixed.variableSpent;
+    fixed = inputOrFixed.fixed ?? (inputOrFixed as unknown as { fixedObligations?: number }).fixedObligations ?? 0;
+    variableSpent = inputOrFixed.variableSpent ?? (inputOrFixed as unknown as { spentThisMonth?: number }).spentThisMonth ?? 0;
     daysElapsed = inputOrFixed.daysElapsed;
     daysInMonth = inputOrFixed.daysInMonth;
-    income = inputOrFixed.income;
-    savingsTarget = inputOrFixed.savingsTarget;
+    income = inputOrFixed.income ?? 0;
+    savingsTarget = inputOrFixed.savingsTarget ?? 0;
   } else {
     fixed = inputOrFixed;
     variableSpent = spentArg ?? 0;
@@ -1006,44 +1325,67 @@ export function projectMonthEnd(
   assertNonNegative(income, 'income');
   assertNonNegative(savingsTarget, 'savingsTarget');
 
-  const dailyBurn = daysElapsed > 0 ? variableSpent / daysElapsed : 0;
+  const safeElapsed = Math.max(1, Math.min(daysInMonth, daysElapsed));
+  const dailyBurn = variableSpent > 0 ? variableSpent / safeElapsed : 0;
   const projectedVariable = Math.round(dailyBurn * daysInMonth);
-  const projectedTotalExpenses = fixed + projectedVariable;
-  const projectedSavings = income - projectedTotalExpenses;
-  const projectedSurplus = projectedSavings - savingsTarget;
+  const projectedTotalExpenses = Math.round(fixed + projectedVariable);
+  const projectedSavings = Math.round(income - projectedTotalExpenses);
+  const projectedSurplus = Math.round(projectedSavings - savingsTarget);
   const onTrackForSavings = projectedSavings >= savingsTarget;
+  const gap = Math.max(0, Math.round(savingsTarget - Math.max(0, projectedSavings)));
 
   return {
+    isEstimate: true,
+    estimateLabel: 'Estimated based on spending pace so far',
     projectedVariable,
     projectedTotalExpenses,
     projectedSavings,
     projectedSurplus,
+    savingsGap: gap,
     onTrackForSavings,
     dailyBurnRate: Math.round(dailyBurn),
+    daysElapsed: safeElapsed,
+    daysInMonth,
   };
 }
 
 /**
+ * Default weights for Financial Health Score factors.
+ * Documented in SCORE.md and aligned with in-app breakdown:
+ * - Savings Rate: 30%
+ * - Budget Discipline: 25%
+ * - Emergency Cushion: 25%
+ * - Bills Punctuality: 20%
+ * Total = 100%
+ */
+export const DEFAULT_HEALTH_SCORE_WEIGHTS: HealthFactorWeightConfig = {
+  savingsRate: 0.30,
+  budgetDiscipline: 0.25,
+  emergencyCushion: 0.25,
+  billsPunctuality: 0.20,
+};
+
+/**
  * Evaluates overall financial health on a 100-point composite rubric.
  * 
- * Rubric components:
- * 1. Savings Rate (max 30 pts):
- *      20% savings rate achieves full 30 pts.
- *      score = min(30, max(0, round((normSavingsRate / 0.20) * 30)))
- * 2. Emergency Fund (max 25 pts):
- *      6 months of living expenses achieves full 25 pts.
- *      score = min(25, max(0, round((emergencyMonths / 6) * 25)))
- * 3. Debt-to-Income (max 25 pts):
- *      DTI <= 20% gives 25 pts; DTI >= 50% gives 0 pts; linear in between.
- *      score = round(25 * (1 - (normDTI - 0.20) / 0.30))
- * 4. Budget Adherence (max 20 pts):
- *      Adherence >= 100% gives 20 pts.
- *      score = min(20, max(0, round(normAdherence * 20)))
+ * Each factor is scored on a normalized 0–100 scale:
+ * 1. Savings Rate (Factor 1, 0-100, weight 30%):
+ *      Target: 20% savings rate achieves 100 pts.
+ *      score = min(100, max(0, round((normSavingsRate / 0.20) * 100)))
+ * 2. Budget Discipline (Factor 2, 0-100, weight 25%):
+ *      Target: Spending within 100% of envelope allocation / variable budget.
+ *      score = min(100, max(0, round(adherenceValue)))
+ * 3. Emergency Cushion (Factor 3, 0-100, weight 25%):
+ *      Target: 6 months living expenses achieves 100 pts.
+ *      score = min(100, max(0, round((emergencyMonths / 6) * 100)))
+ * 4. Bills Punctuality (Factor 4, 0-100, weight 20%):
+ *      Target: 100% on-time bills / DTI <= 20% achieves 100 pts.
+ *      score = DTI <= 20% ? 100 : DTI >= 50% ? 0 : round(100 * (1 - (normDTI - 0.20) / 0.30))
  * 
- * Total = savings + emergency + debt + adherence
- * Tip: Actionable suggestion focused on the weakest scoring pillar.
+ * Composite Score:
+ *      total = round(savingsScore * 0.30 + disciplineScore * 0.25 + cushionScore * 0.25 + punctualityScore * 0.20)
  * 
- * @returns {total, parts:{savings, emergency, debt, adherence}, tip}
+ * @returns FinancialHealthScoreResult with total, factors (each 0-100 with weight), parts, tip
  */
 export function financialHealthScore(
   inputOrSavings: FinancialHealthScoreInput | number,
@@ -1055,12 +1397,18 @@ export function financialHealthScore(
   let emergencyMonths: number;
   let debtToIncome: number;
   let budgetAdherence: number;
+  let billsPunctuality: number | undefined;
+  let weightsConfig = DEFAULT_HEALTH_SCORE_WEIGHTS;
 
   if (typeof inputOrSavings === 'object' && inputOrSavings !== null) {
     savingsRate = inputOrSavings.savingsRate;
-    emergencyMonths = inputOrSavings.emergencyMonths;
-    debtToIncome = inputOrSavings.debtToIncome;
-    budgetAdherence = inputOrSavings.budgetAdherence;
+    emergencyMonths = inputOrSavings.emergencyMonths ?? inputOrSavings.emergencyCushion ?? 0;
+    debtToIncome = inputOrSavings.debtToIncome ?? 0;
+    billsPunctuality = inputOrSavings.billsPunctuality;
+    budgetAdherence = inputOrSavings.budgetAdherence ?? inputOrSavings.budgetDiscipline ?? 100;
+    if (inputOrSavings.weights) {
+      weightsConfig = { ...DEFAULT_HEALTH_SCORE_WEIGHTS, ...inputOrSavings.weights };
+    }
   } else {
     savingsRate = inputOrSavings;
     emergencyMonths = emergencyMonthsArg ?? 0;
@@ -1077,31 +1425,57 @@ export function financialHealthScore(
   const normDTI = normalizeRate(debtToIncome);
   const normAdh = normalizeRate(budgetAdherence);
 
-  // 1. Savings (max 30)
-  const savingsScore = Math.min(30, Math.max(0, Math.round((normSavings / 0.20) * 30)));
+  // 1. Savings Rate Factor (0..100) - Benchmark: 20% savings rate
+  const savingsFactorScore = Math.min(100, Math.max(0, Math.round((normSavings / 0.20) * 100)));
 
-  // 2. Emergency fund (max 25)
-  const emergencyScore = Math.min(25, Math.max(0, Math.round((emergencyMonths / 6) * 25)));
+  // 2. Budget Discipline Factor (0..100) - Benchmark: <= 100% envelope spending
+  const disciplineFactorScore = Math.min(100, Math.max(0, Math.round(normAdh * 100)));
 
-  // 3. Debt-to-Income (max 25)
-  let debtScore = 25;
-  if (normDTI > 0.50) {
-    debtScore = 0;
+  // 3. Emergency Cushion Factor (0..100) - Benchmark: 6 months essentials
+  const cushionFactorScore = Math.min(100, Math.max(0, Math.round((emergencyMonths / 6) * 100)));
+
+  // 4. Bills Punctuality Factor (0..100) - Benchmark: 100% on-time / DTI <= 20%
+  let punctualityFactorScore = 100;
+  if (billsPunctuality !== undefined) {
+    const normPunct = normalizeRate(billsPunctuality);
+    punctualityFactorScore = Math.min(100, Math.max(0, Math.round(normPunct * 100)));
+  } else if (normDTI > 0.50) {
+    punctualityFactorScore = 0;
   } else if (normDTI > 0.20) {
-    debtScore = Math.round(25 * (1 - (normDTI - 0.20) / 0.30));
+    punctualityFactorScore = Math.round(100 * (1 - (normDTI - 0.20) / 0.30));
   }
 
-  // 4. Budget adherence (max 20)
-  const adherenceScore = Math.min(20, Math.max(0, Math.round(normAdh * 20)));
+  // Calculate composite weighted total (0..100)
+  const total = Math.min(100, Math.max(0, Math.round(
+    savingsFactorScore * weightsConfig.savingsRate +
+    disciplineFactorScore * weightsConfig.budgetDiscipline +
+    cushionFactorScore * weightsConfig.emergencyCushion +
+    punctualityFactorScore * weightsConfig.billsPunctuality
+  )));
 
-  const total = savingsScore + emergencyScore + debtScore + adherenceScore;
+  const getStatus = (score: number): 'good' | 'warning' | 'alert' => {
+    if (score >= 75) return 'good';
+    if (score >= 50) return 'warning';
+    return 'alert';
+  };
 
-  // Determine most impactful tip
-  const ratios = [
-    { key: 'emergency', ratio: emergencyScore / 25, tip: 'Build an emergency fund covering at least 3-6 months of living expenses.' },
-    { key: 'debt', ratio: debtScore / 25, tip: 'Prioritize paying down existing loans to bring your debt-to-income ratio below 35%.' },
-    { key: 'savings', ratio: savingsScore / 30, tip: 'Increase your monthly savings rate towards the recommended 20% benchmark.' },
-    { key: 'adherence', ratio: adherenceScore / 20, tip: 'Track variable expenses weekly to stay strictly within your category budget caps.' },
+  const overallStatus = total >= 75 ? 'excellent' : total >= 50 ? 'fair' : 'at_risk';
+
+  // Weighted point contributions, using the documented factor weights:
+  // savings 30, emergency 25, punctuality 20, budget discipline 25.
+  const parts: FinancialHealthScoreParts = {
+    savings: Math.min(30, Math.max(0, Math.round((savingsFactorScore * 30) / 100))),
+    emergency: Math.min(25, Math.max(0, Math.round((cushionFactorScore * 25) / 100))),
+    debt: Math.min(20, Math.max(0, Math.round((punctualityFactorScore * 20) / 100))),
+    adherence: Math.min(25, Math.max(0, Math.round((disciplineFactorScore * 25) / 100))),
+  };
+
+  // Determine tip based on weakest factor
+  const factorList = [
+    { key: 'emergency', score: cushionFactorScore, tip: 'Build an emergency fund covering at least 3-6 months of living expenses.' },
+    { key: 'debt', score: punctualityFactorScore, tip: 'Prioritize paying down existing loans to bring your debt-to-income ratio below 35%.' },
+    { key: 'savings', score: savingsFactorScore, tip: 'Increase your monthly savings rate towards the recommended 20% benchmark.' },
+    { key: 'adherence', score: disciplineFactorScore, tip: 'Track variable expenses weekly to stay strictly within your category budget caps.' },
   ];
 
   let tip: string;
@@ -1110,20 +1484,377 @@ export function financialHealthScore(
   } else if (emergencyMonths < 1) {
     tip = 'Build an emergency fund covering at least 3-6 months of living expenses.';
   } else {
-    ratios.sort((a, b) => a.ratio - b.ratio);
-    tip = ratios[0].tip;
+    factorList.sort((a, b) => a.score - b.score);
+    tip = factorList[0].tip;
   }
 
   return {
     total,
-    parts: {
-      savings: savingsScore,
-      emergency: emergencyScore,
-      debt: debtScore,
-      adherence: adherenceScore,
+    status: overallStatus,
+    factors: {
+      savingsRate: {
+        name: 'Savings & Investment Rate',
+        score: savingsFactorScore,
+        weight: weightsConfig.savingsRate,
+        weightedScore: Math.round(savingsFactorScore * weightsConfig.savingsRate),
+        benchmark: '≥ 20% of monthly income',
+        status: getStatus(savingsFactorScore),
+        tip: 'Route at least 20% of monthly income directly to SIPs or savings goals.',
+      },
+      budgetDiscipline: {
+        name: 'Budget Discipline & Caps',
+        score: disciplineFactorScore,
+        weight: weightsConfig.budgetDiscipline,
+        weightedScore: Math.round(disciplineFactorScore * weightsConfig.budgetDiscipline),
+        benchmark: '≤ 100% of envelope allocation',
+        status: getStatus(disciplineFactorScore),
+        tip: 'Trim discretionary weekend hangouts and food delivery when nearing limits.',
+      },
+      emergencyCushion: {
+        name: 'Emergency Cushion Buffer',
+        score: cushionFactorScore,
+        weight: weightsConfig.emergencyCushion,
+        weightedScore: Math.round(cushionFactorScore * weightsConfig.emergencyCushion),
+        benchmark: '3 to 6 months living expenses',
+        status: getStatus(cushionFactorScore),
+        tip: 'Build an emergency liquid fund equal to at least 3 months essential living costs.',
+      },
+      billsPunctuality: {
+        name: 'Bills & Dues Punctuality',
+        score: punctualityFactorScore,
+        weight: weightsConfig.billsPunctuality,
+        weightedScore: Math.round(punctualityFactorScore * weightsConfig.billsPunctuality),
+        benchmark: '100% on-time bill payments / DTI ≤ 20%',
+        status: getStatus(punctualityFactorScore),
+        tip: 'Pay upcoming bills and loan EMIs before due date to avoid interest and fees.',
+      },
     },
+    parts,
     tip,
   };
+}
+
+// ============================================================================
+// Input Validation Functions
+// ============================================================================
+
+/**
+ * Validates a monetary input field.
+ * 
+ * Rules:
+ * - Number only
+ * - Must be strictly > 0 (or >= 0 if allowZero: true)
+ * - Upper cap: <= ₹1,00,00,000 (1 Crore INR = 1,000,000,000 paise)
+ * - Maximum 2 decimal places
+ * - Rejects NaN, Infinity, -Infinity, negative numbers
+ * - Trims whitespace
+ * 
+ * @param input Raw value from text input or number state
+ * @param options Validation configuration (allowZero, maxRupees, fieldName)
+ * @returns ValidationResult with boolean isValid, error message, and integer paise value
+ */
+export function validateMoneyInput(
+  input: unknown,
+  options: { allowZero?: boolean; maxRupees?: number; fieldName?: string } = {}
+): ValidationResult<number> {
+  const { allowZero = false, maxRupees = MAX_MONEY_RUPEES, fieldName = 'Amount' } = options;
+  const maxPaise = maxRupees * 100;
+
+  if (input === null || input === undefined) {
+    return { isValid: false, error: `${fieldName} is required.` };
+  }
+
+  let strVal: string;
+  if (typeof input === 'number') {
+    if (isNaN(input) || !isFinite(input)) {
+      return { isValid: false, error: `${fieldName} must be a valid finite number.` };
+    }
+    strVal = input.toString();
+  } else if (typeof input === 'string') {
+    strVal = input.trim().replace(/[₹,\s]/g, '');
+    if (strVal === '') {
+      return { isValid: false, error: `${fieldName} is required.` };
+    }
+  } else {
+    return { isValid: false, error: `${fieldName} must be a number or numeric string.` };
+  }
+
+  // Reject scientific notation, letters, multiple dots, etc.
+  const regex = /^-?\d+(\.\d+)?$/;
+  if (!regex.test(strVal)) {
+    return { isValid: false, error: `${fieldName} must contain numbers only.` };
+  }
+
+  // Max 2 decimal places
+  const parts = strVal.split('.');
+  if (parts.length === 2 && parts[1].length > 2) {
+    return { isValid: false, error: `${fieldName} cannot have more than 2 decimal places.` };
+  }
+
+  const numVal = parseFloat(strVal);
+  if (isNaN(numVal) || !isFinite(numVal)) {
+    return { isValid: false, error: `${fieldName} must be a valid number.` };
+  }
+
+  if (numVal < 0) {
+    return { isValid: false, error: `${fieldName} cannot be negative.` };
+  }
+
+  if (!allowZero && numVal === 0) {
+    return { isValid: false, error: `${fieldName} must be greater than zero.` };
+  }
+
+  if (numVal > maxRupees) {
+    return { isValid: false, error: `${fieldName} cannot exceed ₹${maxRupees.toLocaleString('en-IN')}.` };
+  }
+
+  const paise = rupeesToPaise(strVal);
+  if (paise > maxPaise) {
+    return { isValid: false, error: `${fieldName} cannot exceed ₹${maxRupees.toLocaleString('en-IN')}.` };
+  }
+
+  return { isValid: true, value: paise };
+}
+
+/**
+ * Validates text inputs with trimming and length constraints.
+ * 
+ * Rules:
+ * - Trims whitespace
+ * - Enforces max length (e.g. name 40, note 120)
+ * - Required checks when configured
+ */
+export function validateTextInput(
+  input: unknown,
+  fieldName: 'name' | 'note' | string,
+  maxLength: number,
+  required: boolean = false
+): ValidationResult<string> {
+  if (input === null || input === undefined) {
+    if (required) {
+      return { isValid: false, error: `${fieldName} is required.` };
+    }
+    return { isValid: true, value: '' };
+  }
+
+  if (typeof input !== 'string') {
+    return { isValid: false, error: `${fieldName} must be a text string.` };
+  }
+
+  const trimmed = input.trim();
+  if (required && trimmed.length === 0) {
+    return { isValid: false, error: `${fieldName} cannot be empty.` };
+  }
+
+  if (trimmed.length > maxLength) {
+    return { isValid: false, error: `${fieldName} cannot exceed ${maxLength} characters.` };
+  }
+
+  return { isValid: true, value: trimmed };
+}
+
+/**
+ * Validates a category: must be non-empty string, trimmed, max 50 chars.
+ */
+export function validateCategory(category: unknown): ValidationResult<string> {
+  return validateTextInput(category, 'Category', MAX_CATEGORY_LENGTH, true);
+}
+
+/**
+ * Validates a transaction/payee name: max 40 chars, trimmed.
+ */
+export function validateName(name: unknown, required: boolean = false): ValidationResult<string> {
+  return validateTextInput(name, 'Name', MAX_NAME_LENGTH, required);
+}
+
+/**
+ * Validates a transaction note: max 120 chars, trimmed.
+ */
+export function validateNote(note: unknown): ValidationResult<string> {
+  return validateTextInput(note, 'Note', MAX_NOTE_LENGTH, false);
+}
+
+/**
+ * Validates a complete transaction entry combining money, category, name, and note rules.
+ */
+export function validateTransactionInput(
+  input: ValidatedTransactionInput
+): { isValid: boolean; errors: Record<string, string>; value?: ValidatedTransactionResult } {
+  const errors: Record<string, string> = {};
+
+  const moneyVal = validateMoneyInput(input.amount, { fieldName: 'Amount' });
+  if (!moneyVal.isValid) {
+    errors.amount = moneyVal.error!;
+  }
+
+  const catVal = validateCategory(input.category);
+  if (!catVal.isValid) {
+    errors.category = catVal.error!;
+  }
+
+  const nameVal = input.name !== undefined ? validateName(input.name) : { isValid: true, value: '' };
+  if (!nameVal.isValid) {
+    errors.name = nameVal.error!;
+  }
+
+  const noteVal = input.note !== undefined ? validateNote(input.note) : { isValid: true, value: '' };
+  if (!noteVal.isValid) {
+    errors.note = noteVal.error!;
+  }
+
+  let dateStr: string | undefined;
+  if (input.date !== undefined && input.date !== null && input.date !== '') {
+    try {
+      parseISODate(String(input.date));
+      dateStr = String(input.date).trim();
+    } catch (e: unknown) {
+      errors.date = e instanceof Error ? e.message : 'Invalid date format.';
+    }
+  }
+
+  const isValid = Object.keys(errors).length === 0;
+
+  return {
+    isValid,
+    errors,
+    value: isValid
+      ? {
+          amountPaise: moneyVal.value!,
+          category: catVal.value!,
+          name: nameVal.value,
+          note: noteVal.value,
+          date: dateStr,
+        }
+      : undefined,
+  };
+}
+
+// ============================================================================
+// Date Handling (IST & Local Date, No new Date("YYYY-MM-DD") Pitfalls)
+// ============================================================================
+
+/**
+ * Checks whether a given year is a leap year (Gregorian calendar rules).
+ * - Leap year if divisible by 4, except century years unless divisible by 400.
+ */
+export function isLeapYear(year: number): boolean {
+  if (year % 4 !== 0) return false;
+  if (year % 100 !== 0) return true;
+  return year % 400 === 0;
+}
+
+/**
+ * Returns total days in a given month (1-indexed: 1=Jan, 12=Dec).
+ * Pure arithmetic without JavaScript Date parsing pitfalls.
+ * Correctly accounts for leap years (28 vs 29 days in Feb).
+ */
+export function getDaysInMonth(year: number, month: number): number {
+  if (month < 1 || month > 12) {
+    throw new Error(`Month must be between 1 and 12, got ${month}`);
+  }
+  if (month === 2) {
+    return isLeapYear(year) ? 29 : 28;
+  }
+  if (month === 4 || month === 6 || month === 9 || month === 11) {
+    return 30;
+  }
+  return 31;
+}
+
+/**
+ * Parses an ISO date string (YYYY-MM-DD) into year, month, and day components.
+ * Avoids JavaScript's `new Date("YYYY-MM-DD")` UTC-midnight timezone shift pitfall!
+ */
+export function parseISODate(isoString: string): ISODateParts {
+  if (!isoString || typeof isoString !== 'string') {
+    throw new Error(`Invalid date string: expected 'YYYY-MM-DD', got ${isoString}`);
+  }
+  const match = isoString.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!match) {
+    throw new Error(`Invalid ISO date format: '${isoString}'. Expected 'YYYY-MM-DD'.`);
+  }
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+
+  if (month < 1 || month > 12) {
+    throw new Error(`Invalid month in date string '${isoString}': ${month}`);
+  }
+  const maxDays = getDaysInMonth(year, month);
+  if (day < 1 || day > maxDays) {
+    throw new Error(`Invalid day in date string '${isoString}': day ${day} exceeds ${maxDays} days in month ${month}/${year}`);
+  }
+
+  return { year, month, day };
+}
+
+/**
+ * Formats year, month, day into a canonical ISO 'YYYY-MM-DD' string.
+ */
+export function formatISODate(year: number, month: number, day: number): string {
+  const y = String(year).padStart(4, '0');
+  const m = String(month).padStart(2, '0');
+  const d = String(day).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Returns today's date formatted as 'YYYY-MM-DD' in Indian Standard Time (IST, UTC+5:30).
+ */
+export function getISTTodayString(date: Date = new Date()): string {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return formatter.format(date);
+}
+
+/**
+ * Calculates days left in the month inclusive of today.
+ * e.g., on Oct 31, days left = 1. On Oct 1 in a 31-day month, days left = 31.
+ */
+export function getDaysLeftInclusive(isoDate: string): number {
+  const { year, month, day } = parseISODate(isoDate);
+  const totalDays = getDaysInMonth(year, month);
+  return Math.max(1, totalDays - day + 1);
+}
+
+/**
+ * Calculates days elapsed in the month inclusive of today.
+ * e.g., on Oct 1, elapsed = 1. On Oct 20, elapsed = 20.
+ */
+export function getDaysElapsedInclusive(isoDate: string): number {
+  const { day } = parseISODate(isoDate);
+  return Math.max(1, day);
+}
+
+/**
+ * Calculates month switch (next month and previous month as YYYY-MM strings).
+ */
+export function getNextMonthString(yearMonth: string): string {
+  const parts = yearMonth.trim().split('-');
+  let y = parseInt(parts[0], 10);
+  let m = parseInt(parts[1], 10);
+  m += 1;
+  if (m > 12) {
+    m = 1;
+    y += 1;
+  }
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+
+export function getPreviousMonthString(yearMonth: string): string {
+  const parts = yearMonth.trim().split('-');
+  let y = parseInt(parts[0], 10);
+  let m = parseInt(parts[1], 10);
+  m -= 1;
+  if (m < 1) {
+    m = 12;
+    y -= 1;
+  }
+  return `${y}-${String(m).padStart(2, '0')}`;
 }
 
 /**

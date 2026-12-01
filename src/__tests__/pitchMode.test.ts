@@ -30,17 +30,17 @@ describe('PITCH MODE ACCEPTANCE SUITE', () => {
       });
       expect(navigator.onLine).toBe(false);
 
-      // STEP 1: "Load Rohan" (0:00 - 1:00)
+      // STEP 1: "Load Arjun" (0:00 - 1:00)
       const t0 = performance.now();
-      const rohanProfile = await repository.seedPersona('rohan');
+      const arjunProfile = await repository.seedPersona('arjun');
       const seedDuration = performance.now() - t0;
 
       expect(seedDuration).toBeLessThan(1000); // Must be under 1 second!
-      expect(rohanProfile.name).toBe('Rohan Sharma');
-      expect(rohanProfile.mode).toBe('earner');
-      expect(rohanProfile.monthlyIncome).toBe(38000);
+      expect(arjunProfile.name).toBe('Arjun Sharma');
+      expect(arjunProfile.mode).toBe('earner');
+      expect(arjunProfile.monthlyIncome).toBe(38000);
       expect(repository.isDemoMode()).toBe(true);
-      expect(repository.getDemoPersona()).toBe('rohan');
+      expect(repository.getDemoPersona()).toBe('arjun');
 
       const obligations = await repository.getObligations('earner');
       expect(obligations.length).toBe(5);
@@ -78,7 +78,7 @@ describe('PITCH MODE ACCEPTANCE SUITE', () => {
 
       // Save stress test plan to repository
       await repository.saveBudgetPlan({
-        id: 'bp-rohan-stress-test',
+        id: 'bp-arjun-stress-test',
         month: '2026-10',
         income: stressIncome,
         fixedTotal,
@@ -106,7 +106,7 @@ describe('PITCH MODE ACCEPTANCE SUITE', () => {
       // STEP 5: "Switch to Hindi" (4:00 - 5:00)
       await i18n.changeLanguage('hi');
       expect(i18n.language).toBe('hi');
-      expect(i18n.t('pitch.step1.btn')).toBe('रोहन प्रोफाइल लोड करें');
+      expect(i18n.t('pitch.step1.btn')).toBe('अर्जुन प्रोफाइल लोड करें');
       expect(i18n.t('pitch.step3.btn')).toBe('कमी का परीक्षण करें');
       expect(i18n.t('invest.sample_data_badge')).toBe('नमूना डेटा');
     });
@@ -122,12 +122,12 @@ describe('PITCH MODE ACCEPTANCE SUITE', () => {
 
         // Measure reset time
         const start = performance.now();
-        const profile = await repository.seedPersona('rohan');
+        const profile = await repository.seedPersona('arjun');
         const duration = performance.now() - start;
 
         // VERIFY: Must complete in < 1000 milliseconds (< 1s)
         expect(duration).toBeLessThan(1000);
-        expect(profile.name).toBe('Rohan Sharma');
+        expect(profile.name).toBe('Arjun Sharma');
         expect(profile.monthlyIncome).toBe(38000);
 
         const envelopes = await repository.getEnvelopes('earner');

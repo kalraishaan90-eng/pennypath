@@ -5,10 +5,14 @@ import { repository } from '../repository';
 import { Transaction, PaymentMode } from '../types';
 import { BudgetEnvelope } from '../engine/budget';
 import { formatINR, parseINR } from '../engine/currency';
+import { validateMoneyInput, paiseToRupees, MAX_MONEY_RUPEES } from '../engine/finance';
 import { parseUPISMS, SAMPLE_UPI_SMS, ParsedSMSResult } from '../utils/smsParser';
+import { currentMonthKey, todayISO, toISODate } from '../utils/clock';
 import { CategoryIcon } from '../components/common/CategoryIcon';
 import { AddExpenseSheet } from '../components/home/AddExpenseSheet';
 import { UpiPaymentModal } from '../components/payment/UpiPaymentModal';
+import { StatementImportModal } from '../components/transactions/StatementImportModal';
+import { categorizationEngine } from '../engine/categorizationEngine';
 import {
   Plus,
   ArrowUpRight,
@@ -31,12 +35,22 @@ import {
   Sparkles,
   ChevronDown,
   QrCode,
+  FileSpreadsheet,
+  ShieldCheck,
 } from 'lucide-react';
 
-const ANCHOR_TODAY = '2026-10-20';
+const ANCHOR_TODAY = todayISO();
+
+function getWeekRange(base = new Date()): { start: string; end: string; daysLeft: number } {
+  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 6);
+  const end = base;
+  // Days left in the current Monday-Sunday week, at least 1.
+  const dayIndex = (base.getDay() + 6) % 7; // Monday = 0
+  return { start: toISODate(start), end: toISODate(end), daysLeft: Math.max(1, 7 - dayIndex) };
+}
 
 export const TransactionsPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const appContext = useApp();
 
   const mode = appContext?.mode || 'earner';
@@ -52,6 +66,11 @@ export const TransactionsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedDateFilter, setSelectedDateFilter] = useState<'all' | 'today' | 'week' | 'month'>('all');
   const [selectedPaymentMode, setSelectedPaymentMode] = useState<string>('all');
+  const [selectedSourceFilter, setSelectedSourceFilter] = useState<'all' | 'manual' | 'imported' | 'synced' | 'sms'>('all');
+
+  // Statement Import Modal State
+  const [isStatementImportOpen, setIsStatementImportOpen] = useState(false);
+  const [learnedToast, setLearnedToast] = useState<string | null>(null);
 
   // View modes
   // Student: weekly view toggle
@@ -68,6 +87,7 @@ export const TransactionsPage: React.FC = () => {
   // Edit Modal State
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [editAmount, setEditAmount] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
   const [editDescription, setEditDescription] = useState('');
   const [editCategoryKey, setEditCategoryKey] = useState('');
   const [editPaymentMode, setEditPaymentMode] = useState<PaymentMode>('upi');
@@ -184,18 +204,16 @@ export const TransactionsPage: React.FC = () => {
     // Weekly pocket money budget (approx 4 weeks per month)
     const weeklyBudget = Math.round(monthlyIncome / 4);
 
-    // Filter current week transactions (Oct 19 - Oct 25, 2026)
-    const weekStart = '2026-10-19';
-    const weekEnd = '2026-10-25';
+    // Filter to the last 7 days, ending today
+    const week = getWeekRange();
     const weekExpenses = transactions.filter(
-      (t) => t.type === 'expense' && t.date >= weekStart && t.date <= weekEnd
+      (t) => t.type === 'expense' && t.date >= week.start && t.date <= week.end
     );
     const spentThisWeek = weekExpenses.reduce((sum, t) => sum + t.amount, 0);
     const pocketMoneyLeft = Math.max(0, weeklyBudget - spentThisWeek);
     const percentUsed = Math.min(100, Math.round((spentThisWeek / weeklyBudget) * 100));
 
-    // Remaining days in current week (from Tuesday 20 Oct to Sunday 25 Oct = 6 days inclusive)
-    const daysLeftInWeek = 6;
+    const daysLeftInWeek = week.daysLeft;
     const safeDailySpend = Math.max(0, Math.round(pocketMoneyLeft / daysLeftInWeek));
 
     return {
@@ -214,7 +232,8 @@ export const TransactionsPage: React.FC = () => {
 
     // Student weekly view toggle filter
     if (mode === 'student' && studentWeeklyOnly) {
-      list = list.filter((t) => t.date >= '2026-10-19' && t.date <= '2026-10-25');
+      const week = getWeekRange();
+      list = list.filter((t) => t.date >= week.start && t.date <= week.end);
     }
 
     // Search query (matches description or note)
@@ -234,14 +253,21 @@ export const TransactionsPage: React.FC = () => {
     if (selectedDateFilter === 'today') {
       list = list.filter((t) => t.date === ANCHOR_TODAY);
     } else if (selectedDateFilter === 'week') {
-      list = list.filter((t) => t.date >= '2026-10-19' && t.date <= '2026-10-25');
+      const week = getWeekRange();
+      list = list.filter((t) => t.date >= week.start && t.date <= week.end);
     } else if (selectedDateFilter === 'month') {
-      list = list.filter((t) => t.date.startsWith('2026-10'));
+      const month = currentMonthKey();
+      list = list.filter((t) => t.date.startsWith(month));
     }
 
     // Payment mode filter
     if (selectedPaymentMode !== 'all') {
       list = list.filter((t) => (t.paymentMode || 'upi') === selectedPaymentMode);
+    }
+
+    // Source filter (manual / imported / synced / sms)
+    if (selectedSourceFilter !== 'all') {
+      list = list.filter((t) => (t.source || 'manual') === selectedSourceFilter);
     }
 
     // Sort descending by date so newest transactions always appear first
@@ -256,6 +282,7 @@ export const TransactionsPage: React.FC = () => {
     selectedCategory,
     selectedDateFilter,
     selectedPaymentMode,
+    selectedSourceFilter,
   ]);
 
   // Paginated list for smooth 500+ row rendering
@@ -287,16 +314,17 @@ export const TransactionsPage: React.FC = () => {
 
     for (const d of sortedDates) {
       const items = map.get(d)!;
+      const isHi = (i18n.language ?? 'en').startsWith('hi');
       let label = d;
       if (d === ANCHOR_TODAY) {
-        label = `Today, 20 Oct 2026`;
-      } else if (d === '2026-10-19') {
-        label = `Yesterday, 19 Oct 2026`;
+        label = isHi ? 'आज' : 'Today';
+      } else if (d === toISODate(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - 1))) {
+        label = isHi ? 'कल' : 'Yesterday';
       } else {
         const parts = d.split('-');
         if (parts.length === 3) {
           const dateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-          label = dateObj.toLocaleDateString('en-IN', {
+          label = dateObj.toLocaleDateString(isHi ? 'hi-IN' : 'en-IN', {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
@@ -321,7 +349,7 @@ export const TransactionsPage: React.FC = () => {
     }
 
     return groups;
-  }, [paginatedTransactions]);
+  }, [paginatedTransactions, i18n.language]);
 
   // Add Expense Handler from AddExpenseSheet
   const handleAddExpense = async (
@@ -418,8 +446,20 @@ export const TransactionsPage: React.FC = () => {
 
   const handleSaveEdit = async () => {
     if (!editingTx) return;
-    const amountNum = parseINR(editAmount);
-    if (amountNum <= 0) return;
+    const money = validateMoneyInput(editAmount, { fieldName: 'Amount' });
+    if (!money.isValid) {
+      setEditError(money.error || 'Enter a valid amount');
+      return;
+    }
+    setEditError(null);
+    const amountNum = paiseToRupees(money.value!);
+
+    // Learn category correction if user modified category
+    if (editingTx.categoryKey !== editCategoryKey && editDescription.trim()) {
+      categorizationEngine.learnUserCorrection(editDescription, editCategoryKey);
+      setLearnedToast(`PennyPath learned: "${editDescription}" mapped to ${editCategoryKey.replace('budget.cat.', '').replace(/_/g, ' ')}`);
+      setTimeout(() => setLearnedToast(null), 5000);
+    }
 
     const updated: Transaction = {
       ...editingTx,
@@ -479,6 +519,15 @@ export const TransactionsPage: React.FC = () => {
           >
             <QrCode className="w-4 h-4 text-sky" />
             <span>Scan & Pay (UPI)</span>
+          </button>
+
+          <button
+            onClick={() => setIsStatementImportOpen(true)}
+            className="touch-target px-3.5 py-2 bg-paper border border-ink/20 hover:border-ink hover:bg-sand/20 font-bold text-xs sm:text-sm rounded-btn shadow-xs flex items-center gap-1.5 transition-all text-ink"
+            title="Import bank statement CSV"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-accent" />
+            <span>Import Statement</span>
           </button>
 
           <button
@@ -805,6 +854,7 @@ export const TransactionsPage: React.FC = () => {
           <div className="mt-3">
             <textarea
               rows={3}
+              aria-label={t('tx.sms.placeholder', { defaultValue: 'Paste bank debit SMS here' })}
               value={smsInput}
               onChange={(e) => handleParseSMS(e.target.value)}
               placeholder={t('tx.sms.placeholder', { defaultValue: 'Paste bank debit SMS here...' })}
@@ -850,9 +900,10 @@ export const TransactionsPage: React.FC = () => {
                 <div>
                   <span className="text-ink/60 font-semibold block">{t('tx.sms.category', { defaultValue: 'Envelope Category' })}</span>
                   <select
+                    aria-label={t('tx.sms.category', { defaultValue: 'Envelope Category' })}
                     value={smsCategoryKey}
                     onChange={(e) => setSmsCategoryKey(e.target.value)}
-                    className="w-full mt-1 p-1.5 text-xs font-semibold bg-sand/15 border border-ink/20 rounded-btn text-ink"
+                    className="w-full min-h-[44px] mt-1 p-1.5 text-xs font-semibold bg-sand/15 border border-ink/20 rounded-btn text-ink"
                   >
                     {envelopes.map((env) => (
                       <option key={env.id} value={env.categoryKey}>
@@ -896,10 +947,11 @@ export const TransactionsPage: React.FC = () => {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/50" />
             <input
               type="text"
+              aria-label={t('tx.search_placeholder', { defaultValue: 'Search note or merchant' })}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('tx.search_placeholder', { defaultValue: 'Search note or merchant...' })}
-              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-paper border border-ink/20 rounded-btn text-ink focus:outline-none focus:ring-2 focus:ring-ink"
+              className="w-full min-h-[44px] pl-9 pr-8 py-2 text-xs sm:text-sm bg-paper border border-ink/20 rounded-btn text-ink focus:outline-none focus:ring-2 focus:ring-ink"
             />
             {searchQuery && (
               <button
@@ -953,7 +1005,29 @@ export const TransactionsPage: React.FC = () => {
             <option value="card">Card</option>
             <option value="other">Other</option>
           </select>
+
+          {/* Source Filter */}
+          <select
+            value={selectedSourceFilter}
+            onChange={(e) => setSelectedSourceFilter(e.target.value as any)}
+            className="touch-target px-3 py-2 text-xs font-semibold bg-paper text-ink border border-ink/20 rounded-btn"
+            aria-label="Filter by Source"
+          >
+            <option value="all">All Sources</option>
+            <option value="manual">Manual Entry</option>
+            <option value="imported">Imported (CSV)</option>
+            <option value="synced">Synced (Account Aggregator)</option>
+            <option value="sms">SMS Parser</option>
+          </select>
         </div>
+
+        {/* Smart Categorization Learning Feedback Banner */}
+        {learnedToast && (
+          <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 animate-in fade-in">
+            <Sparkles className="w-4 h-4 shrink-0 text-emerald-600" />
+            <span className="font-medium">{learnedToast}</span>
+          </div>
+        )}
 
         {/* Showing count indicator */}
         <div className="flex items-center justify-between text-[11px] text-ink/60 px-1">
@@ -972,7 +1046,7 @@ export const TransactionsPage: React.FC = () => {
                 setSelectedDateFilter('all');
                 setSelectedPaymentMode('all');
               }}
-              className="text-accent font-semibold hover:underline"
+              className="touch-target px-2 text-accent font-semibold hover:underline"
             >
               Reset filters
             </button>
@@ -1042,6 +1116,19 @@ export const TransactionsPage: React.FC = () => {
                             <span className="text-[9px] uppercase font-bold px-1.5 py-0.2 rounded bg-ink/5 border border-ink/10 text-ink/70">
                               {tx.paymentMode || 'upi'}
                             </span>
+                            <span
+                              className={`text-[9px] uppercase font-extrabold px-1.5 py-0.2 rounded border ${
+                                tx.source === 'imported'
+                                  ? 'bg-amber-100/70 text-amber-900 border-amber-300'
+                                  : tx.source === 'synced'
+                                  ? 'bg-emerald-100/70 text-emerald-900 border-emerald-300'
+                                  : tx.source === 'sms'
+                                  ? 'bg-sky-100 text-sky-900 border-sky-300'
+                                  : 'bg-ink/5 text-ink/60 border-ink/10'
+                              }`}
+                            >
+                              {tx.source || 'manual'}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -1057,7 +1144,7 @@ export const TransactionsPage: React.FC = () => {
                         </div>
 
                         {/* Edit and Delete Actions */}
-                        <div className="flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button
                             onClick={() => openEditModal(tx)}
                             className="touch-target p-1.5 text-ink/60 hover:text-ink rounded-full hover:bg-ink/5 transition-colors"
@@ -1124,10 +1211,16 @@ export const TransactionsPage: React.FC = () => {
                 </label>
                 <input
                   type="number"
+                  aria-label="Edit transaction amount in rupees"
+                  min="0.01"
+                  max={MAX_MONEY_RUPEES}
+                  step="0.01"
+                  inputMode="decimal"
                   value={editAmount}
                   onChange={(e) => setEditAmount(e.target.value)}
-                  className="w-full px-3 py-2 text-lg font-bold font-fraunces border border-ink/20 rounded-btn text-ink"
+                  className="w-full min-h-[44px] px-3 py-2 text-lg font-bold font-fraunces border border-ink/20 rounded-btn text-ink"
                 />
+                {editError && <p role="alert" className="mt-1 text-[11px] font-semibold text-accent">{editError}</p>}
               </div>
 
               <div>
@@ -1136,9 +1229,10 @@ export const TransactionsPage: React.FC = () => {
                 </label>
                 <input
                   type="text"
+                  aria-label="Edit transaction description or note"
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="w-full px-3 py-2 border border-ink/20 rounded-btn text-ink"
+                  className="w-full min-h-[44px] px-3 py-2 border border-ink/20 rounded-btn text-ink"
                 />
               </div>
 
@@ -1147,9 +1241,10 @@ export const TransactionsPage: React.FC = () => {
                   Envelope / Category
                 </label>
                 <select
+                  aria-label="Edit transaction category"
                   value={editCategoryKey}
                   onChange={(e) => setEditCategoryKey(e.target.value)}
-                  className="w-full px-3 py-2 border border-ink/20 rounded-btn text-ink font-semibold"
+                  className="w-full min-h-[44px] px-3 py-2 border border-ink/20 rounded-btn text-ink font-semibold"
                 >
                   {envelopes.map((env) => (
                     <option key={env.id} value={env.categoryKey}>
@@ -1165,9 +1260,10 @@ export const TransactionsPage: React.FC = () => {
                     Payment Mode
                   </label>
                   <select
+                    aria-label="Edit payment mode"
                     value={editPaymentMode}
                     onChange={(e) => setEditPaymentMode(e.target.value as PaymentMode)}
-                    className="w-full px-3 py-2 border border-ink/20 rounded-btn text-ink font-semibold"
+                    className="w-full min-h-[44px] px-3 py-2 border border-ink/20 rounded-btn text-ink font-semibold"
                   >
                     <option value="upi">UPI</option>
                     <option value="cash">Cash</option>
@@ -1181,9 +1277,10 @@ export const TransactionsPage: React.FC = () => {
                   </label>
                   <input
                     type="date"
+                    aria-label="Edit transaction date"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-ink/20 rounded-btn text-ink font-semibold"
+                    className="w-full min-h-[44px] px-3 py-2 border border-ink/20 rounded-btn text-ink font-semibold"
                   />
                 </div>
               </div>
@@ -1301,6 +1398,20 @@ export const TransactionsPage: React.FC = () => {
         onPaymentSuccess={() => {
           loadTransactions();
           appContext?.refreshData();
+        }}
+      />
+
+      {/* 10. Statement CSV Import & Reconciliation Modal */}
+      <StatementImportModal
+        isOpen={isStatementImportOpen}
+        onClose={() => setIsStatementImportOpen(false)}
+        existingTransactions={transactions}
+        onImportComplete={async (importedTxs) => {
+          for (const tx of importedTxs) {
+            await repository.addTransaction(tx, mode);
+          }
+          await loadTransactions();
+          await appContext?.refreshData();
         }}
       />
     </div>

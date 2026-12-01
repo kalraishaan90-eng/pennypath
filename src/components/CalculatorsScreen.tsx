@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useApp } from '../context/AppContext';
 import { repository } from '../repository';
 import { formatINR } from '../engine/currency';
+import { parseISODate } from '../engine/finance';
+import { currentMonthKey } from '../utils/clock';
 import {
   calculateEMI,
   calculatePrepaymentImpact,
@@ -32,6 +34,7 @@ import {
   Layers,
   ArrowRight,
   UserCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -56,8 +59,8 @@ export const CalculatorsScreen: React.FC = () => {
   // Plan data for affordability and plan fit
   const [obligations, setObligations] = useState<Obligation[]>([]);
   const [budgetPlan, setBudgetPlan] = useState<BudgetPlan | null>(null);
-  const [activePersona, setActivePersona] = useState<'rohan' | 'aarav' | null>(() => {
-    return repository.getDemoPersona() === 'aarav' ? 'aarav' : 'rohan';
+  const [activePersona, setActivePersona] = useState<'arjun' | 'aarav' | null>(() => {
+    return repository.getDemoPersona() === 'aarav' ? 'aarav' : 'arjun';
   });
 
   // Action notifications
@@ -93,7 +96,7 @@ export const CalculatorsScreen: React.FC = () => {
   const [enableInflation, setEnableInflation] = useState<boolean>(false);
   const [inflationRate, setInflationRate] = useState<number>(6.0);
   const [targetDateStr, setTargetDateStr] = useState<string>(() => {
-    const d = new Date('2026-10-20');
+    const d = new Date();
     d.setMonth(d.getMonth() + 60);
     return d.toISOString().substring(0, 10);
   });
@@ -132,12 +135,12 @@ export const CalculatorsScreen: React.FC = () => {
     try {
       const [obList, plan] = await Promise.all([
         repository.getObligations(mode),
-        repository.getBudgetPlan('2026-10'),
+        repository.getBudgetPlan(currentMonthKey()),
       ]);
       setObligations(obList);
       setBudgetPlan(plan);
       const demoPersona = repository.getDemoPersona();
-      if (demoPersona === 'rohan' || demoPersona === 'aarav') {
+      if (demoPersona === 'arjun' || demoPersona === 'aarav') {
         setActivePersona(demoPersona);
       }
     } catch {
@@ -159,14 +162,14 @@ export const CalculatorsScreen: React.FC = () => {
   const planDisposable = budgetPlan?.discretionaryTotal ?? Math.max(0, monthlyIncome - fixedTotal - savingsTarget);
   const currentDti = monthlyIncome > 0 ? Math.round((existingDebtMonthly / monthlyIncome) * 100) : 0;
 
-  // Handler to switch persona quickly to test "Can I afford this?" for Rohan vs Aarav
-  const handleSwitchPersona = async (personaId: 'rohan' | 'aarav') => {
+  // Handler to switch persona quickly to test "Can I afford this?" for Arjun vs Aarav
+  const handleSwitchPersona = async (personaId: 'arjun' | 'aarav') => {
     await repository.seedPersona(personaId);
-    setMode(personaId === 'rohan' ? 'earner' : 'student');
+    setMode(personaId === 'arjun' ? 'earner' : 'student');
     setActivePersona(personaId);
     await loadPlanContext();
     await refreshData();
-    showToast(`Switched plan context to ${personaId === 'rohan' ? 'Rohan Sharma (Earner)' : 'Aarav Verma (Student)'}`);
+    showToast(`Switched plan context to ${personaId === 'arjun' ? 'Arjun Sharma (Earner)' : 'Aarav Verma (Student)'}`);
   };
 
   // Toast feedback helper
@@ -296,8 +299,15 @@ export const CalculatorsScreen: React.FC = () => {
   const handleDateChange = (dateVal: string) => {
     setTargetDateStr(dateVal);
     if (!dateVal) return;
-    const selected = new Date(dateVal);
-    const now = new Date('2026-10-20');
+    // Parse the date input by component, not as a UTC-midnight string.
+    let selected: Date;
+    try {
+      const parts = parseISODate(dateVal);
+      selected = new Date(parts.year, parts.month - 1, parts.day);
+    } catch {
+      return;
+    }
+    const now = new Date();
     const diffMonths = Math.max(
       1,
       Math.round((selected.getTime() - now.getTime()) / (1000 * 60 * 60 * 24 * 30.4375))
@@ -308,7 +318,7 @@ export const CalculatorsScreen: React.FC = () => {
   const handleGoalMonthsChange = (m: number) => {
     const safeM = Math.max(1, m);
     setGoalMonths(safeM);
-    const d = new Date('2026-10-20');
+    const d = new Date();
     d.setMonth(d.getMonth() + safeM);
     setTargetDateStr(d.toISOString().substring(0, 10));
   };
@@ -357,7 +367,7 @@ export const CalculatorsScreen: React.FC = () => {
               <span>{t('calculators.connected_plan_banner')}</span>
             </div>
             <div className="font-bold text-ink text-sm font-fraunces">
-              {profile?.name || (mode === 'student' ? 'Aarav Verma' : 'Rohan Sharma')}
+              {profile?.name || (mode === 'student' ? 'Aarav Verma' : 'Arjun Sharma')}
             </div>
             <div className="text-ink/75">
               {t('calculators.plan_disposable')}:{' '}
@@ -372,15 +382,15 @@ export const CalculatorsScreen: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => handleSwitchPersona('rohan')}
+                onClick={() => handleSwitchPersona('arjun')}
                 className={`touch-target px-2 py-1 rounded text-[11px] font-semibold transition-all ${
-                  activePersona === 'rohan'
+                  activePersona === 'arjun'
                     ? 'bg-ink text-paper shadow-xs'
                     : 'bg-paper text-ink/80 border border-ink/20 hover:border-ink'
                 }`}
-                title="Rohan: ₹38k salary, ₹14.8k disposable"
+                title="Arjun: ₹38k salary, ₹14.8k disposable"
               >
-                Rohan (₹38k)
+                Arjun (₹38k)
               </button>
               <button
                 type="button"
@@ -481,12 +491,13 @@ export const CalculatorsScreen: React.FC = () => {
                     <span className="text-xs text-ink/60">₹</span>
                     <input
                       type="number"
+                      aria-label={t('calculators.emi.loan_amount')}
                       min="1000"
                       max="10000000"
                       step="1000"
                       value={loanPrincipal}
                       onChange={(e) => setLoanPrincipal(Math.max(0, Number(e.target.value)))}
-                      className="w-28 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                      className="w-28 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                     />
                   </div>
                 </div>
@@ -513,12 +524,13 @@ export const CalculatorsScreen: React.FC = () => {
                   <div className="flex items-center gap-1 font-mono">
                     <input
                       type="number"
+                      aria-label={t('calculators.emi.interest_rate')}
                       min="0.1"
                       max="40"
                       step="0.1"
                       value={loanInterestRate}
                       onChange={(e) => setLoanInterestRate(Math.max(0, Number(e.target.value)))}
-                      className="w-20 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                      className="w-20 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                     />
                     <span className="text-xs text-ink/70">%</span>
                   </div>
@@ -548,12 +560,13 @@ export const CalculatorsScreen: React.FC = () => {
                   <div className="flex items-center gap-1 font-mono">
                     <input
                       type="number"
+                      aria-label={t('calculators.emi.tenure')}
                       min="1"
                       max="360"
                       step="1"
                       value={loanTenureMonths}
                       onChange={(e) => setLoanTenureMonths(Math.max(1, Number(e.target.value)))}
-                      className="w-20 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                      className="w-20 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                     />
                     <span className="text-xs text-ink/70">Mo</span>
                   </div>
@@ -634,8 +647,9 @@ export const CalculatorsScreen: React.FC = () => {
                     </div>
                     <div className="w-full h-full" aria-hidden="true">
                       <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
+                        <PieChart accessibilityLayer={false}>
                           <Pie
+                            rootTabIndex={-1}
                             data={emiPieData}
                             dataKey="value"
                             nameKey="name"
@@ -731,7 +745,7 @@ export const CalculatorsScreen: React.FC = () => {
                       </span>
                     </div>
                     <div>
-                      <span className="text-[11px] opacity-75 block">Projected DTI</span>
+                      <span className="text-[11px] opacity-75 block">Projected DTI (estimate)</span>
                       <span className="font-bold font-mono">
                         {affordabilityResult.metrics.projectedDebtToIncome}%
                       </span>
@@ -916,6 +930,14 @@ export const CalculatorsScreen: React.FC = () => {
                 </p>
               </div>
 
+              {/* Regulatory Notice */}
+              <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-ink/85 flex items-start gap-2">
+                <ShieldAlert className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                <span>
+                  Educational information only. Not investment advice. PennyPath is not a SEBI-registered investment adviser. Past returns don't guarantee future returns. Consult a registered adviser.
+                </span>
+              </div>
+
               {/* Goal Name */}
               <div>
                 <label
@@ -942,12 +964,13 @@ export const CalculatorsScreen: React.FC = () => {
                     <span className="text-xs text-ink/60">₹</span>
                     <input
                       type="number"
+                      aria-label={t('calculators.goal.target_amount')}
                       min="5000"
                       max="50000000"
                       step="5000"
                       value={targetAmount}
                       onChange={(e) => setTargetAmount(Math.max(0, Number(e.target.value)))}
-                      className="w-28 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                      className="w-28 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                     />
                   </div>
                 </div>
@@ -994,6 +1017,7 @@ export const CalculatorsScreen: React.FC = () => {
                   </div>
                   <input
                     type="range"
+                    aria-label="Goal tenure in months"
                     min="6"
                     max="180"
                     step="6"
@@ -1011,12 +1035,13 @@ export const CalculatorsScreen: React.FC = () => {
                   <div className="flex items-center gap-1 font-mono">
                     <input
                       type="number"
+                      aria-label={t('calculators.goal.expected_return')}
                       min="1"
                       max="30"
                       step="0.5"
                       value={goalReturnRate}
                       onChange={(e) => setGoalReturnRate(Math.max(0, Number(e.target.value)))}
-                      className="w-20 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                      className="w-20 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                     />
                     <span className="text-xs text-ink/70">%</span>
                   </div>
@@ -1088,7 +1113,7 @@ export const CalculatorsScreen: React.FC = () => {
               <div className="p-5 rounded-card bg-sand/30 border border-ink/15 space-y-4 shadow-xs">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink/70">
-                    {t('calculators.goal.required_sip')}
+                    {t('calculators.goal.required_sip')} (estimate)
                   </span>
                   <div
                     data-testid="goal-sip-output"
@@ -1193,6 +1218,14 @@ export const CalculatorsScreen: React.FC = () => {
                 </p>
               </div>
 
+              {/* Regulatory Notice */}
+              <div className="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-ink/85 flex items-start gap-2">
+                <ShieldAlert className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                <span>
+                  Educational information only. Not investment advice. PennyPath is not a SEBI-registered investment adviser. Past returns don't guarantee future returns. Consult a registered adviser.
+                </span>
+              </div>
+
               {/* Mode Toggle: Monthly SIP vs Lump Sum */}
               <div className="flex bg-sand/30 p-1 rounded-btn border border-ink/15">
                 <button
@@ -1230,12 +1263,13 @@ export const CalculatorsScreen: React.FC = () => {
                       <span className="text-xs text-ink/60">₹</span>
                       <input
                         type="number"
+                        aria-label={t('calculators.compound.monthly_amount')}
                         min="500"
                         max="500000"
                         step="500"
                         value={sipMonthlyAmount}
                         onChange={(e) => setSipMonthlyAmount(Math.max(0, Number(e.target.value)))}
-                        className="w-28 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                        className="w-28 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                       />
                     </div>
                   </div>
@@ -1264,12 +1298,13 @@ export const CalculatorsScreen: React.FC = () => {
                       <span className="text-xs text-ink/60">₹</span>
                       <input
                         type="number"
+                        aria-label={t('calculators.compound.lump_sum_amount')}
                         min="1000"
                         max="10000000"
                         step="1000"
                         value={lumpSumAmount}
                         onChange={(e) => setLumpSumAmount(Math.max(0, Number(e.target.value)))}
-                        className="w-28 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                        className="w-28 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                       />
                     </div>
                   </div>
@@ -1297,12 +1332,13 @@ export const CalculatorsScreen: React.FC = () => {
                   <div className="flex items-center gap-1 font-mono">
                     <input
                       type="number"
+                      aria-label={t('calculators.compound.annual_rate')}
                       min="1"
                       max="30"
                       step="0.25"
                       value={compoundReturnRate}
                       onChange={(e) => setCompoundReturnRate(Math.max(0, Number(e.target.value)))}
-                      className="w-20 px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
+                      className="w-20 min-h-[44px] px-2 py-1 border border-ink/30 rounded text-right font-fraunces font-bold text-sm text-ink focus:border-ink"
                     />
                     <span className="text-xs text-ink/70">%</span>
                   </div>
@@ -1365,7 +1401,7 @@ export const CalculatorsScreen: React.FC = () => {
               <div className="p-5 rounded-card bg-sand/30 border border-ink/15 space-y-4 shadow-xs">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink/70">
-                    {t('calculators.compound.maturity_value')}
+                    {t('calculators.compound.maturity_value')} (estimate)
                   </span>
                   <div
                     data-testid="compound-maturity-output"
@@ -1478,7 +1514,7 @@ export const CalculatorsScreen: React.FC = () => {
             </div>
             <div className="h-64 w-full" aria-hidden="true">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={earlyInvestingComparison.yearlyTrajectory}>
+                <LineChart accessibilityLayer={false} data={earlyInvestingComparison.yearlyTrajectory}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e0d7cd" />
                   <XAxis
                     dataKey="year"

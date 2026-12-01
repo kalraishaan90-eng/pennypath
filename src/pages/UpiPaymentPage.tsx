@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
   QrCode,
   Smartphone,
@@ -80,7 +81,7 @@ export const UpiPaymentPage: React.FC = () => {
             UPI Payments & Auto-Expense
           </h1>
           <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
-            Connect your UPI, scan QR codes or pay to bank accounts. PennyPath automatically asks what item you spent on and manages your envelopes.
+            Scan a UPI QR to prefill an entry, record what you spent and keep your envelopes accurate. PennyPath never moves money or asks for a UPI PIN.
           </p>
         </div>
 
@@ -91,8 +92,14 @@ export const UpiPaymentPage: React.FC = () => {
           className="touch-target px-5 py-3 bg-ink hover:bg-ink-light active:bg-ink-dark text-paper font-bold text-sm rounded-btn shadow-card flex items-center justify-center gap-2.5 transition-all self-start sm:self-auto"
         >
           <QrCode className="w-5 h-5 text-sky" />
-          <span>Scan QR / Make Payment</span>
+          <span>Scan QR / Log expense</span>
         </button>
+      </div>
+
+      {/* Honest UPI Notice Banner */}
+      <div className="bg-sand/30 border border-ink/15 rounded-xl p-3.5 flex items-center gap-2.5 text-xs text-ink font-semibold">
+        <ShieldCheck className="w-4 h-4 text-ink shrink-0" />
+        <span>PennyPath does not move money. Payment happens in your UPI app.</span>
       </div>
 
       {/* Main Grid: Left Column (Linked UPI & Quick Actions), Right Column (Recent UPI History) */}
@@ -108,7 +115,7 @@ export const UpiPaymentPage: React.FC = () => {
               </div>
               <span className="text-[11px] font-bold text-green-700 bg-green-100 px-2.5 py-0.5 rounded-full flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                NPCI Active
+                Demo UPI ID
               </span>
             </div>
 
@@ -130,13 +137,22 @@ export const UpiPaymentPage: React.FC = () => {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleOpenBlankPayment}
-                className="touch-target px-4 py-2 bg-ink text-paper text-xs font-bold rounded-btn hover:bg-ink-light transition-colors self-start sm:self-auto shrink-0"
-              >
-                Manage / Switch UPI
-              </button>
+              <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
+                <Link
+                  to="/connected-accounts"
+                  className="touch-target px-3.5 py-2 bg-sand/30 hover:bg-sand/60 text-ink text-xs font-bold rounded-btn border border-ink/15 transition-colors flex items-center gap-1.5"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-accent" />
+                  <span>Connected Accounts</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleOpenBlankPayment}
+                  className="touch-target px-4 py-2 bg-ink text-paper text-xs font-bold rounded-btn hover:bg-ink-light transition-colors"
+                >
+                  Manage / Switch UPI
+                </button>
+              </div>
             </div>
           </section>
 
@@ -146,10 +162,10 @@ export const UpiPaymentPage: React.FC = () => {
               <div>
                 <h3 className="text-sm font-bold text-ink uppercase tracking-wide flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-accent" />
-                  Instant Scan & Pay Merchants
+                  Sample Merchant QRs
                 </h3>
                 <p className="text-xs text-ink/70 mt-0.5">
-                  Tap any merchant to test instant UPI flow, item deduction, and automatic envelope math.
+                  Tap a merchant to prefill an entry and see the automatic envelope math. Nothing is paid from PennyPath.
                 </p>
               </div>
             </div>
@@ -182,7 +198,7 @@ export const UpiPaymentPage: React.FC = () => {
                         {preset.tag}
                       </span>
                       <span className="text-[10px] text-accent font-semibold flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-                        Pay Now <ArrowRight className="w-3 h-3" />
+                        Log expense <ArrowRight className="w-3 h-3" />
                       </span>
                     </div>
                   </div>
@@ -201,7 +217,7 @@ export const UpiPaymentPage: React.FC = () => {
               <div className="bg-paper p-3 rounded-lg border border-ink/10">
                 <span className="font-bold text-ink block text-xs">1. Scan or Enter Bank</span>
                 <p className="text-[11px] text-ink/70 mt-1">
-                  Point camera at any BharatQR, enter UPI ID, or specify bank account details.
+                  Point the camera at any BharatQR or UPI QR, or enter the UPI ID by hand.
                 </p>
               </div>
               <div className="bg-paper p-3 rounded-lg border border-ink/10">
@@ -242,7 +258,7 @@ export const UpiPaymentPage: React.FC = () => {
                   onClick={handleOpenBlankPayment}
                   className="touch-target text-xs font-bold text-accent hover:underline"
                 >
-                  Make your first payment
+                  Log your first UPI expense
                 </button>
               </div>
             ) : (
@@ -270,7 +286,7 @@ export const UpiPaymentPage: React.FC = () => {
                         - {formatINR(tx.amount)}
                       </div>
                       <span className="text-[9px] font-bold uppercase text-green-700 bg-green-100 px-1.5 py-0.2 rounded">
-                        UPI Done
+                        Logged
                       </span>
                     </div>
                   </div>

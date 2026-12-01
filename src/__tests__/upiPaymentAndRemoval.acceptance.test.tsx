@@ -49,7 +49,7 @@ describe('Acceptance Test: Design Showcase Removal & UPI Auto-Expense Payment Sy
   });
 
   describe('2. Verification: UPI Payment & Automatic Expense Handling Flow', () => {
-    it('executes UPI payment, asks what item is bought, auto-categorizes, and deducts from envelope', async () => {
+    it('prefills a UPI entry, asks what item is bought, auto-categorizes, and logs a self-reported expense', async () => {
       const handlePaymentSuccess = vi.fn();
 
       render(
@@ -63,10 +63,13 @@ describe('Acceptance Test: Design Showcase Removal & UPI Auto-Expense Payment Sy
       );
 
       // Wait for modal to render
-      expect(screen.getByText(/PennyPath UPI Pay & Auto-Expense/i)).toBeInTheDocument();
+      expect(screen.getByText(/UPI Expense Logger/i)).toBeInTheDocument();
+
+      // PennyPath must never collect a UPI PIN or simulate a payment
+      expect(screen.queryByText(/Enter 4 or 6-Digit UPI PIN/i)).not.toBeInTheDocument();
 
       // Check linked UPI ID is visible
-      expect(screen.getByText(/rohan@okaxis/i)).toBeInTheDocument();
+      expect(screen.getByText(/arjun@okaxis/i)).toBeInTheDocument();
 
       // Switch to UPI ID / VPA tab
       const vpaTab = screen.getByRole('button', { name: /UPI ID \/ VPA/i });
@@ -89,33 +92,26 @@ describe('Acceptance Test: Design Showcase Removal & UPI Auto-Expense Payment Sy
         expect(screen.getByText(/Auto-Detected Category/i)).toBeInTheDocument();
       });
 
-      // Continue to Pay
-      const continueBtn = screen.getByRole('button', { name: /Continue to Pay/i });
-      fireEvent.click(continueBtn);
+      // Move to the review step
+      fireEvent.click(screen.getByRole('button', { name: /Review expense/i }));
 
-      // Enter UPI PIN
       await waitFor(() => {
-        expect(screen.getByText(/Enter 4 or 6-Digit UPI PIN/i)).toBeInTheDocument();
+        expect(screen.getByText(/Expense you are about to log/i)).toBeInTheDocument();
+        expect(screen.getByText(/No PIN, no money movement/i)).toBeInTheDocument();
       });
 
-      const pinButtons = ['1', '2', '3', '4'];
-      for (const digit of pinButtons) {
-        const btn = screen.getByRole('button', { name: digit });
-        fireEvent.click(btn);
-      }
+      // Log it as a self-reported expense (no payment is made or simulated)
+      fireEvent.click(screen.getByRole('button', { name: /Log expense/i }));
 
-      // Click Confirm & Pay
-      const confirmBtn = screen.getByRole('button', { name: /Confirm & Pay/i });
-      fireEvent.click(confirmBtn);
-
-      // Verify successful receipt with auto-deduction explanation
       await waitFor(
         () => {
-          expect(screen.getByText(/Payment Successful!/i)).toBeInTheDocument();
+          expect(screen.getByText(/Expense logged \(self-reported\)/i)).toBeInTheDocument();
           expect(screen.getByText(/Expense Handled Automatically by PennyPath/i)).toBeInTheDocument();
+          expect(screen.queryByText(/Payment Successful/i)).not.toBeInTheDocument();
         },
         { timeout: 3500 }
       );
+      expect(handlePaymentSuccess).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -129,7 +125,7 @@ describe('Acceptance Test: Design Showcase Removal & UPI Auto-Expense Payment Sy
 
       expect(screen.getByText(/UPI Payments & Auto-Expense/i)).toBeInTheDocument();
       expect(screen.getByText(/HDFC Bank/i)).toBeInTheDocument();
-      expect(screen.getByText(/Instant Scan & Pay Merchants/i)).toBeInTheDocument();
+      expect(screen.getByText(/Sample Merchant QRs/i)).toBeInTheDocument();
       expect(screen.getByText(/Ramesh Kirana & General Store/i)).toBeInTheDocument();
       expect(screen.getByText(/Blue Tokai Cafe & Bakery/i)).toBeInTheDocument();
     });

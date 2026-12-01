@@ -29,7 +29,7 @@ When an investor panel opens PennyPath on mobile or desktop, the primary value p
 1. **The Demo Simulation Banner Steals Dominance:**
    - Sitting directly between the header and the Hero Card, `DemoTransactionSimulator.tsx` renders a high-contrast sand-colored banner with prominent `+₹200` and `-₹200` buttons. The human eye instinctively tracks interactive colored buttons before static typography.
 2. **Dual Metric Tension (Hero vs. Savings Alert):**
-   - In the earner demo (Rohan), variable spending is at 97% (`₹83/day` left). Simultaneously, the adjacent `SavingsTrackerCard.tsx` turns bright maroon with an "Alert" badge and a projected deficit. The user's eye oscillates between the two numbers rather than anchoring on `₹83`.
+   - In the earner demo (Arjun), variable spending is at 97% (`₹83/day` left). Simultaneously, the adjacent `SavingsTrackerCard.tsx` turns bright maroon with an "Alert" badge and a projected deficit. The user's eye oscillates between the two numbers rather than anchoring on `₹83`.
 3. **Hero Visual Urgency Mismatch:**
    - At `₹83/day` with 12 days remaining out of ₹38,000 income, the user is in a critical cash squeeze. Yet `HeroSafeToSpendCard.tsx` renders the big number in standard `#0F414A` (ink) rather than an urgent warning amber/maroon state. The critical banner only triggers when `variableRemaining <= 0`.
 

@@ -53,6 +53,8 @@ describe('Home Dashboard Engine (Pure Math & Business Logic)', () => {
       const res = calculateProjectedMonthEnd(income, earnerEnvelopes, 20, 31);
       
       expect(res.targetSavings).toBe(8000);
+      // Single savings model: retained so far = income - non-goal spend
+      // (38000 - 29000). Goal/SIP transfers count as savings, not expenses.
       expect(res.savedSoFar).toBe(9000);
       expect(res.isProjectedBelowTarget).toBe(true);
     });
@@ -123,10 +125,10 @@ describe('Home Dashboard Engine (Pure Math & Business Logic)', () => {
   });
 
   describe('computeHomeDashboard (Complete Aggregator)', () => {
-    it('populates every card model for Rohan without missing fields', () => {
+    it('populates every card model for Arjun without missing fields', () => {
       const profile: UserProfile = {
         id: 'usr-earner',
-        name: 'Rohan',
+        name: 'Arjun',
         mode: 'earner',
         monthlyIncome: 38000,
         language: 'en',

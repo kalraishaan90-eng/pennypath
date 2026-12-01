@@ -4,6 +4,15 @@ import { X, Check, PlusCircle, Smartphone, Banknote, CreditCard, MoreHorizontal,
 import confetti from 'canvas-confetti';
 import { BudgetEnvelope } from '../../engine/budget';
 import { parseINR, formatINR } from '../../engine/currency';
+import {
+  validateMoneyInput,
+  validateNote,
+  parseISODate,
+  MAX_MONEY_RUPEES,
+  MAX_NOTE_LENGTH,
+  paiseToRupees,
+} from '../../engine/finance';
+import { todayISO } from '../../utils/clock';
 import { CategoryIcon } from '../common/CategoryIcon';
 import { PaymentMode } from '../../types';
 
@@ -48,7 +57,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
   const [selectedIncomeType, setSelectedIncomeType] = useState<string>('bonus');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('upi');
   const [note, setNote] = useState<string>('');
-  const [dateStr, setDateStr] = useState<string>('2026-10-20');
+  const [dateStr, setDateStr] = useState<string>(() => todayISO());
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -134,34 +143,65 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
     }
   };
 
+  /** Validates the typed amount and returns rupees, or null with a message. */
+  const readValidAmount = (raw: string | number): number | null => {
+    const result = validateMoneyInput(raw, { fieldName: 'Amount' });
+    if (!result.isValid) {
+      setErrorMsg(result.error || 'Please enter a valid amount greater than ₹0');
+      return null;
+    }
+    return paiseToRupees(result.value!);
+  };
+
+  /** ISO date only; never `new Date('YYYY-MM-DD')`. */
+  const validateEntryDate = (): boolean => {
+    try {
+      parseISODate(dateStr);
+      return true;
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Please choose a valid date');
+      return false;
+    }
+  };
+
   // Immediate Save for 2-Tap flow: Tap category = save (with undo toast)
   const saveExpense = async (envelopeIdToSave: string, explicitAmount?: number) => {
-    const amount = explicitAmount !== undefined ? explicitAmount : parseINR(amountStr);
-
-    if (amount <= 0) {
-      setErrorMsg('Please enter a valid amount greater than ₹0');
-      return;
-    }
+    const amount = readValidAmount(explicitAmount !== undefined ? explicitAmount : amountStr);
+    if (amount === null) return;
 
     if (!envelopeIdToSave) {
       setErrorMsg('Please select a category envelope');
       return;
     }
 
+    const noteCheck = validateNote(note);
+    if (!noteCheck.isValid) {
+      setErrorMsg(noteCheck.error || `Note cannot exceed ${MAX_NOTE_LENGTH} characters`);
+      return;
+    }
+
+    if (!validateEntryDate()) return;
+
     setIsSubmitting(true);
     setErrorMsg(null);
 
     try {
       updateRecentCategory(envelopeIdToSave);
-      await onAddExpense(envelopeIdToSave, amount, note, paymentMode, dateStr);
+      await onAddExpense(envelopeIdToSave, amount, noteCheck.value!, paymentMode, dateStr);
 
       try {
-        confetti({
-          particleCount: 25,
-          spread: 60,
-          origin: { y: 0.8 },
-          colors: ['#0F414A', '#7F0303', '#D8BA98'],
-        });
+        const reduceMotion =
+          document.documentElement.classList.contains('reduce-motion') ||
+          (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (!reduceMotion) {
+          confetti({
+            particleCount: 25,
+            spread: 60,
+            origin: { y: 0.8 },
+            colors: ['#0F414A', '#7F0303', '#D8BA98'],
+            disableForReducedMotion: true,
+          });
+        }
       } catch {
         // ignore
       }
@@ -195,12 +235,16 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
 
   // Immediate Save for Income
   const saveIncome = async (sourceTypeToSave: string, explicitAmount?: number) => {
-    const amount = explicitAmount !== undefined ? explicitAmount : parseINR(amountStr);
+    const amount = readValidAmount(explicitAmount !== undefined ? explicitAmount : amountStr);
+    if (amount === null) return;
 
-    if (amount <= 0) {
-      setErrorMsg('Please enter a valid amount greater than ₹0');
+    const noteCheck = validateNote(note);
+    if (!noteCheck.isValid) {
+      setErrorMsg(noteCheck.error || `Note cannot exceed ${MAX_NOTE_LENGTH} characters`);
       return;
     }
+
+    if (!validateEntryDate()) return;
 
     setIsSubmitting(true);
     setErrorMsg(null);
@@ -209,7 +253,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
       const incomeLabel = t(`tx.income_type.${sourceTypeToSave}`, {
         defaultValue: sourceTypeToSave.toUpperCase(),
       });
-      const finalNote = note.trim() ? `${incomeLabel} - ${note.trim()}` : incomeLabel;
+      const finalNote = noteCheck.value ? `${incomeLabel} - ${noteCheck.value}` : incomeLabel;
 
       if (onAddIncome) {
         await onAddIncome(amount, finalNote, paymentMode, dateStr);
@@ -250,18 +294,16 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
 
   const handleCategoryTap = async (envId: string) => {
     setSelectedEnvelopeId(envId);
-    const amount = parseINR(amountStr);
-    // If amount is already typed, tapping category immediately saves (2 taps total!)
-    if (amount > 0) {
-      await saveExpense(envId, amount);
+    // If a valid amount is already typed, tapping the category saves instantly.
+    if (validateMoneyInput(amountStr, { fieldName: 'Amount' }).isValid) {
+      await saveExpense(envId, parseINR(amountStr));
     }
   };
 
   const handleIncomeSourceTap = async (sourceKey: string) => {
     setSelectedIncomeType(sourceKey);
-    const amount = parseINR(amountStr);
-    if (amount > 0) {
-      await saveIncome(sourceKey, amount);
+    if (validateMoneyInput(amountStr, { fieldName: 'Amount' }).isValid) {
+      await saveIncome(sourceKey, parseINR(amountStr));
     }
   };
 
@@ -370,9 +412,10 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
               <input
                 id="expense-amount"
                 type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
+                inputMode="decimal"
+                min="0.01"
+                max={MAX_MONEY_RUPEES}
+                step="0.01"
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value)}
                 className="sr-only"
@@ -550,6 +593,7 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
               id="expense-note"
               type="text"
               value={note}
+              maxLength={MAX_NOTE_LENGTH}
               onChange={(e) => setNote(e.target.value)}
               placeholder={
                 entryType === 'expense'

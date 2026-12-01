@@ -120,7 +120,7 @@ export const SpendingPaceLineCard: React.FC<SpendingPaceLineCardProps> = ({ data
 
               <div>
                 <span className="text-[10px] text-ink/60 uppercase font-semibold block">
-                  Projected Month-End
+                  Projected Month-End (estimate)
                 </span>
                 <span className="text-sm font-bold font-fraunces text-ink tabular-nums">
                   {formatINR(data.projectedMonthEndSpend)}

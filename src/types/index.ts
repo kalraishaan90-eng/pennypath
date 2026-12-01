@@ -1,4 +1,5 @@
-import { UserMode } from '../engine/budget';
+import { UserMode, BudgetEnvelope } from '../engine/budget';
+export type { BudgetEnvelope };
 
 export interface FinancialGoal {
   id: string;
@@ -89,6 +90,8 @@ export interface UserProfile {
   name: string;
   monthlyIncome: number;
   language: 'en' | 'hi';
+  /** True once the user has completed or skipped first-run onboarding. */
+  onboarded?: boolean;
 }
 
 export type ObligationType = 'emi' | 'rent' | 'subscription' | 'chit' | 'insurance' | 'utilities' | 'other';
@@ -110,6 +113,8 @@ export interface Obligation {
 }
 
 export type PaymentMode = 'cash' | 'upi' | 'card' | 'other';
+export type TransactionSource = 'manual' | 'imported' | 'synced' | 'sms';
+export type TransactionStatus = 'completed' | 'pending' | 'failed';
 
 export interface Transaction {
   id: string;
@@ -123,6 +128,77 @@ export interface Transaction {
   obligationId?: string;
   paymentMode?: PaymentMode;
   note?: string;
+  source?: TransactionSource;
+  status?: TransactionStatus;
+  rawMerchant?: string;
+}
+
+export type ConnectionStatus =
+  | 'connected'
+  | 'pending'
+  | 'failed'
+  | 'disconnected'
+  | 'sync_required';
+
+export interface ConnectedAccount {
+  id: string;
+  institutionName: string;
+  institutionLogo?: string;
+  accountType: 'savings' | 'current' | 'demat' | 'credit_card';
+  accountMasked: string;
+  connectionStatus: ConnectionStatus;
+  lastSyncedAt: string;
+  permissions: string[];
+  provider: string; // e.g., 'RBI Account Aggregator (Setu / Sahamati AA)'
+  isDemo: boolean;
+  syncErrorMessage?: string;
+}
+
+export interface CategorizationRule {
+  id: string;
+  keyword: string;
+  categoryKey: string;
+  confidence: number;
+  userConfirmedCount: number;
+  createdAt: string;
+}
+
+export interface SavingsRecommendation {
+  id: string;
+  priority: 'high' | 'medium' | 'low';
+  score: number; // 1-100 prioritization score
+  title: string;
+  observation: string;
+  whyItMatters: string;
+  suggestedAction: string;
+  expectedSaving: number; // estimated monthly Rupee impact
+  categoryKey?: string;
+  supportingData: string;
+  disclaimer: string;
+}
+
+export interface SavingsSimulationScenario {
+  name: string;
+  monthlyContribution: number;
+  monthsNeeded: number;
+  projectedCompletionDate: string;
+  totalContributed: number;
+  totalCompoundedInterest: number;
+  finalAccumulated: number;
+}
+
+export interface SavingsSimulationResult {
+  currentSavings: number;
+  monthlyContribution: number;
+  targetGoal: number;
+  annualReturnRate: number;
+  monthsNeeded: number;
+  projectedCompletionDate: string;
+  totalContributed: number;
+  totalCompoundedInterest: number;
+  finalAccumulated: number;
+  scenarios: SavingsSimulationScenario[];
+  disclaimer: string;
 }
 
 export interface PlanLine {
@@ -151,7 +227,7 @@ export interface BudgetPlan {
 }
 
 export interface DemoPersona {
-  id: 'rohan' | 'meena' | 'aarav';
+  id: 'arjun' | 'meena' | 'aarav';
   name: string;
   roleTitleKey: string;
   mode: UserMode;
@@ -177,7 +253,7 @@ export interface AuthSession {
   } | null;
   isGuest: boolean;
   isDemo: boolean;
-  personaId?: 'rohan' | 'meena' | 'aarav';
+  personaId?: 'arjun' | 'meena' | 'aarav';
 }
 
 export type RiskBand = 'conservative' | 'balanced' | 'growth';

@@ -22,7 +22,7 @@ vi.mock('recharts', async () => {
 
 describe('CalculatorsScreen Component Suite', () => {
   beforeEach(async () => {
-    await repository.seedPersona('rohan');
+    await repository.seedPersona('arjun');
     await i18n.changeLanguage('en');
   });
 
@@ -52,22 +52,22 @@ describe('CalculatorsScreen Component Suite', () => {
     expect(emiOutput.textContent).toContain('10,624');
   });
 
-  it('triggers "Can I afford this?" and displays different answers for Rohan vs. Aarav', async () => {
+  it('triggers "Can I afford this?" and displays different answers for Arjun vs. Aarav', async () => {
     renderScreen();
 
-    // Wait for plan context (Rohan Sharma) to load
+    // Wait for plan context (Arjun Sharma) to load
     await waitFor(() => {
-      expect(screen.getByText('Rohan Sharma')).toBeInTheDocument();
+      expect(screen.getByText('Arjun Sharma')).toBeInTheDocument();
     });
 
-    // 1. Check for Rohan (Earner, disposable ~14,802)
+    // 1. Check for Arjun (Earner, disposable ~14,802)
     const affordBtn = screen.getByRole('button', { name: /can i afford this/i });
     fireEvent.click(affordBtn);
 
     await waitFor(() => {
       const affordPanel = screen.getByTestId('affordability-panel');
       expect(affordPanel).toBeInTheDocument();
-      // For Rohan: EMI fits disposable (₹14,802) but takes >65% -> Proceed with Caution (Careful)
+      // For Arjun: EMI fits disposable (₹14,802) but takes >65% -> Proceed with Caution (Careful)
       expect(affordPanel.textContent).toMatch(/caution|careful/i);
     });
 

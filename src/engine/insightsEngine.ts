@@ -10,6 +10,7 @@ import { Transaction, DueReminder } from '../types';
 import { BudgetEnvelope } from './budget';
 import { sipFutureValue } from './finance';
 import { calculateFinancialHealth } from './homeEngine';
+import { toISODate } from '../utils/clock';
 
 // ============================================================================
 // Brand Palette-Derived Tints & Colorblind Accessibility Markers
@@ -451,7 +452,7 @@ export function computeSpendingPace(
   transactions: Transaction[],
   month: string,
   totalBudget: number,
-  simDate: Date = new Date('2026-10-20T10:30:00+05:30')
+  simDate: Date = new Date()
 ): SpendingPaceResult {
   const [yearStr, monthStr] = month.split('-');
   const year = parseInt(yearStr, 10);
@@ -613,9 +614,9 @@ export function computeHealthScoreDetail(
       nameKey: disciplineBar.labelKey,
       title: 'Budget Discipline & Caps',
       score: disciplineBar.score,
-      weightPercent: 20,
-      pointsEarned: Math.round((disciplineBar.score * 20) / 100),
-      maxPoints: 20,
+      weightPercent: 25,
+      pointsEarned: Math.round((disciplineBar.score * 25) / 100),
+      maxPoints: 25,
       status: disciplineBar.status,
       currentMetric: disciplineBar.displayValue,
       targetBenchmark: '≤ 100% of envelope allocation',
@@ -643,9 +644,9 @@ export function computeHealthScoreDetail(
       nameKey: duesBar.labelKey,
       title: 'Debt-to-Income & Due Cleanliness',
       score: duesBar.score,
-      weightPercent: 25,
-      pointsEarned: Math.round((duesBar.score * 25) / 100),
-      maxPoints: 25,
+      weightPercent: 20,
+      pointsEarned: Math.round((duesBar.score * 20) / 100),
+      maxPoints: 20,
       status: duesBar.status,
       currentMetric: duesBar.displayValue,
       targetBenchmark: 'Total fixed dues < 30% of income',
@@ -784,14 +785,14 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 
 export function computeWeeklySummary(
   transactions: Transaction[],
-  simDate: Date = new Date('2026-10-20T10:30:00+05:30')
+  simDate: Date = new Date()
 ): WeeklySummaryResult {
   // Current 7-day window: simDate - 6 days to simDate
   const currentWeekDays: string[] = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(simDate);
     d.setDate(d.getDate() - i);
-    currentWeekDays.push(d.toISOString().substring(0, 10));
+    currentWeekDays.push(toISODate(d));
   }
 
   // Prior 7-day window
@@ -799,7 +800,7 @@ export function computeWeeklySummary(
   for (let i = 13; i >= 7; i--) {
     const d = new Date(simDate);
     d.setDate(d.getDate() - i);
-    priorWeekDays.push(d.toISOString().substring(0, 10));
+    priorWeekDays.push(toISODate(d));
   }
 
   const currentWeekSet = new Set(currentWeekDays);

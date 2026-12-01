@@ -111,18 +111,18 @@ describe('Calculators Engine Suite - P3 Test Vectors & Acceptance', () => {
   });
 
   // ==========================================================================
-  // 3. "Can I afford this?" gives different answers for Rohan vs Aarav
+  // 3. "Can I afford this?" gives different answers for Arjun vs Aarav
   // ==========================================================================
 
-  describe('Affordability Check: Rohan vs. Aarav', () => {
+  describe('Affordability Check: Arjun vs. Aarav', () => {
     const p3LoanEmi = 10624; // from ₹5,00,000 @ 10% / 60 months
 
-    // Rohan's plan profile:
+    // Arjun's plan profile:
     // Income: ₹38,000 / mo
     // Fixed obligations: ₹18,198 (including bike loan EMI ₹3,200)
     // Savings target: ₹5,000
     // Disposable: 38,000 - 18,198 - 5,000 = ₹14,802
-    const rohanPlan = {
+    const arjunPlan = {
       emi: p3LoanEmi,
       disposable: 14802,
       monthlyIncome: 38000,
@@ -150,33 +150,33 @@ describe('Calculators Engine Suite - P3 Test Vectors & Acceptance', () => {
       expect(aaravResult.metrics.remainingDisposable).toBeLessThan(0);
     });
 
-    it('gives "careful" for Rohan because ₹10,624 EMI fits in disposable (₹14,802) but is a high percentage (>65%)', () => {
-      const rohanResult = evaluateAffordability(rohanPlan);
-      expect(rohanResult.status).toBe('careful');
-      expect(rohanResult.reasonKey).toBe('calculators.affordability.careful_tight');
-      expect(rohanResult.metrics.remainingDisposable).toBeGreaterThan(0);
-      expect(rohanResult.metrics.emiToDisposableRatio).toBe(72); // 10624 / 14802 ~ 71.8%
+    it('gives "careful" for Arjun because ₹10,624 EMI fits in disposable (₹14,802) but is a high percentage (>65%)', () => {
+      const arjunResult = evaluateAffordability(arjunPlan);
+      expect(arjunResult.status).toBe('careful');
+      expect(arjunResult.reasonKey).toBe('calculators.affordability.careful_tight');
+      expect(arjunResult.metrics.remainingDisposable).toBeGreaterThan(0);
+      expect(arjunResult.metrics.emiToDisposableRatio).toBe(72); // 10624 / 14802 ~ 71.8%
     });
 
-    it('verifies that Aarav and Rohan receive strictly DIFFERENT answers for the same loan', () => {
+    it('verifies that Aarav and Arjun receive strictly DIFFERENT answers for the same loan', () => {
       const aaravResult = evaluateAffordability(aaravPlan);
-      const rohanResult = evaluateAffordability(rohanPlan);
+      const arjunResult = evaluateAffordability(arjunPlan);
 
-      expect(aaravResult.status).not.toBe(rohanResult.status);
+      expect(aaravResult.status).not.toBe(arjunResult.status);
       expect(aaravResult.status).toBe('no');
-      expect(rohanResult.status).toBe('careful');
+      expect(arjunResult.status).toBe('careful');
     });
 
-    it('gives "yes" for Rohan on a smaller loan (e.g. ₹1,00,000 loan -> EMI ~₹3,227)', () => {
+    it('gives "yes" for Arjun on a smaller loan (e.g. ₹1,00,000 loan -> EMI ~₹3,227)', () => {
       const smallEmi = 3227;
-      const rohanSmall = evaluateAffordability({
-        ...rohanPlan,
+      const arjunSmall = evaluateAffordability({
+        ...arjunPlan,
         emi: smallEmi,
       });
 
-      expect(rohanSmall.status).toBe('yes');
-      expect(rohanSmall.reasonKey).toBe('calculators.affordability.yes_affordable');
-      expect(rohanSmall.metrics.emiToDisposableRatio).toBeLessThan(30);
+      expect(arjunSmall.status).toBe('yes');
+      expect(arjunSmall.reasonKey).toBe('calculators.affordability.yes_affordable');
+      expect(arjunSmall.metrics.emiToDisposableRatio).toBeLessThan(30);
     });
   });
 
@@ -213,12 +213,12 @@ describe('Calculators Engine Suite - P3 Test Vectors & Acceptance', () => {
       expect(aaravFit.status).toBe('no');
       expect(aaravFit.reasonKey).toBe('calculators.goal_fit.no_exceeds');
 
-      // For Rohan (disposable ₹14,802): tight fit
-      const rohanFit = evaluateGoalPlanFit(targetSip, 14802, 1000000);
-      expect(rohanFit.status).toBe('careful');
-      expect(rohanFit.reasonKey).toBe('calculators.goal_fit.careful_tight');
+      // For Arjun (disposable ₹14,802): tight fit
+      const arjunFit = evaluateGoalPlanFit(targetSip, 14802, 1000000);
+      expect(arjunFit.status).toBe('careful');
+      expect(arjunFit.reasonKey).toBe('calculators.goal_fit.careful_tight');
 
-      // For comfortable goal (e.g. ₹1,000/mo for Rohan)
+      // For comfortable goal (e.g. ₹1,000/mo for Arjun)
       const easyFit = evaluateGoalPlanFit(1000, 14802, 60000);
       expect(easyFit.status).toBe('yes');
       expect(easyFit.reasonKey).toBe('calculators.goal_fit.yes_fits');

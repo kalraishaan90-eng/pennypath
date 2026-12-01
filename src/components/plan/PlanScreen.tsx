@@ -11,6 +11,11 @@ import {
   formatINR,
   parseINR,
   emi,
+  validateMoneyInput,
+  validateName,
+  paiseToRupees,
+  MAX_MONEY_RUPEES,
+  MAX_NAME_LENGTH,
 } from '../../engine';
 import { Obligation, ObligationType, BudgetPlan, PlanLine, UserProfile } from '../../types';
 import {
@@ -38,6 +43,9 @@ import {
   X,
 } from 'lucide-react';
 import { CategoryIcon } from '../common/CategoryIcon';
+import { ScreenLoadingSkeleton } from '../common/ScreenLoadingSkeleton';
+import { CardErrorState } from '../common/CardStates';
+import { currentMonthKey } from '../../utils/clock';
 
 export interface PlanScreenProps {
   isModal?: boolean;
@@ -63,19 +71,21 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
   const [obligations, setObligations] = useState<Obligation[]>([]);
   const [savedPlan, setSavedPlan] = useState<BudgetPlan | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
 
   const initialValuesRef = React.useRef({
-    income: initialIncome ?? 38000,
-    savingsTarget: initialSavingsTarget ?? 10000,
-    fixedObligations: initialFixedObligations ?? 18000,
+    income: initialIncome ?? 0,
+    savingsTarget: initialSavingsTarget ?? 0,
+    fixedObligations: initialFixedObligations ?? 0,
   });
 
-  // Draft "What-If" state
-  const [draftIncome, setDraftIncome] = useState<number>(initialIncome ?? 38000);
-  const [draftSavingsTarget, setDraftSavingsTarget] = useState<number>(initialSavingsTarget ?? 10000);
-  const [draftFixedObligations, setDraftFixedObligations] = useState<number>(initialFixedObligations ?? 18000);
+  // Draft "What-If" state. A brand-new user starts from zero, never from a
+  // demo persona's numbers.
+  const [draftIncome, setDraftIncome] = useState<number>(initialIncome ?? 0);
+  const [draftSavingsTarget, setDraftSavingsTarget] = useState<number>(initialSavingsTarget ?? 0);
+  const [draftFixedObligations, setDraftFixedObligations] = useState<number>(initialFixedObligations ?? 0);
   const [draftCaps, setDraftCaps] = useState<RebalanceCapItem[]>([]);
   const [capsInitialized, setCapsInitialized] = useState<boolean>(false);
 
@@ -94,15 +104,17 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
   const [obRate, setObRate] = useState<string>('');
   const [obTenureMonths, setObTenureMonths] = useState<string>('');
   const [obRemainingMonths, setObRemainingMonths] = useState<string>('');
+  const [obError, setObError] = useState<string | null>(null);
 
   // Load profile, obligations, and plan
   const loadInitialData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [prof, obs, existingPlan] = await Promise.all([
         repository.getProfile(),
         repository.getObligations(),
-        repository.getBudgetPlan('2026-10'),
+        repository.getBudgetPlan(currentMonthKey()),
       ]);
 
       setProfile(prof);
@@ -112,8 +124,8 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
       const computedFixed = obs.reduce((sum, o) => sum + o.amount, 0);
 
       // Determine initial numbers
-      const inc = initialIncome ?? existingPlan?.income ?? prof?.monthlyIncome ?? 38000;
-      const sav = initialSavingsTarget ?? existingPlan?.savingsTarget ?? 10000;
+      const inc = initialIncome ?? existingPlan?.income ?? prof?.monthlyIncome ?? 0;
+      const sav = initialSavingsTarget ?? existingPlan?.savingsTarget ?? 0;
       const fix = initialFixedObligations ?? existingPlan?.fixedTotal ?? computedFixed;
 
       setDraftIncome(inc);
@@ -141,6 +153,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
       setCapsInitialized(true);
     } catch (err) {
       console.error('Failed to load initial plan data:', err);
+      setLoadError(err instanceof Error ? err.message : 'Failed to load plan data.');
     } finally {
       setIsLoading(false);
     }
@@ -284,7 +297,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
     setSaveSuccess(false);
     try {
       const planId = savedPlan?.id || `bp-${Date.now()}`;
-      const month = '2026-10';
+      const month = currentMonthKey();
 
       const planLines: PlanLine[] = draftCaps.map((c, idx) => ({
         id: `pl-${planId}-${idx + 1}`,
@@ -371,12 +384,32 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
 
   const handleSaveObligation = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountNum = parseINR(obAmount);
-    if (!obTitle.trim() || amountNum <= 0) return;
+
+    const title = validateName(obTitle, true);
+    if (!title.isValid) {
+      setObError(title.error || 'Title is required');
+      return;
+    }
+
+    const money = validateMoneyInput(obAmount, { fieldName: 'Monthly amount' });
+    if (!money.isValid) {
+      setObError(money.error || 'Enter a valid monthly amount');
+      return;
+    }
+
+    const amountNum = paiseToRupees(money.value!);
 
     let emiDetails: Obligation['emiDetails'] = undefined;
     if (obType === 'emi') {
-      const princ = parseINR(obPrincipal) || amountNum * 12;
+      let princ = amountNum * 12;
+      if (obPrincipal.trim()) {
+        const principalCheck = validateMoneyInput(obPrincipal, { fieldName: 'Loan principal' });
+        if (!principalCheck.isValid) {
+          setObError(principalCheck.error || 'Enter a valid loan principal');
+          return;
+        }
+        princ = paiseToRupees(principalCheck.value!);
+      }
       const rate = parseFloat(obRate) || 10;
       const tenure = parseInt(obTenureMonths, 10) || 36;
       const rem = parseInt(obRemainingMonths, 10) || 24;
@@ -389,10 +422,12 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
       };
     }
 
+    setObError(null);
+
     if (editingObligation) {
       const updated: Obligation = {
         ...editingObligation,
-        title: obTitle.trim(),
+        title: title.value!,
         type: obType,
         amount: amountNum,
         dueDay: Math.max(1, Math.min(31, obDueDay)),
@@ -404,7 +439,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
       setDraftFixedObligations(nextList.reduce((s, o) => s + o.amount, 0));
     } else {
       const newOb = await repository.addObligation({
-        title: obTitle.trim(),
+        title: title.value!,
         type: obType,
         amount: amountNum,
         dueDay: Math.max(1, Math.min(31, obDueDay)),
@@ -432,6 +467,22 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
   }, [draftCaps, livePlanResult.variableBudget]);
 
   const capsSum = draftCaps.reduce((sum, c) => sum + c.amount, 0);
+
+  if (isLoading && !capsInitialized) {
+    return (
+      <div className={`w-full max-w-5xl mx-auto ${isModal ? 'p-2 sm:p-4' : 'px-3 sm:px-6 py-6'}`}>
+        <ScreenLoadingSkeleton />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className={`w-full max-w-5xl mx-auto ${isModal ? 'p-2 sm:p-4' : 'px-3 sm:px-6 py-6'}`}>
+        <CardErrorState message={loadError} onRetry={loadInitialData} />
+      </div>
+    );
+  }
 
   return (
     <div className={`w-full max-w-5xl mx-auto ${isModal ? 'p-2 sm:p-4' : 'px-3 sm:px-6 py-6'} text-ink`}>
@@ -519,6 +570,18 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
         </div>
       )}
 
+      {/* First-run guidance for a brand-new, empty plan */}
+      {draftIncome === 0 && obligations.length === 0 && (
+        <div className="mt-4 p-4 rounded-card bg-sand/20 border border-sand-dark/40 text-xs text-ink">
+          <p className="font-bold text-sm">
+            {t('plan.empty_title', 'Start with your monthly income')}
+          </p>
+          <p className="text-ink/75 mt-0.5">
+            {t('plan.empty_desc', 'Enter your take-home income, savings target and fixed bills below. Your envelope caps will be suggested automatically, and you can change everything later.')}
+          </p>
+        </div>
+      )}
+
       {/* 2. Top: Three Big Inputs Bound Live to engine.buildPlan */}
       <section className="mt-6" aria-label="Plan Inputs">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -537,9 +600,13 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                 type="number"
                 aria-label={t('plan.income', 'Monthly Income')}
                 value={draftIncome}
-                onChange={(e) => setDraftIncome(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                min={0}
+                max={MAX_MONEY_RUPEES}
+                onChange={(e) =>
+                  setDraftIncome(Math.min(MAX_MONEY_RUPEES, Math.max(0, parseInt(e.target.value, 10) || 0)))
+                }
                 className="w-full text-xl sm:text-2xl font-bold font-fraunces text-ink bg-transparent outline-hidden border-b border-dashed border-ink/20 focus:border-ink"
-                step="1000"
+                step="1"
               />
             </div>
             <p className="text-[11px] text-ink/60 mt-2 truncate">
@@ -562,9 +629,13 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                 type="number"
                 aria-label={t('plan.savings_target', 'Savings Target')}
                 value={draftSavingsTarget}
-                onChange={(e) => setDraftSavingsTarget(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                min={0}
+                max={MAX_MONEY_RUPEES}
+                onChange={(e) =>
+                  setDraftSavingsTarget(Math.min(MAX_MONEY_RUPEES, Math.max(0, parseInt(e.target.value, 10) || 0)))
+                }
                 className="w-full text-xl sm:text-2xl font-bold font-fraunces text-ink bg-transparent outline-hidden border-b border-dashed border-ink/20 focus:border-ink"
-                step="500"
+                step="1"
               />
             </div>
             <p className="text-[11px] text-ink/60 mt-2 truncate">
@@ -747,7 +818,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                           className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
                             cap.type === 'need'
                               ? 'bg-ink/10 text-ink'
-                              : 'bg-sand text-ink/80'
+                              : 'bg-sand text-ink'
                           }`}
                         >
                           {cap.type === 'need' ? 'Need' : 'Want'}
@@ -766,7 +837,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => handleToggleLock(idx)}
-                      className={`p-1.5 rounded-btn border transition-colors ${
+                      className={`touch-target p-1.5 rounded-btn border transition-colors ${
                         cap.locked
                           ? 'bg-ink text-paper border-ink shadow-xs'
                           : 'bg-paper text-ink/50 border-ink/20 hover:text-ink hover:bg-sand/30'
@@ -826,7 +897,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                 <span className="px-2 py-0.5 rounded bg-ink/10 text-ink font-semibold text-[11px]">
                   Needs Weight: {capsExplanation.needsWeight}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-sand text-ink/80 font-semibold text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-sand text-ink font-semibold text-[11px]">
                   Wants Weight: {capsExplanation.wantsWeight}
                 </span>
               </div>
@@ -969,6 +1040,12 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                   {editingObligation ? t('plan.edit_obligation', 'Edit Obligation') : t('plan.add_obligation', 'Add Obligation')}
                 </h4>
 
+                {obError && (
+                  <p role="alert" className="text-[11px] font-semibold text-accent bg-accent/10 border border-accent/30 rounded-btn p-2">
+                    {obError}
+                  </p>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-medium text-ink/80 mb-1">
@@ -976,11 +1053,13 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                     </label>
                     <input
                       type="text"
+                      aria-label={t('plan.obligation_title', 'Title / Name')}
                       required
+                      maxLength={MAX_NAME_LENGTH}
                       value={obTitle}
                       onChange={(e) => setObTitle(e.target.value)}
                       placeholder="e.g. Bike EMI, Rent, Chit Fund"
-                      className="w-full p-2 rounded-btn border border-ink/20 bg-paper text-ink"
+                      className="w-full min-h-[44px] p-2 rounded-btn border border-ink/20 bg-paper text-ink"
                     />
                   </div>
 
@@ -989,9 +1068,10 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                       {t('plan.obligation_type', 'Obligation Type')}
                     </label>
                     <select
+                      aria-label={t('plan.obligation_type', 'Obligation Type')}
                       value={obType}
                       onChange={(e) => setObType(e.target.value as ObligationType)}
-                      className="w-full p-2 rounded-btn border border-ink/20 bg-paper text-ink"
+                      className="w-full min-h-[44px] p-2 rounded-btn border border-ink/20 bg-paper text-ink"
                     >
                       <option value="emi">EMI / Loan</option>
                       <option value="rent">Rent / PG</option>
@@ -1009,12 +1089,16 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                     </label>
                     <input
                       type="number"
+                      aria-label={t('plan.obligation_amount', 'Monthly Amount (₹)')}
                       required
-                      min="1"
+                      min="0.01"
+                      max={MAX_MONEY_RUPEES}
+                      step="0.01"
+                      inputMode="decimal"
                       value={obAmount}
                       onChange={(e) => setObAmount(e.target.value)}
                       placeholder="3500"
-                      className="w-full p-2 rounded-btn border border-ink/20 bg-paper text-ink"
+                      className="w-full min-h-[44px] p-2 rounded-btn border border-ink/20 bg-paper text-ink"
                     />
                   </div>
 
@@ -1024,11 +1108,12 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                     </label>
                     <input
                       type="number"
+                      aria-label={t('plan.due_day', 'Due Day of Month (1-31)')}
                       min="1"
                       max="31"
                       value={obDueDay}
                       onChange={(e) => setObDueDay(parseInt(e.target.value, 10) || 1)}
-                      className="w-full p-2 rounded-btn border border-ink/20 bg-paper text-ink"
+                      className="w-full min-h-[44px] p-2 rounded-btn border border-ink/20 bg-paper text-ink"
                     />
                   </div>
                 </div>
@@ -1044,41 +1129,48 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                         <label className="block text-[10px] text-ink/70">Principal (₹)</label>
                         <input
                           type="number"
+                          aria-label="Loan Principal in rupees"
+                          min="0"
+                          max={MAX_MONEY_RUPEES}
+                          step="0.01"
                           value={obPrincipal}
                           onChange={(e) => setObPrincipal(e.target.value)}
                           placeholder="90000"
-                          className="w-full p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
+                          className="w-full min-h-[44px] p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
                         />
                       </div>
                       <div>
                         <label className="block text-[10px] text-ink/70">Rate (% p.a.)</label>
                         <input
                           type="number"
+                          aria-label="Interest rate percent per annum"
                           step="0.1"
                           value={obRate}
                           onChange={(e) => setObRate(e.target.value)}
                           placeholder="11"
-                          className="w-full p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
+                          className="w-full min-h-[44px] p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
                         />
                       </div>
                       <div>
                         <label className="block text-[10px] text-ink/70">Tenure (Months)</label>
                         <input
                           type="number"
+                          aria-label="Total loan tenure in months"
                           value={obTenureMonths}
                           onChange={(e) => setObTenureMonths(e.target.value)}
                           placeholder="36"
-                          className="w-full p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
+                          className="w-full min-h-[44px] p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
                         />
                       </div>
                       <div>
                         <label className="block text-[10px] text-ink/70">Remaining (Mos)</label>
                         <input
                           type="number"
+                          aria-label="Remaining loan tenure in months"
                           value={obRemainingMonths}
                           onChange={(e) => setObRemainingMonths(e.target.value)}
                           placeholder="22"
-                          className="w-full p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
+                          className="w-full min-h-[44px] p-1.5 rounded-btn border border-ink/20 bg-paper text-xs text-ink"
                         />
                       </div>
                     </div>

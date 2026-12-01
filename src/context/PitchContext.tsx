@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { repository } from '../repository';
 import { useApp } from './AppContext';
 import { useAuth } from '../auth/AuthContext';
-import { buildPlan } from '../engine/budget';
+
+const getRepository = () => import('../repository').then((m) => m.repository);
 
 export interface ScriptStep {
   id: string;
@@ -91,10 +91,12 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (location.pathname === '/pitch') {
       setIsPitchModeState(true);
       localStorage.setItem('pennypath_pitch_mode', 'true');
-      // If demo mode is not active, auto-seed Rohan
-      if (!repository.isDemoMode()) {
-        startDemo('rohan').then(() => refreshData());
-      }
+      // If demo mode is not active, auto-seed Arjun
+      void getRepository().then((repository) => {
+        if (!repository.isDemoMode()) {
+          startDemo('arjun').then(() => refreshData());
+        }
+      });
     }
   }, [location.pathname]);
 
@@ -115,8 +117,12 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setIsPitchModeState((prev) => {
       const next = !prev;
       localStorage.setItem('pennypath_pitch_mode', next ? 'true' : 'false');
-      if (next && !repository.isDemoMode()) {
-        startDemo('rohan').then(() => refreshData());
+      if (next) {
+        void getRepository().then((repository) => {
+          if (!repository.isDemoMode()) {
+            startDemo('arjun').then(() => refreshData());
+          }
+        });
       }
       return next;
     });
@@ -140,11 +146,12 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // Instant Reset in < 1 second (< 1000ms)
   const resetDemoDataFast = useCallback(async (): Promise<number> => {
     const t0 = performance.now();
-    await repository.seedPersona('rohan');
+    const repository = await getRepository();
+    await repository.seedPersona('arjun');
     await refreshData();
     const duration = Math.round(performance.now() - t0);
     setLastResetDurationMs(duration);
-    setResetFeedback(`Restored Rohan in ${duration}ms (< 1s)`);
+    setResetFeedback(`Restored Arjun in ${duration}ms (< 1s)`);
     setTimeout(() => setResetFeedback(null), 3000);
     return duration;
   }, [refreshData]);
@@ -167,8 +174,8 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, [togglePitchMode]);
 
   // STEP ACTIONS
-  // 1. Load Rohan
-  const stepActionLoadRohan = useCallback(async () => {
+  // 1. Load Arjun
+  const stepActionLoadArjun = useCallback(async () => {
     await resetDemoDataFast();
     if (location.pathname !== '/' && location.pathname !== '/pitch') {
       navigate('/');
@@ -186,6 +193,10 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const stepActionTriggerShortfall = useCallback(async () => {
     const income = 30000;
     const savingsTarget = 20000;
+    const [repository, { buildPlan }] = await Promise.all([
+      getRepository(),
+      import('../engine/budget'),
+    ]);
     const obligations = await repository.getObligations('earner');
     const fixedTotal = obligations.reduce((sum, o) => sum + o.amount, 0) || 17700;
 
@@ -208,8 +219,8 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
     // Save active budget plan with shortfall
     await repository.saveBudgetPlan({
-      id: 'bp-rohan-shortfall',
-      month: '2026-10',
+      id: 'bp-arjun-shortfall',
+      month: new Date().toISOString().substring(0, 7),
       income,
       fixedTotal,
       savingsTarget,
@@ -247,13 +258,13 @@ export const PitchProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // 5-Minute Script Steps Definition
   const steps: ScriptStep[] = [
     {
-      id: 'step-1-rohan',
+      id: 'step-1-arjun',
       number: 1,
       timeRange: '0:00 - 1:00',
       titleKey: 'pitch.step1.title',
       cueKey: 'pitch.step1.cue',
       buttonLabelKey: 'pitch.step1.btn',
-      action: stepActionLoadRohan,
+      action: stepActionLoadArjun,
     },
     {
       id: 'step-2-safetospend',
